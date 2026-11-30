@@ -493,7 +493,7 @@ export function LoginForm({ signup = false }: LoginFormProps = {}) {
 
   const isLoading = loading || isSubmitting || isOAuthRedirecting || resolvingProfile
   const pageTitle = mode === 'forgot' ? 'パスワードの再設定' : mode === 'signup' ? '新規登録' : 'ログイン'
-  const inputClass = 'h-[50px] rounded-none border-gray-300 text-base'
+  const inputClass = 'h-[50px] rounded-none border-gray-300 bg-white text-base'
   const goBack = () => {
     if (mode === 'forgot') { switchMode('login'); return }
     if (window.history.length > 1) navigate(-1)

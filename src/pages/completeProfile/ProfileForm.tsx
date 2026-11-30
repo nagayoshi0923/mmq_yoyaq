@@ -61,7 +61,7 @@ export function ProfileForm({
   const { remaining, total } = countRemainingRequired({
     name, phone, prefecture, birthDate, isOAuthUser, password, confirmPassword, acceptTerms,
   })
-  const inputClass = `h-[50px] rounded-none border-gray-300 text-base ${PLACEHOLDER_CLASS}`
+  const inputClass = `h-[50px] rounded-none border-gray-300 bg-white text-base ${PLACEHOLDER_CLASS}`
   return (
     <div className="min-h-screen bg-[#f4f4f2]">
       <header className="flex h-12 items-center border-b border-gray-200 bg-white px-4">
