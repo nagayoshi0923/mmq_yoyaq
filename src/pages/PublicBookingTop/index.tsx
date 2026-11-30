@@ -29,6 +29,7 @@ import { usePerformanceSearchParams } from '@/components/public-top/usePerforman
 import { buildOrgBrowseScenarios, orgNewArrivalPicks } from '@/components/public-top/newArrivalsSource'
 import { newArrivalsPath } from '@/pages/NewArrivals/paths'
 import type { BrowseScenario } from '@/components/public-top/ScenarioBrowseSection'
+import { FeatureBannerSection } from '@/components/public-top/FeatureBannerSection'
 import { useScenarioMarks } from '@/components/public-top/useScenarioMarks'
 import { indexUpcoming, withFirstEventPath, type ScenarioCardData, type ScenarioCardMeta, type ScenarioCardSource } from '@/components/public-top/scenarioCards'
 import { useBookingData } from './hooks/useBookingData'
@@ -279,6 +280,7 @@ export function PublicBookingTop({ organizationSlug }: PublicBookingTopProps) {
 
       <main>
         <ThemeChips genres={themes} catalogPath={slug ? `/${slug}/catalog` : '/scenario'} />
+        <FeatureBannerSection organizationSlug={slug || null} />
         <NearlyFullRow
           performances={nearlyFull}
           lead="あと少しで人数がそろう回・残りわずかの回です"
