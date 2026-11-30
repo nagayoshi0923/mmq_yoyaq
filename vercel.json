@@ -11,6 +11,10 @@
   "trailingSlash": false,
   "rewrites": [
     {
+      "source": "/assets/:path*",
+      "destination": "/api/missing-asset"
+    },
+    {
       "source": "/sitemap.xml",
       "destination": "/api/sitemap"
     },
