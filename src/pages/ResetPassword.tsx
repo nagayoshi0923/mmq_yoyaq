@@ -1,6 +1,5 @@
-import { useState, useEffect } from 'react'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
+import { useState, useEffect, type ReactNode } from 'react'
+import { MMQ_RED } from '@/components/renewal/fonts'
 import { Input } from '@/components/ui/input'
 import { supabase } from '@/lib/supabase'
 import { CheckCircle2, AlertCircle } from 'lucide-react'
@@ -208,106 +207,92 @@ export function ResetPassword() {
     setIsRedirecting(true)
   }
 
-  if (success) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background px-4 py-8 sm:px-6 sm:py-12">
-        <Card className="w-full max-w-md">
-          <CardContent className="p-6 sm:p-8 text-center space-y-4 sm:space-y-6">
-            <CheckCircle2 className="w-12 h-12 sm:w-16 sm:h-16 text-green-600 mx-auto" />
-            <h2 className="text-lg text-green-800">パスワードを変更しました</h2>
-            <div className="space-y-2">
-              <p className="text-sm sm:text-base text-muted-foreground">
-                新しいパスワードでログインできます。
-              </p>
-              <p className="text-lg text-primary">
-                {countdown}秒後にログイン画面に移動します...
-              </p>
-            </div>
-            <Button 
-              onClick={handleGoToLogin}
-              className="w-full h-10 sm:h-11 text-sm sm:text-base"
-              disabled={isRedirecting}
-              type="button"
-            >
-              {isRedirecting ? 'ログイン画面へ移動中...' : '今すぐログイン画面へ'}
-            </Button>
-          </CardContent>
-        </Card>
+  const shell = (children: ReactNode) => (
+    <div className="min-h-screen bg-[#f4f4f2]">
+      <header className="flex h-12 items-center border-b border-gray-200 bg-white px-4">
+        <a href="/" className="text-xl font-black tracking-wider" style={{ color: MMQ_RED }}>MMQ</a>
+      </header>
+      <div className="flex h-12 items-center border-b border-gray-200 bg-white px-4">
+        <h1 className="text-lg font-bold">新しいパスワード</h1>
       </div>
+      <main className="mx-auto max-w-lg space-y-3 px-3 py-3">{children}</main>
+    </div>
+  )
+
+  if (success) {
+    return shell(
+      <section className="space-y-4 border border-gray-200 bg-white px-4 py-5">
+        <p className="flex items-center gap-2 text-lg font-bold"><CheckCircle2 className="h-6 w-6 text-green-600" aria-hidden="true" />パスワードを変えました</p>
+        <p className="text-sm leading-relaxed">新しいパスワードでログインできます。{countdown}秒後にログインの画面へ移ります。</p>
+        <button
+          type="button"
+          onClick={handleGoToLogin}
+          className="flex h-[52px] w-full items-center justify-center bg-[#111] text-base font-bold text-white disabled:opacity-50"
+          disabled={isRedirecting}
+        >
+          {isRedirecting ? 'ログインの画面へ移動中...' : '今すぐログインする'}
+        </button>
+      </section>,
     )
   }
 
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-background px-4 py-8 sm:px-6 sm:py-12">
-      <Card className="w-full max-w-md">
-        <CardHeader className="text-center px-4 sm:px-6 pt-6 sm:pt-8 pb-4 sm:pb-6">
-          <CardTitle className="text-lg">パスワードリセット</CardTitle>
-          <CardDescription className="text-sm sm:text-base mt-2">新しいパスワードを設定してください</CardDescription>
-        </CardHeader>
-        <CardContent className="px-4 sm:px-6 pb-6 sm:pb-8">
-          <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5">
-            <div className="space-y-2">
-              <label htmlFor="newPassword" className="block text-sm sm:text-base">
-                新しいパスワード
-              </label>
-              <Input
-                id="newPassword"
-                type="password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                required
-                minLength={6}
-                placeholder="6文字以上のパスワード"
-                disabled={isLoading}
-                className="text-sm sm:text-base"
-                autoComplete="new-password"
-              />
-            </div>
-            
-            <div className="space-y-2">
-              <label htmlFor="confirmPassword" className="block text-sm sm:text-base">
-                パスワード（確認）
-              </label>
-              <Input
-                id="confirmPassword"
-                type="password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                required
-                minLength={6}
-                placeholder="もう一度入力してください"
-                disabled={isLoading}
-                className="text-sm sm:text-base"
-                autoComplete="new-password"
-              />
-            </div>
+  return shell(
+    <>
+      <section className="border border-gray-200 bg-white px-4 py-5">
+        <p className="mb-3 text-sm leading-relaxed">新しいパスワードを決めてください。</p>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label htmlFor="newPassword" className="mb-1.5 block text-base font-bold">新しいパスワード</label>
+            <Input
+              id="newPassword"
+              type="password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              required
+              minLength={6}
+              placeholder="6文字以上"
+              disabled={isLoading}
+              className="h-[50px] rounded-none border-gray-300 text-base"
+             
+              autoComplete="new-password"
+            />
+          </div>
+          <div>
+            <label htmlFor="confirmPassword" className="mb-1.5 block text-base font-bold">もう一度入力</label>
+            <Input
+              id="confirmPassword"
+              type="password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              required
+              minLength={6}
+              placeholder="確認のため、もう一度"
+              disabled={isLoading}
+              className="h-[50px] rounded-none border-gray-300 text-base"
+             
+              autoComplete="new-password"
+            />
+          </div>
 
-            {error && (
-              <div className="border-2 border-destructive rounded-md p-3 sm:p-4 flex items-start gap-2">
-                <AlertCircle className="w-5 h-5 text-destructive flex-shrink-0 mt-0.5" />
-                <p className="text-destructive text-sm sm:text-base">{error}</p>
-              </div>
-            )}
+          {error && (
+            <div className="flex items-start gap-2 border border-red-300 bg-red-50 p-3">
+              <AlertCircle className="mt-0.5 h-5 w-5 flex-shrink-0 text-red-500" />
+              <p className="text-sm text-red-700">{error}</p>
+            </div>
+          )}
 
-            <Button 
-              type="submit" 
-              className="w-full h-10 sm:h-11 text-sm sm:text-base" 
-              disabled={isLoading || isCheckingSession}
-            >
-              {isLoading ? 'パスワードを変更中...' : isCheckingSession ? '準備中...' : 'パスワードを変更'}
-            </Button>
-            
-            <Button
-              type="button"
-              variant="ghost"
-              className="w-full h-10 sm:h-11 text-sm sm:text-base"
-              onClick={() => window.location.href = '/login'}
-            >
-              ログイン画面に戻る
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
-    </div>
+          <button
+            type="submit"
+            className="flex h-[52px] w-full items-center justify-center bg-[#111] text-base font-bold text-white disabled:opacity-50"
+            disabled={isLoading || isCheckingSession}
+          >
+            {isLoading ? 'パスワードを変更中...' : isCheckingSession ? '準備中...' : 'パスワードを変える'}
+          </button>
+        </form>
+      </section>
+      <section className="border border-gray-200 bg-white px-4 py-4">
+        <a href="/login" className="text-sm underline underline-offset-4">ログインに戻る ›</a>
+      </section>
+    </>,
   )
 }
