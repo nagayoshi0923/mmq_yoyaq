@@ -25,6 +25,7 @@ import { useReportRouteScrollRestoration } from '@/contexts/RouteScrollRestorati
 import { buildPlatformBrowseScenarios, platformNewArrivalPicks } from '@/components/public-top/newArrivalsSource'
 import { newArrivalsPath } from '@/pages/NewArrivals/paths'
 import type { BrowseScenario } from '@/components/public-top/ScenarioBrowseSection'
+import { FeatureBannerSection } from '@/components/public-top/FeatureBannerSection'
 import { useScenarioMarks } from '@/components/public-top/useScenarioMarks'
 import { indexUpcoming, withFirstEventPath, type ScenarioCardData, type ScenarioCardMeta, type ScenarioCardSource } from '@/components/public-top/scenarioCards'
 import { usePerformanceSearchParams, type PerformanceSearchState } from '@/components/public-top/usePerformanceSearchParams'
@@ -200,6 +201,7 @@ export function PlatformTop() {
 
       <main>
         <ThemeChips genres={themes} catalogPath="/scenario" />
+        <FeatureBannerSection />
         <NewArrivalsRow items={newArrivals} allPath={newArrivalsPath()} lead="全国の店舗で、新しく遊べるようになった作品" onOpen={openPath} />
         <NearlyFullRow
           performances={nearlyFull}
