@@ -1,13 +1,14 @@
 /**
- * キャンセルポリシーページ
+ * キャンセル規定（Figma「プロトタイプ（スマホ全画面）」73:286）
  * @path /cancel-policy または /:organizationSlug/cancel-policy
  *
  * 組織のページ: 内容が同じ店舗はまとめて 1 回だけ出し、違う店舗だけ別に出す（点検 2026-10-11 の 21）。
  * 全体の /cancel-policy: 条件は組織・店舗ごとに違うため、各組織のページへのリンク一覧を出す。
  */
 import { useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, ChevronRight } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { ChevronRight } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { PageBar } from '@/components/renewal/PageBar'
 import { PublicLayout } from '@/components/layout/PublicLayout'
 import { CancellationPolicyView } from '@/components/patterns/cancellation/CancellationPolicyView'
 import {
@@ -17,7 +18,6 @@ import {
 import { groupPoliciesByContent } from '@/lib/cancellationPolicyGroups'
 import { publicPageReadApi } from '@/lib/api/publicPageReadApi'
 import { getOrganizationSlugFromPath } from '@/lib/publicBookingPath'
-import { MYPAGE_THEME as THEME } from '@/lib/theme'
 import { logger } from '@/utils/logger'
 
 interface OrganizationLink {
@@ -48,9 +48,9 @@ function OrganizationPolicyLinks() {
   }, [])
 
   return (
-    <div className="border bg-card p-5 space-y-4">
+    <div className="border border-gray-200 bg-white px-4 py-5 space-y-4">
       <div className="space-y-1">
-        <h2>予約先のキャンセルポリシーをご確認ください</h2>
+        <h2 className="text-lg font-bold">予約先のキャンセル規定をご確認ください</h2>
         <p className="ts-body text-muted-foreground">
           キャンセルの期限や料金は、予約先の店舗ごとに決まっています。下の一覧から予約先を選んでください。
         </p>
@@ -62,12 +62,12 @@ function OrganizationPolicyLinks() {
           一覧を読み込めませんでした。予約した店舗のページ下にある「キャンセルポリシー」からご確認ください。
         </p>
       ) : (
-        <ul className="divide-y border">
+        <ul className="divide-y divide-gray-200 border-y border-gray-200">
           {organizations.map(org => (
             <li key={org.id}>
               <Link
                 to={`/${org.slug}/cancel-policy`}
-                className="flex items-center justify-between gap-3 p-4 ts-body hover:bg-muted/30"
+                className="flex items-center justify-between gap-3 py-4 ts-body"
               >
                 <span>{org.name}</span>
                 <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -84,6 +84,7 @@ function OrganizationPolicyLinks() {
 }
 
 export function CancelPolicyPage() {
+  const navigate = useNavigate()
   const organizationSlug = getOrganizationSlugFromPath()
   const requestedStoreId = useMemo(() => {
     if (typeof window === 'undefined') return null
@@ -130,29 +131,10 @@ export function CancelPolicyPage() {
 
   return (
     <PublicLayout organizationSlug={organizationSlug || undefined} organizationName={organizationName}>
-      <section className="relative overflow-hidden py-12" style={{ backgroundColor: THEME.primary }}>
-        <div
-          className="absolute top-0 right-0 w-48 h-48 opacity-20"
-          style={{
-            background: `radial-gradient(circle at center, ${THEME.accent} 0%, transparent 70%)`,
-            transform: 'translate(30%, -30%)',
-          }}
-        />
-        <div className="max-w-4xl mx-auto px-4 relative">
-          <div className="flex items-center gap-2 text-white/80 ts-body mb-2">
-            <Link to={homePath} className="hover:text-white transition-colors">ホーム</Link>
-            <ChevronRight className="w-4 h-4" />
-            <span>キャンセルポリシー</span>
-          </div>
-          <h1 className="text-white flex items-center gap-3">
-            <AlertTriangle className="w-8 h-8" />
-            キャンセルポリシー
-          </h1>
-          {organizationName && <p className="mt-2 text-white/80 ts-body">{organizationName}</p>}
-        </div>
-      </section>
-
-      <section className="max-w-4xl mx-auto px-4 py-12 space-y-6">
+      <div className="min-h-screen bg-[#f4f4f2] pb-8">
+      <PageBar title="キャンセル規定" onBack={() => (window.history.length > 1 ? navigate(-1) : navigate(homePath))} />
+      {organizationName && <p className="mx-auto max-w-lg px-4 pt-3 text-sm text-muted-foreground">{organizationName}</p>}
+      <section className="mx-auto max-w-lg space-y-3 px-3 py-3">
         {!organizationSlug ? (
           <OrganizationPolicyLinks />
         ) : loading ? (
@@ -162,7 +144,7 @@ export function CancelPolicyPage() {
             <p className="ts-body">キャンセルポリシーを取得できませんでした。時間をおいて再度お試しください。</p>
           </div>
         ) : policies.length === 0 ? (
-          <div className="border bg-card p-6">
+          <div className="border border-gray-200 bg-white p-5">
             <p className="ts-body text-muted-foreground">
               {requestedStoreId
                 ? '指定された店舗の公開キャンセルポリシーは見つかりませんでした。'
@@ -184,7 +166,12 @@ export function CancelPolicyPage() {
             ))}
           </>
         )}
+        <div className="border border-gray-200 bg-white px-4 py-5">
+          <h2 className="text-lg font-bold">取り消し方</h2>
+          <p className="mt-2 text-sm leading-relaxed">マイページの予約詳細から取り消せます。貸切は主催者だけが取り消せます。期間を過ぎたあとは、予約詳細の「店舗に問い合わせる」からご連絡ください。</p>
+        </div>
       </section>
+      </div>
     </PublicLayout>
   )
 }

@@ -75,7 +75,7 @@ export function PolicyTypeSection({
   const filledItems = items.filter(item => item.content?.trim())
   return (
     <section className="space-y-3">
-      <h3 className="border-b pb-2">{title}</h3>
+      <h3 className="text-lg font-bold">{title}</h3>
 
       {(filledItems.length > 0 || note) && (
         <div className="space-y-2 ts-body text-muted-foreground">
@@ -88,7 +88,7 @@ export function PolicyTypeSection({
         </div>
       )}
 
-      <div className="border bg-muted/20 p-3 space-y-1">
+      <div className="bg-[#f4f4f2] p-3 space-y-1">
         <div className="flex items-center gap-2 ts-label">
           <Clock className="h-4 w-4" aria-hidden="true" />
           マイページからキャンセルできる期間
@@ -103,32 +103,21 @@ export function PolicyTypeSection({
         )}
       </div>
 
-      <div className="border overflow-x-auto">
-        <table className="w-full ts-body">
-          <thead className="bg-muted/30">
-            <tr className="border-b">
-              <th className="p-3 text-left">キャンセル時期</th>
-              <th className="p-3 text-right">キャンセル料</th>
-            </tr>
-          </thead>
-          <tbody>
-            {sortedFees.length === 0 ? (
-              <tr>
-                <td colSpan={2} className="p-3 text-muted-foreground">店舗へお問い合わせください</td>
-              </tr>
-            ) : sortedFees.map((fee, index) => (
-              <tr key={`${fee.hours_before}-${index}`} className="border-b last:border-b-0">
-                <td className="p-3">{formatCancellationFeePeriod(fee, sortedFees[index + 1])}</td>
-                <td className="p-3 text-right">
-                  {fee.fee_percentage === 0
-                    ? '無料'
-                    : `${formatCancellationFeeBasis(feeBasis)}の${fee.fee_percentage}%`}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      {/* キャンセル料の段（左に時期、右に料金。お客様画面の刷新 73:286） */}
+      <dl className="divide-y divide-gray-200 border-y border-gray-200" data-testid="cancellation-fee-rows">
+        {sortedFees.length === 0 ? (
+          <div className="py-3 ts-body text-muted-foreground">キャンセル料は店舗へお問い合わせください</div>
+        ) : sortedFees.map((fee, index) => (
+          <div key={`${fee.hours_before}-${index}`} className="flex items-center justify-between gap-4 py-3.5">
+            <dt className="ts-body text-muted-foreground">{formatCancellationFeePeriod(fee, sortedFees[index + 1])}</dt>
+            <dd className="text-right text-base">
+              {fee.fee_percentage === 0
+                ? '無料'
+                : `${formatCancellationFeeBasis(feeBasis)}の${fee.fee_percentage}%`}
+            </dd>
+          </div>
+        ))}
+      </dl>
       <p className="ts-muted">料金の計算基準: {formatCancellationFeeBasis(feeBasis)}</p>
     </section>
   )
@@ -169,7 +158,7 @@ export function CancellationPolicyView({
 
   if (!policy.is_configured) {
     return (
-      <section className="border bg-card p-5 space-y-2">
+      <section className="border border-gray-200 bg-white px-4 py-5 space-y-2">
         {showStoreHeading && (
           <>
             <p className="ts-muted">{headingLabel}</p>
@@ -184,7 +173,7 @@ export function CancellationPolicyView({
   }
 
   return (
-    <article className="border bg-card p-5 md:p-6 space-y-7">
+    <article className="border border-gray-200 bg-white px-4 py-5 md:p-6 space-y-7">
       {showStoreHeading && (
         <header className="flex flex-col gap-1 border-b pb-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -225,7 +214,7 @@ export function CancellationPolicyView({
 
       {(organizerReasons.length > 0 || policy.organizer_cancel_refund_note) && (
         <section className="space-y-3">
-          <h3 className="border-b pb-2">店舗都合によるキャンセル</h3>
+          <h3 className="text-lg font-bold">店舗の都合で中止するとき</h3>
           {organizerReasons.length > 0 && (
             <ul className="list-disc pl-5 space-y-1 ts-body text-muted-foreground">
               {organizerReasons.map(reason => <li key={reason.id}>{reason.content}</li>)}
@@ -259,7 +248,7 @@ export function CancellationPolicyView({
         || policy.private_reservation_change_deadline_hours != null
         || policy.private_reservation_change_note) && (
         <section className="space-y-3">
-          <h3 className="border-b pb-2">予約内容の変更</h3>
+          <h3 className="text-lg font-bold">予約内容の変更</h3>
           {(policy.reservation_change_deadline_hours != null || policy.reservation_change_note) && (
             <div className="ts-body space-y-1">
               <p className="ts-label">通常公演</p>
