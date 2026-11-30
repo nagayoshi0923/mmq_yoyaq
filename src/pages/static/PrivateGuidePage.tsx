@@ -1,5 +1,6 @@
 /**
- * 貸切の流れ（貸切予約ガイド）
+ * 貸切の遊び方（Figma「プロトタイプ（スマホ全画面）」74:827）
+ * 上に見本どおりの「貸切の流れ 1〜4」「料金とキャンセル」「貸切を始める」、その下に「くわしい流れ」とよくある質問。
  * @path /guide/private（組織付き /{org}/guide/private も同じ内容）
  *
  * 2026-10-14 社長指示で使い方ガイドの「貸切予約ガイド」の節から独立させ、今の仕様に書き直した。
@@ -8,20 +9,27 @@
  * 仕様や画面の文言を変えたら、このページの文も合わせる。
  */
 import type { ReactNode } from 'react'
-import { ArrowRight, CalendarCheck, ChevronRight, HelpCircle, Users } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { useNavigate, Link } from 'react-router-dom'
 import { PublicLayout } from '@/components/layout/PublicLayout'
-import { Button } from '@/components/ui/button'
+import { PageBar } from '@/components/renewal/PageBar'
+import { PRIVATE_PURPLE } from '@/components/renewal/fonts'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { usePageMeta } from '@/hooks/usePageMeta'
-import { MYPAGE_THEME as THEME } from '@/lib/theme'
 import { STATIC_PUBLIC_META, buildFaqJsonLd } from '@/lib/seo'
 import { privateCancelNoticeText } from '@/lib/privateCancelNotice'
 import { PRIVATE_BOOKING_START_PATH } from '@/pages/PrivateBookingStart/paths'
 import { Annotation, DemoPrivateCard } from './guide/GuideDemos'
-import { Body, Faq, GuideEntryLinks, Section, StepHeading, SubStep } from './guide/GuideParts'
+import { Body, Faq, GuideBox, NumberedSteps, Section, StepHeading, SubStep } from './guide/GuideParts'
 import { PRIVATE_GUIDE_FAQ, PRIVATE_GUIDE_STEPS } from './guide/privateGuideContent'
 import { DemoAfter, DemoAnswerTable, DemoChooseCasting, DemoGroupOverviewTop, DemoRequestSheet, DemoWaitingStore } from './guide/PrivateGuideDemos'
+
+/** 見本「貸切の遊び方」の 4 つの手順（くわしい流れは下の節） */
+export const PRIVATE_QUICK_STEPS = [
+  { title: '店舗と作品を選ぶ', body: '貸切できる店舗と作品は、店舗ごとに違います。4〜8 人ほど集まれば、好きな作品を好きな日に遊べます。' },
+  { title: '候補日を選んで申し込む', body: 'グループで友だちを招待して、日程の都合を聞けます。申し込めるのは公演日の 14 日前までです（店舗によって違う場合があります）。' },
+  { title: '店舗が日時と会場を決める', body: '決まったらメールでお知らせします。グループのページにも出ます。' },
+  { title: '当日、みんなで店舗へ', body: '配役アンケートがある作品は、事前に答えます。開演の 10 分前までにお越しください。' },
+] as const
 
 function Bullets({ items }: { items: ReadonlyArray<string> }) {
   return (
@@ -31,9 +39,9 @@ function Bullets({ items }: { items: ReadonlyArray<string> }) {
   )
 }
 
-function StepSection({ n, lead, children, tinted }: { n: number; lead?: string; children: ReactNode; tinted?: boolean }) {
+function StepSection({ n, lead, children }: { n: number; lead?: string; children: ReactNode }) {
   return (
-    <Section tinted={tinted}>
+    <Section>
       <StepHeading n={n} title={PRIVATE_GUIDE_STEPS[n - 1]} lead={lead} />
       {children}
     </Section>
@@ -43,55 +51,46 @@ function StepSection({ n, lead, children, tinted }: { n: number; lead?: string; 
 export function PrivateGuidePage({ organizationSlug }: { organizationSlug?: string | null }) {
   const meta = STATIC_PUBLIC_META['guide-private']
   usePageMeta({ title: meta.title, description: meta.description, canonicalPath: meta.path })
+  const navigate = useNavigate()
   const base = organizationSlug ? `/${organizationSlug}` : ''
   const cancelPolicyPath = `${base}/cancel-policy`
   const faqPath = `${base}/faq`
+  const startPath = base ? `${base}/private-booking` : PRIVATE_BOOKING_START_PATH
 
   return (
     <PublicLayout>
       <JsonLd data={buildFaqJsonLd([...PRIVATE_GUIDE_FAQ])} />
-      {/* ヒーロー */}
-      <section className="relative overflow-hidden py-10 md:py-14" style={{ backgroundColor: THEME.primary }}>
-        <div className="absolute top-0 right-0 w-64 h-64 opacity-20" style={{ background: `radial-gradient(circle at center, ${THEME.accent} 0%, transparent 70%)`, transform: 'translate(30%, -30%)' }} />
-        <div className="max-w-2xl mx-auto px-4 relative text-center">
-          <nav aria-label="パンくず" className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-white/80 ts-body mb-4">
-            <Link to={base || '/'} className="hover:text-white transition-colors">ホーム</Link>
-            <ChevronRight className="w-4 h-4" aria-hidden="true" />
-            <Link to={`${base}/guide`} className="hover:text-white transition-colors">使い方ガイド</Link>
-            <ChevronRight className="w-4 h-4" aria-hidden="true" />
-            <span>貸切の流れ</span>
-          </nav>
-          <h1 className="text-white mb-3 flex items-center justify-center gap-3">
-            <Users className="w-7 h-7 sm:w-8 sm:h-8" aria-hidden="true" />
-            貸切の流れ
-          </h1>
-          <p className="text-white/90">友だちと好きな作品を、好きな日に</p>
-        </div>
-      </section>
+      <div className="min-h-screen bg-[#f4f4f2] pb-8">
+        <PageBar title="貸切の遊び方" onBack={() => (window.history.length > 1 ? navigate(-1) : navigate(base || '/'))} />
+        <div className="mx-auto max-w-lg space-y-3 px-3 py-3">
+          <GuideBox title="貸切の流れ">
+            <NumberedSteps steps={PRIVATE_QUICK_STEPS} testId="private-guide-quick-steps" />
+          </GuideBox>
 
-      <GuideEntryLinks entries={[
-        { title: '公演を予約する流れ', description: '空いている公演を探して、人数を選んで予約', icon: <CalendarCheck className="w-5 h-5" />, to: `${base}/guide`, testId: 'private-guide-entry-booking' },
-      ]} />
+          <GuideBox title="料金とキャンセル">
+            <dl className="divide-y divide-gray-200 border-y border-gray-200 text-sm">
+              <div className="flex justify-between gap-4 py-3"><dt className="text-muted-foreground">料金</dt><dd className="text-right">1人あたりの料金 × 参加人数（税込）</dd></div>
+              <div className="flex justify-between gap-4 py-3"><dt className="text-muted-foreground">お支払い</dt><dd className="text-right">当日、お一人ずつ店舗で（現金またはカード）</dd></div>
+              <div className="flex justify-between gap-4 py-3"><dt className="text-muted-foreground">成立</dt><dd className="text-right">作品の最低人数がそろうこと</dd></div>
+            </dl>
+            <Link to={cancelPolicyPath} className="mt-3 inline-block text-sm underline underline-offset-4">キャンセル規定を見る ›</Link>
+          </GuideBox>
 
-      <Section>
-        <h2>貸切でできること</h2>
-        <Body>
-          4〜8 人ほど集まれば、好きな作品を好きな日に貸切で遊べます（人数は作品によって違います）。候補日を出してメンバーの都合を聞き、店舗に申し込むまで、このサイトの中で進められます。
-        </Body>
-        <Bullets items={[
-          '料金は税込で、当日お一人ずつ店舗でお支払いください（現金またはカード）。料金は参加人数分です。',
-          '参加人数が作品の最低人数に満たないと、公演は成立しません。',
-          '申し込めるのは公演日の 14 日前までです（店舗によって違う場合があります）。',
-        ]} />
-        <div className="bg-card rounded-lg border border-border p-4 sm:p-5">
-          <h3 className="mb-2">流れ</h3>
-          <ol className="ts-body text-muted-foreground leading-relaxed list-decimal pl-5 grid gap-x-6 gap-y-1 sm:grid-cols-2" data-testid="private-guide-steps">
+          <GuideBox>
+            <Link
+              to={startPath}
+              className="flex h-[52px] w-full items-center justify-center text-base font-bold text-white"
+              style={{ backgroundColor: PRIVATE_PURPLE }}
+              data-testid="private-guide-start-top"
+            >
+              貸切を始める
+            </Link>
+          </GuideBox>
+
+          <h2 className="px-1 pt-4 text-lg font-bold">くわしい流れ</h2>
+          <ol className="sr-only" data-testid="private-guide-steps">
             {PRIVATE_GUIDE_STEPS.map(step => <li key={step}>{step}</li>)}
           </ol>
-        </div>
-      </Section>
-
-      <hr className="max-w-3xl mx-auto border-border" />
 
       <StepSection n={1} lead="作品を選んでグループを作ります">
         <Body>
@@ -103,8 +102,6 @@ export function PrivateGuidePage({ organizationSlug }: { organizationSlug?: stri
         <Body>グループを作れるのは会員（ログインした方）です。グループを作った方が主催者になります。</Body>
         <Annotation>貸切は、公演日の 14 日前まで申し込めます（店舗によって違う場合があります）</Annotation>
       </StepSection>
-
-      <hr className="max-w-3xl mx-auto border-border" />
 
       <StepSection n={2} lead="招待リンクを送ります">
         <Body>
@@ -123,8 +120,6 @@ export function PrivateGuidePage({ organizationSlug }: { organizationSlug?: stri
         </SubStep>
       </StepSection>
 
-      <hr className="max-w-3xl mx-auto border-border" />
-
       <StepSection n={3} lead="いちばん上の箱が「次にやること」です">
         <Body>
           グループページのいちばん上に「いまの状態」の箱があります。次にやることと、そのためのボタンがここにまとまっています。迷ったら、まずこの箱を見てください。
@@ -136,8 +131,6 @@ export function PrivateGuidePage({ organizationSlug }: { organizationSlug?: stri
         <Body>会員の方は、マイページの「貸切」にも貸切 1 件ごとのカードが出ます。カードのボタンからグループページを開けます。</Body>
         <DemoPrivateCard />
       </StepSection>
-
-      <hr className="max-w-3xl mx-auto border-border" />
 
       <StepSection n={4} lead="主催者が候補日を出し、メンバーが都合を答えます">
         <SubStep n={1} title="主催者が候補日を追加する">
@@ -155,8 +148,6 @@ export function PrivateGuidePage({ organizationSlug }: { organizationSlug?: stri
         <Body>回答がそろうと、主催者の箱が「申込に進む」になり、「候補日を選んで店舗に申し込む」のボタンが出ます。</Body>
       </StepSection>
 
-      <hr className="max-w-3xl mx-auto border-border" />
-
       <StepSection n={5} lead="候補日に優先順を付けて送ります">
         <Body>
           主催者が箱の「候補日を選んで店舗に申し込む」を押すと、申込シートが開きます。送る候補日を選び（複数可）、上から優先の順に並べます。希望の店舗も選べます。
@@ -172,8 +163,6 @@ export function PrivateGuidePage({ organizationSlug }: { organizationSlug?: stri
         </Body>
         <Annotation>店舗の返事を待つあいだは、主催者が「申込を取り下げる」ことができます（キャンセル料はかかりません）。グループを残して候補日を直し、もう一度申し込むこともできます</Annotation>
       </StepSection>
-
-      <hr className="max-w-3xl mx-auto border-border" />
 
       <StepSection n={6} lead="配役・カレンダー・連絡">
         <SubStep n={1} title="事前配役アンケート">
@@ -203,15 +192,11 @@ export function PrivateGuidePage({ organizationSlug }: { organizationSlug?: stri
         </SubStep>
       </StepSection>
 
-      <hr className="max-w-3xl mx-auto border-border" />
-
       <StepSection n={7} lead="開演の 10 分前にお越しください">
         <Body>
           開演の 10 分前までに店舗にお越しください。料金は、お一人ずつ店舗でお支払いください（税込。現金またはカード）。
         </Body>
       </StepSection>
-
-      <hr className="max-w-3xl mx-auto border-border" />
 
       <StepSection n={8} lead="思い出を残す">
         <Body>
@@ -223,8 +208,6 @@ export function PrivateGuidePage({ organizationSlug }: { organizationSlug?: stri
           '公演後のアンケート（感想）は任意です。回答は店舗（GM を含む）にだけ届き、メンバーには見えません。',
         ]} />
       </StepSection>
-
-      <hr className="max-w-3xl mx-auto border-border" />
 
       <StepSection n={9} lead="主催者の交代・メンバーの出入り・取消">
         <SubStep n={1} title="主催者を代わってもらう">
@@ -245,34 +228,39 @@ export function PrivateGuidePage({ organizationSlug }: { organizationSlug?: stri
           ]} />
           <Body>
             どれも主催者が、グループページ右上の「⋮」の「操作」か、マイページの貸切カードの「操作」から選びます。{privateCancelNoticeText()}詳しくは各店舗の
-            <Link to={cancelPolicyPath} className="underline text-primary mx-0.5">キャンセルポリシー</Link>
+            <Link to={cancelPolicyPath} className="mx-0.5 underline underline-offset-4">キャンセルポリシー</Link>
             をご覧ください。
           </Body>
         </SubStep>
       </StepSection>
 
-      {/* よくある質問 */}
-      <Section tinted>
-        <div className="bg-card rounded-lg border border-violet-200 p-4 sm:p-5 space-y-4" data-testid="private-guide-faq">
-          <h2 className="flex items-center gap-2"><HelpCircle className="w-5 h-5" aria-hidden="true" />貸切でよくある質問</h2>
-          {PRIVATE_GUIDE_FAQ.map(item => <Faq key={item.question} q={item.question}>{item.answer}</Faq>)}
-        </div>
-      </Section>
+          <Section>
+            <div className="space-y-4" data-testid="private-guide-faq">
+              <h2 className="text-lg font-bold">貸切でよくある質問</h2>
+              {PRIVATE_GUIDE_FAQ.map(item => <Faq key={item.question} q={item.question}>{item.answer}</Faq>)}
+            </div>
+          </Section>
 
-      {/* CTA */}
-      <section className="py-10 md:py-12" style={{ backgroundColor: THEME.primaryLight }}>
-        <div className="max-w-2xl mx-auto px-4 text-center space-y-4">
-          <h2>貸切できる作品を探してみましょう</h2>
-          <p className="ts-body text-muted-foreground">分からないことは<Link to={faqPath} className="underline text-primary mx-0.5">よくある質問</Link>もご覧ください。</p>
-          {/* 見本「貸切の遊び方」どおり、最後は「貸切を始める」へ（組織のページからは組織の貸切の区画へ） */}
-          <Link to={base ? `${base}/private-booking` : PRIVATE_BOOKING_START_PATH}>
-            <Button size="lg" className="px-8 font-bold" style={{ backgroundColor: THEME.primary }}>
+          <GuideBox>
+            {/* 見本「貸切の遊び方」どおり、最後は「貸切を始める」へ（組織のページからは組織の貸切の区画へ） */}
+            <Link
+              to={startPath}
+              className="flex h-[52px] w-full items-center justify-center text-base font-bold text-white"
+              style={{ backgroundColor: PRIVATE_PURPLE }}
+              data-testid="private-guide-start"
+            >
               貸切を始める
-              <ArrowRight className="w-5 h-5 ml-2" aria-hidden="true" />
-            </Button>
-          </Link>
+            </Link>
+            <p className="mt-3 text-center text-sm text-muted-foreground">
+              分からないことは<Link to={faqPath} className="mx-0.5 underline underline-offset-4">よくある質問</Link>もご覧ください。
+            </p>
+            <div className="mt-3 flex justify-center gap-5 text-sm">
+              <Link to={`${base}/guide`} className="underline underline-offset-4" data-testid="private-guide-entry-booking">公演を予約する流れ</Link>
+              <Link to={base || '/'} className="text-muted-foreground underline underline-offset-4">トップへ戻る</Link>
+            </div>
+          </GuideBox>
         </div>
-      </section>
+      </div>
     </PublicLayout>
   )
 }

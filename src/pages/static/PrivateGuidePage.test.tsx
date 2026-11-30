@@ -31,6 +31,13 @@ const render = (node: ReactNode, path = '/') => act(async () => root.render(
 const hrefs = () => [...host.querySelectorAll('a')].map(a => a.getAttribute('href'))
 
 describe('貸切の流れ（/guide/private）', () => {
+  it('上に見本の 4 つの手順と料金、貸切を始める', async () => {
+    await render(<PrivateGuidePage />)
+    expect(host.querySelectorAll('[data-testid="private-guide-quick-steps"] li')).toHaveLength(4)
+    expect(host.textContent).toContain('料金とキャンセル')
+    expect(host.querySelector('[data-testid="private-guide-start-top"]')?.getAttribute('href')).toBe('/private-booking/select-organization')
+  })
+
   it('手順の見出しとよくある質問がそろっている', async () => {
     await render(<PrivateGuidePage />)
     const headings = [...host.querySelectorAll('h2')].map(h => h.textContent)
@@ -90,28 +97,16 @@ describe('使い方ガイドとトップからのリンク', () => {
     expect(host.querySelector('[data-testid="guide-private-link"]')?.getAttribute('href')).toBe('/queens-waltz/guide/private')
   })
 
-  it('使い方ガイドの上に入口が 2 つ（予約の流れは手順 1 へ、貸切の流れは別ページへ）', async () => {
+  it('はじめての方へは見本どおり（とは → 流れ 1〜4 → 友だちだけで → 公演を探す）', async () => {
     await render(<GuidePage />, '/guide')
-    expect(host.textContent).toContain('公演の予約と、貸切の流れをご案内します')
-    expect(host.textContent).not.toContain('4 つの手順でできます')
-    const booking = host.querySelector('[data-testid="guide-entry-booking"]')
-    expect(booking?.textContent).toContain('公演を予約する流れ')
-    expect(booking?.getAttribute('href')).toBe('#booking-steps')
-    expect(host.querySelector('#booking-steps')?.textContent).toContain('空いている公演を探す')
-    const priv = host.querySelector('[data-testid="guide-entry-private"]')
-    expect(priv?.textContent).toContain('貸切の流れ')
-    expect(priv?.getAttribute('href')).toBe('/guide/private')
-    // 入口は手順 1 より前にある
-    expect(booking!.compareDocumentPosition(host.querySelector('#booking-steps')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-
-    const scroll = vi.fn()
-    Element.prototype.scrollIntoView = scroll
-    await act(async () => (booking as HTMLAnchorElement).click())
-    expect(scroll).toHaveBeenCalled()
-    delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView
-
+    const headings = [...host.querySelectorAll('h2')].map(h => h.textContent)
+    expect(headings).toEqual(['マーダーミステリーとは', '遊ぶまでの流れ', '友だちだけで遊びたいとき'])
+    expect([...host.querySelectorAll('h3')].map(h => h.textContent)).toEqual(['作品を選ぶ', '公演の日を予約する', '当日、店舗へ', '遊んだ作品を記録'])
+    expect(host.querySelector('[data-testid="guide-search"]')?.getAttribute('href')).toBe('/')
+    expect(hrefs()).toContain('/faq')
     await render(<GuidePage organizationSlug="queens-waltz" />, '/queens-waltz/guide')
-    expect(host.querySelector('[data-testid="guide-entry-private"]')?.getAttribute('href')).toBe('/queens-waltz/guide/private')
+    expect(host.querySelector('[data-testid="guide-search"]')?.getAttribute('href')).toBe('/queens-waltz')
+    expect(hrefs()).toContain('/queens-waltz/faq')
   })
 
   it('貸切の流れの上に、公演を予約する流れへの入口がある', async () => {
