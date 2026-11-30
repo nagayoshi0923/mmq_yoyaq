@@ -29,6 +29,8 @@ export interface BookingNoticeProps {
   fixedPolicy?: ReactNode
   /** キャンセルポリシーを最初から開いておく */
   defaultPolicyOpen?: boolean
+  /** キャンセルポリシーの開閉と「公開ページで確認」を出さない（同じ画面の「キャンセルについて」で案内済みのとき） */
+  hidePolicy?: boolean
 }
 
 interface Notice {
@@ -51,6 +53,7 @@ export const BookingNotice = memo(function BookingNotice({
   organizationSlug = null,
   fixedPolicy,
   defaultPolicyOpen = false,
+  hidePolicy = false,
 }: BookingNoticeProps) {
   const [notices, setNotices] = useState<Notice[]>([])
   const [isLoading, setIsLoading] = useState(true)
@@ -171,6 +174,7 @@ export const BookingNotice = memo(function BookingNotice({
             </ul>
           )}
 
+          {!hidePolicy && (
           <div className={notices.length > 0 ? 'border-t pt-3' : undefined}>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <button
@@ -221,6 +225,7 @@ export const BookingNotice = memo(function BookingNotice({
               </div>
             )}
           </div>
+          )}
         </CardContent>
       </Card>
     </div>

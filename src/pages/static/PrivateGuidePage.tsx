@@ -17,6 +17,7 @@ import { usePageMeta } from '@/hooks/usePageMeta'
 import { MYPAGE_THEME as THEME } from '@/lib/theme'
 import { STATIC_PUBLIC_META, buildFaqJsonLd } from '@/lib/seo'
 import { privateCancelNoticeText } from '@/lib/privateCancelNotice'
+import { PRIVATE_BOOKING_START_PATH } from '@/pages/PrivateBookingStart/paths'
 import { Annotation, DemoPrivateCard } from './guide/GuideDemos'
 import { Body, Faq, GuideEntryLinks, Section, StepHeading, SubStep } from './guide/GuideParts'
 import { PRIVATE_GUIDE_FAQ, PRIVATE_GUIDE_STEPS } from './guide/privateGuideContent'
@@ -263,9 +264,10 @@ export function PrivateGuidePage({ organizationSlug }: { organizationSlug?: stri
         <div className="max-w-2xl mx-auto px-4 text-center space-y-4">
           <h2>貸切できる作品を探してみましょう</h2>
           <p className="ts-body text-muted-foreground">分からないことは<Link to={faqPath} className="underline text-primary mx-0.5">よくある質問</Link>もご覧ください。</p>
-          <Link to={base || '/'}>
+          {/* 見本「貸切の遊び方」どおり、最後は「貸切を始める」へ（組織のページからは組織の貸切の区画へ） */}
+          <Link to={base ? `${base}/private-booking` : PRIVATE_BOOKING_START_PATH}>
             <Button size="lg" className="px-8 font-bold" style={{ backgroundColor: THEME.primary }}>
-              予約ページへ
+              貸切を始める
               <ArrowRight className="w-5 h-5 ml-2" aria-hidden="true" />
             </Button>
           </Link>
