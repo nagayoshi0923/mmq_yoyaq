@@ -172,6 +172,14 @@ export function PublicBookingTop({ organizationSlug }: PublicBookingTopProps) {
     navigate(`/${slug}?view=${legacySub}`, { replace: true })
   }, [legacySub, slug, navigate])
 
+  // 店舗一覧の「公演を見る」（/{slug}#results）などページ内の区画への直リンク: 読み込みが済んでからその区画へ
+  const hashTarget = location.hash.replace(/^#/, '')
+  useEffect(() => {
+    if (!hashTarget || isLoading) return
+    const timer = window.setTimeout(() => document.getElementById(hashTarget)?.scrollIntoView({ behavior: 'smooth' }), 100)
+    return () => window.clearTimeout(timer)
+  }, [hashTarget, isLoading])
+
   const [scheduleTab, setScheduleTab] = useState<ScheduleTab>('public')
   const scrollTo = useCallback((id: string) => {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
