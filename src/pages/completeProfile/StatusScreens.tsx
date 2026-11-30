@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import type { NavigateFunction } from 'react-router-dom'
 import { Link } from 'react-router-dom'
-import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { CheckCircle2, AlertCircle } from 'lucide-react'
@@ -16,9 +15,9 @@ import { useAuth } from '@/contexts/AuthContext'
 
 export function SuccessScreen({ navigate, destination }: { navigate: NavigateFunction; destination: SuccessDestination }) {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background px-4 py-8">
-      <Card className="w-full max-w-md">
-        <CardContent className="p-6 sm:p-8 text-center space-y-4">
+    <div className="min-h-screen bg-[#f4f4f2] px-3 py-6">
+      <section className="mx-auto max-w-lg border border-gray-200 bg-white">
+        <div className="px-4 py-6 text-center space-y-4">
           <CheckCircle2 className="w-16 h-16 text-green-600 mx-auto" />
           <h2 className="text-xl font-bold text-green-800">登録完了！</h2>
           <p className="text-muted-foreground">
@@ -34,8 +33,8 @@ export function SuccessScreen({ navigate, destination }: { navigate: NavigateFun
           >
             今すぐ移動する
           </Button>
-        </CardContent>
-      </Card>
+        </div>
+      </section>
     </div>
   )
 }
@@ -63,9 +62,9 @@ interface ReopenLinkScreenProps {
 export function ReopenLinkScreen({ resendEmailInput, setResendEmailInput, resendMessage, setResendMessage, resendError, setResendError, resendLoading, setResendLoading, navigate, linkError, nextUrl }: ReopenLinkScreenProps) {
   const title = linkError === 'other' ? '確認リンクを開けませんでした' : 'リンクの期限が切れました'
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background px-4 py-8">
-      <Card className="w-full max-w-md">
-        <CardContent className="p-6 sm:p-8 text-center space-y-4">
+    <div className="min-h-screen bg-[#f4f4f2] px-3 py-6">
+      <section className="mx-auto max-w-lg border border-gray-200 bg-white">
+        <div className="px-4 py-6 text-center space-y-4">
           <AlertCircle className="w-16 h-16 text-amber-500 mx-auto" />
           <h2 className="text-xl font-bold text-amber-800">{title}</h2>
           <p className="text-muted-foreground text-sm">
@@ -129,8 +128,8 @@ export function ReopenLinkScreen({ resendEmailInput, setResendEmailInput, resend
           >
             別のメールアドレスで登録する
           </Button>
-        </CardContent>
-      </Card>
+        </div>
+      </section>
     </div>
   )
 }
@@ -175,9 +174,9 @@ export function DuplicateAccountScreen({ userEmail, returnTo, signOutForRelogin,
     setSignOutError(true)
   }
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background px-4 py-8">
-      <Card className="w-full max-w-md">
-        <CardContent className="p-6 sm:p-8 space-y-4">
+    <div className="min-h-screen bg-[#f4f4f2] px-3 py-6">
+      <section className="mx-auto max-w-lg border border-gray-200 bg-white">
+        <div className="px-4 py-6 space-y-4">
           <AlertCircle className="w-16 h-16 text-amber-500 mx-auto" aria-hidden="true" />
           <h2 className="text-xl font-bold text-amber-800 text-center">お客様情報が、いまのログインに結び付いていません</h2>
           <p className="text-muted-foreground text-sm">
@@ -217,8 +216,8 @@ export function DuplicateAccountScreen({ userEmail, returnTo, signOutForRelogin,
           <Button asChild variant="ghost" className="w-full">
             <Link to="/">トップページへ</Link>
           </Button>
-        </CardContent>
-      </Card>
+        </div>
+      </section>
     </div>
   )
 }
