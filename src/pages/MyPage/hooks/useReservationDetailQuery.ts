@@ -132,6 +132,8 @@ export function useReservationDetailQuery(reservationId: string | undefined) {
       let canCancelByPolicy = false
       let freeCancelDeadline: string | null = null
       let cancelFeeSteps = ''
+      // 取消画面の「取り消すと」の段（料金がかかり始める時刻ごとの割合）
+      let cancelFees: { hours_before: number; fee_percentage: number }[] = []
 
       if (resolvedPolicy.status === 'pending') {
         // 未完成 snapshot は顧客セルフ操作不可
@@ -153,6 +155,7 @@ export function useReservationDetailQuery(reservationId: string | undefined) {
           parseJstPerformanceStart(scheduleEvent.date, scheduleEvent.start_time.slice(0, 5)), freeHours,
         ).toISOString()
         cancelFeeSteps = feeStepsText(policyForCustomer.fees)
+        cancelFees = (policyForCustomer.fees ?? []).map(fee => ({ hours_before: fee.hours_before, fee_percentage: fee.fee_percentage }))
         const participantTotal = reservation.final_price
           ?? reservation.total_price
           ?? ((reservation.unit_price || 0) * (reservation.participant_count || 0))
@@ -188,6 +191,8 @@ export function useReservationDetailQuery(reservationId: string | undefined) {
         canDecreaseByPolicy,
         freeCancelDeadline,
         cancelFeeSteps,
+        cancelFees,
+        performanceStartAt: Number.isFinite(performanceStart) ? new Date(performanceStart).toISOString() : null,
         reservation,
         store,
         organization,
@@ -219,8 +224,9 @@ export function useCancelReservationMutation(reservationId: string, onSuccess: (
   const queryClient = useQueryClient()
   return useMutation({
     // 取消の保存が済んだ時点で画面を進める。確認メール・キャンセル待ちへの通知は同じ順で裏で続ける（点検 36）
-    mutationFn: () => resolveWhenSaved<Reservation>((onSaved) =>
-      reservationApi.cancel(reservationId, 'お客様によるキャンセル', { onSaved })),
+    // 理由（任意）を選んだときは取消理由に添える（取消画面の「理由（任意）」）
+    mutationFn: (reason?: string | void) => resolveWhenSaved<Reservation>((onSaved) =>
+      reservationApi.cancel(reservationId, reason ? `お客様によるキャンセル（${reason}）` : 'お客様によるキャンセル', { onSaved })),
     onSuccess: async (cancelledReservation) => {
       // 取消前の取得結果が後着して保存済み状態を上書きしないよう、先に停止する。
       await Promise.all([

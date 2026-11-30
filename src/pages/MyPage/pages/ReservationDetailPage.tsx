@@ -1,20 +1,33 @@
+/**
+ * マイページの予約詳細（Figma「プロトタイプ（スマホ全画面）」）。
+ * - 通常の予約: 74:671 予約詳細 → 74:737 人数を変える / 74:779 予約の取り消し
+ * - 貸切: 71:401 予約詳細（申込中）・71:1162 予約詳細（確定）
+ * 人数を変える・予約の取り消しは同じ URL のまま画面を切り替え、「‹」で予約詳細に戻る。
+ */
 import { RESERVATION_SOURCE } from '@/lib/constants'
 import {
   getCustomerPrivateBookingStatusDescription,
   getCustomerPrivateBookingStatusLabel,
 } from '@/lib/constants/reservationStatus'
-import React, { useState } from 'react'
-import { useNavigate, useLocation } from 'react-router-dom'
-import { Button } from '@/components/ui/button'
-import { ChevronLeft, Calendar, MapPin, Users, Clock, CreditCard, Ticket, ExternalLink, Pencil, MessageCircle } from 'lucide-react'
+import { useState } from 'react'
+import { useNavigate, useLocation, Link } from 'react-router-dom'
+import { MessageCircle, Users } from 'lucide-react'
 import { InviteShareButton } from '@/components/InviteShareButton'
-import { ReservationCancelDialog } from './reservationDetail/ReservationCancelDialog'
-import { ParticipantCountDialog } from './reservationDetail/ParticipantCountDialog'
+import { PageBar } from '@/components/renewal/PageBar'
+import { AddToCalendarButton } from '@/components/patterns/schedule/AddToCalendarButton'
+import { OpenMapButton } from '@/components/patterns/schedule/OpenMapButton'
+import { absolutePageUrl } from '@/components/patterns/schedule'
+import { mapSearchUrl, type CalendarEventInput } from '@/lib/calendarEvent'
+import { ParticipantCountView } from './reservationDetail/ParticipantCountView'
+import { ReservationCancelView, cancelFeeRows } from './reservationDetail/ReservationCancelView'
 import { PrivateRequestWithdrawSection } from './reservationDetail/PrivateRequestWithdrawSection'
+import {
+  ACTION_TILE, DETAIL_PAGE_BG, DetailRow, DetailRows, DetailSection, SECONDARY_BUTTON,
+} from './reservationDetail/detailParts'
 import { reservationPriceBreakdown } from '../utils/reservationPriceBreakdown'
 import { PrivateGroupInquiryDialog } from '../components/PrivateBookingCards/PrivateGroupInquiryDialog'
+import { useBookingNotices } from '@/pages/ScenarioDetailPage/components/useBookingNotices'
 import { formatDeadline } from '@/lib/cancellationSummary'
-import { formatJstMonthDay } from '@/utils/jstDate'
 import { toast } from 'sonner'
 import { useAuth } from '@/contexts/AuthContext'
 import {
@@ -22,10 +35,30 @@ import {
   useCancelReservationMutation,
   useUpdateParticipantCountMutation,
 } from '../hooks/useReservationDetailQuery'
-import { toJstYmd, formatJstTime, formatJstDateJa, formatJstDateTime } from '@/utils/jstDate'
+import { toJstYmd, formatJstTime, formatJstMonthDay, formatJstDateTime } from '@/utils/jstDate'
 import { candidateTimeSlotFromDb } from '@/lib/timeSlot'
-import { ScheduleActions, absolutePageUrl } from '@/components/patterns/schedule'
-import { mapSearchUrl, type CalendarEventInput } from '@/lib/calendarEvent'
+import { cn } from '@/lib/utils'
+
+type DetailView = 'detail' | 'count' | 'cancel'
+
+const yen = (value: number) => `${value.toLocaleString()}円`
+
+/** 公演日までの日数（日本時間の日付どうし）。過ぎていれば負 */
+export function daysUntil(dateYmd: string, today: string = toJstYmd(new Date())): number {
+  const a = Date.parse(`${dateYmd}T00:00:00Z`)
+  const b = Date.parse(`${today}T00:00:00Z`)
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return NaN
+  return Math.round((a - b) / 86400000)
+}
+
+/** 「公演まであと6日」「本日公演」「公演は終わりました」 */
+export function countdownLabel(dateYmd: string, today?: string): string | null {
+  const days = daysUntil(dateYmd, today)
+  if (!Number.isFinite(days)) return null
+  if (days > 0) return `公演まであと${days}日`
+  if (days === 0) return '本日公演'
+  return '公演は終わりました'
+}
 
 export function ReservationDetailPage() {
   const navigate = useNavigate()
@@ -33,10 +66,11 @@ export function ReservationDetailPage() {
   const { user } = useAuth()
   const reservationId = location.pathname.split('/').pop()
 
-  const [cancelDialogOpen, setCancelDialogOpen] = useState(false)
-  const [editDialogOpen, setEditDialogOpen] = useState(false)
+  const [view, setView] = useState<DetailView>('detail')
   const [editParticipantCount, setEditParticipantCount] = useState(0)
   const [inquiryOpen, setInquiryOpen] = useState(false)
+  const [allNoticesOpen, setAllNoticesOpen] = useState(false)
+  const [copied, setCopied] = useState(false)
 
   const { data, isLoading } = useReservationDetailQuery(reservationId)
   const reservation = data?.reservation ?? null
@@ -50,11 +84,22 @@ export function ReservationDetailPage() {
     reservation?.schedule_event_id ?? undefined,
     reservation?.participant_count ?? 0,
     maxParticipants,
-    editDialogOpen
+    view === 'count'
   )
 
+  const isPrivateBookingRequest = reservation?.reservation_source === RESERVATION_SOURCE.WEB_PRIVATE
+  const isPrivateEvent = Boolean(isPrivateBookingRequest || reservation?.schedule_events?.is_private_booking)
+  const isPendingPrivate = Boolean(isPrivateBookingRequest && reservation && ['pending', 'pending_gm', 'gm_confirmed', 'pending_store'].includes(reservation.status))
+  const { notices } = useBookingNotices({
+    mode: isPrivateEvent ? 'private' : 'schedule',
+    storeId: store?.id ?? reservation?.store_id ?? null,
+    organizationSlug: reservation && !isPendingPrivate && reservation.status !== 'cancelled' ? organization?.slug : null,
+  })
+
+  const backToMyPage = () => navigate(isPrivateEvent ? '/mypage?sub=private' : '/mypage')
+
   const cancelMutation = useCancelReservationMutation(reservationId ?? '', () => {
-    toast.success('予約をキャンセルしました')
+    toast.success('予約を取り消しました')
     navigate('/mypage')
   })
 
@@ -64,120 +109,88 @@ export function ReservationDetailPage() {
     reservation?.organization_id
   )
 
-  const handleEditClick = () => {
+  const openCountView = () => {
     if (!reservation) return
     setEditParticipantCount(reservation.participant_count)
-    setEditDialogOpen(true)
+    setView('count')
+    window.scrollTo(0, 0)
+  }
+
+  const openCancelView = () => {
+    setView('cancel')
+    window.scrollTo(0, 0)
   }
 
   const handleEditConfirm = async () => {
-    if (!reservation || editParticipantCount === reservation.participant_count) { setEditDialogOpen(false); return }
+    if (!reservation || editParticipantCount === reservation.participant_count) { setView('detail'); return }
     try {
       await updateCountMutation.mutateAsync({ newCount: editParticipantCount, oldCount: reservation.participant_count, reservation })
       toast.success('参加人数を変更しました')
-      setEditDialogOpen(false)
+      setView('detail')
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : '人数変更に失敗しました'
       toast.error(errorMessage)
     }
   }
 
-  const getPerformanceDateTime = () => {
-    if (reservation?.schedule_events?.date) return { date: reservation.schedule_events.date, time: reservation.schedule_events.start_time }
-    if (reservation?.requested_datetime) {
-      return { date: toJstYmd(reservation.requested_datetime), time: formatJstTime(reservation.requested_datetime) }
-    }
-    return { date: '', time: '' }
-  }
-
-  const formatDate = (dateStr: string) => {
-    if (!dateStr) return ''
-    return formatJstDateJa(dateStr, true)
-  }
-
-  const getStatusDisplay = (status: string, isPrivateBooking: boolean = false) => {
-    if (isPrivateBooking) {
-      const colors: Record<string, { color: string; bg: string }> = {
-        pending: { color: '#d97706', bg: '#fffbeb' },
-        pending_gm: { color: '#d97706', bg: '#fffbeb' },
-        gm_confirmed: { color: '#2563eb', bg: '#eff6ff' },
-        pending_store: { color: '#2563eb', bg: '#eff6ff' },
-        confirmed: { color: '#16a34a', bg: '#f0fdf4' },
-        cancelled: { color: '#dc2626', bg: '#fef2f2' },
-      }
-      const style = colors[status] || { color: '#6b7280', bg: '#f3f4f6' }
-      return { label: getCustomerPrivateBookingStatusLabel(status), ...style }
-    }
-    const m: Record<string, { label: string; color: string; bg: string }> = {
-      'confirmed': { label: '予約確定', color: '#16a34a', bg: '#f0fdf4' },
-      'pending': { label: '確認中', color: '#ca8a04', bg: '#fefce8' },
-      'cancelled': { label: 'キャンセル済み', color: '#dc2626', bg: '#fef2f2' },
-    }
-    return m[status] || { label: status, color: '#6b7280', bg: '#f3f4f6' }
-  }
-
-  const getPaymentStatusDisplay = (status: string) => {
-    const m: Record<string, { label: string; color: string; bg: string }> = {
-      'paid': { label: '支払い済み', color: '#16a34a', bg: '#f0fdf4' },
-      'unpaid': { label: '未払い', color: '#ca8a04', bg: '#fefce8' },
-      'refunded': { label: '返金済み', color: '#6b7280', bg: '#f3f4f6' },
-    }
-    return m[status] || { label: status, color: '#6b7280', bg: '#f3f4f6' }
-  }
-
   if (isLoading) {
     return (
-      <div className="min-h-screen mypage-shell bg-gray-50 flex items-center justify-center">
-        <div className="text-gray-500">読み込み中...</div>
+      <div className={cn('min-h-screen mypage-shell', DETAIL_PAGE_BG)}>
+        <PageBar title="予約詳細" onBack={() => navigate('/mypage')} />
+        <div className="py-16 text-center text-muted-foreground">読み込み中...</div>
       </div>
     )
   }
 
   if (!reservation) {
     return (
-      <div className="min-h-screen mypage-shell bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <p className="text-gray-500 mb-4">予約が見つかりませんでした</p>
-          <Button onClick={() => navigate('/mypage')} className="rounded-none">マイページに戻る</Button>
+      <div className={cn('min-h-screen mypage-shell', DETAIL_PAGE_BG)}>
+        <PageBar title="予約詳細" onBack={() => navigate('/mypage')} />
+        <div className="px-4 py-16 text-center">
+          <p className="mb-4 text-muted-foreground">予約が見つかりませんでした</p>
+          <button type="button" onClick={() => navigate('/mypage')} className={cn(SECONDARY_BUTTON, 'mx-auto max-w-xs')}>マイページに戻る</button>
         </div>
       </div>
     )
   }
 
-  const perf = getPerformanceDateTime()
-  const isPrivateBookingRequest = reservation.reservation_source === RESERVATION_SOURCE.WEB_PRIVATE
+  const perf = reservation.schedule_events?.date
+    ? { date: reservation.schedule_events.date, time: reservation.schedule_events.start_time }
+    : reservation.requested_datetime
+      ? { date: toJstYmd(reservation.requested_datetime), time: formatJstTime(reservation.requested_datetime) }
+      : { date: '', time: '' }
   const isStaffParticipation = reservation.reservation_source === RESERVATION_SOURCE.STAFF_PARTICIPATION
-  const isPendingPrivate = isPrivateBookingRequest && ['pending', 'pending_gm', 'gm_confirmed', 'pending_store'].includes(reservation.status)
-  const statusDisplay = getStatusDisplay(reservation.status, isPrivateBookingRequest)
-  const paymentDisplay = isStaffParticipation
-    ? { label: 'スタッフ参加', color: '#2563eb', bg: '#eff6ff' }
-    : getPaymentStatusDisplay(reservation.payment_status)
-  const paymentMethodLabel = isStaffParticipation
+  const isCancelled = reservation.status === 'cancelled'
+  const statusLabel = isPrivateBookingRequest
+    ? (isPendingPrivate ? `貸切・${getCustomerPrivateBookingStatusLabel(reservation.status)}` : getCustomerPrivateBookingStatusLabel(reservation.status))
+    : ({ confirmed: '予約確定', pending: '確認中', cancelled: 'キャンセル済み', checked_in: '受付済み' } as Record<string, string>)[reservation.status] ?? reservation.status
+  const paymentLabel = isStaffParticipation
     ? 'スタッフ参加'
-    : reservation.payment_status === 'paid' ? '決済済み' : '現地決済'
+    : reservation.payment_status === 'paid' ? '支払い済み'
+      : reservation.payment_status === 'refunded' ? '返金済み'
+        : '当日、店舗で'
 
-  const canCancel = (() => {
-    if (!user || reservation.status !== 'confirmed') return false
-    return canCancelByPolicy
-  })()
-
+  const canCancel = Boolean(user) && reservation.status === 'confirmed' && canCancelByPolicy
   const freeCancelDeadlineLabel = data?.freeCancelDeadline ? formatDeadline(new Date(data.freeCancelDeadline)) : null
   const decreaseDeadlineLabel = data?.decreaseDeadline ? formatDeadline(new Date(data.decreaseDeadline)) : null
   // 取消できないときは店舗の問い合わせフォームへ（電話番号は出さない。社長決定 2026-10-11、点検 2）
   const cancelBlockedReason = !canCancel && reservation.status === 'confirmed'
-    ? `無料で取消できる期限${freeCancelDeadlineLabel ? `（${freeCancelDeadlineLabel}）` : ''}を過ぎたため、マイページからは取消できません。取消・変更は「店舗に問い合わせる」からご連絡ください（キャンセル料がかかります${data?.cancelFeeSteps ? `: ${data.cancelFeeSteps}` : ''}）。`
+    ? `無料で取り消せる期限${freeCancelDeadlineLabel ? `（${freeCancelDeadlineLabel}）` : ''}を過ぎたため、マイページからは取り消せません。取り消し・変更は「店舗に問い合わせる」からご連絡ください（キャンセル料がかかります${data?.cancelFeeSteps ? `: ${data.cancelFeeSteps}` : ''}）。`
     : null
-  const datetimeLabel = perf.date ? `${formatJstMonthDay(perf.date, true)}${perf.time ? ` ${perf.time.slice(0, 5)} 開演` : ''}` : ''
+  const datetimeShort = perf.date ? `${formatJstMonthDay(perf.date, true)}${perf.time ? ` ${perf.time.slice(0, 5)}` : ''}` : ''
   // 通常予約の金額はサーバー確定金額（final_price）を正とする（公開前検証 P2）
   const price = reservationPriceBreakdown(reservation)
-  const unitPrice = price.unitPrice
+  const title = scenario?.title || reservation.title || '公演'
+  const scenarioPath = scenario?.id
+    ? (organization?.slug ? `/${organization.slug}/scenario/${scenario.slug || scenario.id}` : `/scenario/${scenario.slug || scenario.id}`)
+    : null
 
-  // 確定した（まだ終わっていない）予約だけ「カレンダーに登録」「地図を開く」
+  // 確定した（まだ終わっていない）予約だけ「カレンダー」「地図」「友だちを誘う」
   const isUpcomingConfirmed = ['confirmed', 'checked_in'].includes(reservation.status) && Boolean(perf.date) && perf.date >= toJstYmd(new Date())
   const calendarEvent: CalendarEventInput | null = isUpcomingConfirmed && perf.time
     ? {
-      scenarioTitle: scenario?.title || reservation.title || '公演',
-      kind: isPrivateBookingRequest || reservation.schedule_events?.is_private_booking ? 'private' : 'open',
+      scenarioTitle: title,
+      kind: isPrivateEvent ? 'private' : 'open',
       date: perf.date,
       startTime: perf.time,
       endTime: reservation.schedule_events?.end_time ?? null,
@@ -189,351 +202,328 @@ export function ReservationDetailPage() {
     }
     : null
 
-  const canEdit = reservation?.status === 'confirmed' && data?.canChangeByPolicy === true
+  const canEdit = reservation.status === 'confirmed' && data?.canChangeByPolicy === true
   // 人数を減らせる期限はキャンセルポリシーの「人数変更は24時間前まで」（点検 5）
   const canDecrease = canEdit && data?.canDecreaseByPolicy === true
 
-  return (
-    <div className="min-h-screen mypage-shell bg-gray-50">
-      <div className="bg-white border-b border-gray-200 sticky top-0 z-10">
-        <div className="max-w-lg mx-auto px-4 py-3 flex items-center gap-3">
-          <button type="button" onClick={() => navigate('/mypage')} className="p-2 -ml-2 hover:bg-gray-100 transition-colors rounded-none" aria-label="マイページに戻る">
-            <ChevronLeft className="w-5 h-5" aria-hidden="true" />
-          </button>
-          <h1 className="font-bold text-lg">予約詳細</h1>
-        </div>
-      </div>
+  const summary = {
+    title,
+    datetimeLabel: datetimeShort,
+    storeName: store?.name ?? null,
+    participantCount: reservation.participant_count,
+  }
 
-      <div className="max-w-lg mx-auto p-4 space-y-4">
-        {scenario && (
-          <div className="bg-white border border-gray-200 overflow-hidden rounded-none">
-            {scenario.key_visual_url && (
-              <div className="relative aspect-[16/9] bg-gray-900 overflow-hidden">
-                <div className="absolute inset-0 scale-110" style={{ backgroundImage: `url(${scenario.key_visual_url})`, backgroundSize: 'cover', backgroundPosition: 'center', filter: 'blur(20px) brightness(0.5)' }} />
-                <img src={scenario.key_visual_url} alt={scenario.title} className="relative w-full h-full object-contain" />
-              </div>
-            )}
-            <div className="p-4">
-              <div className="flex items-center justify-between gap-3">
-                <h2 className="text-xl font-bold text-gray-900">{scenario.title}</h2>
-                {scenario.id && (
-                  <Button variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={() => navigate(organization?.slug ? `/${organization.slug}/scenario/${scenario.slug || scenario.id}` : `/scenario/${scenario.slug || scenario.id}`)}>
-                    <ExternalLink className="h-3 w-3 mr-1" />シナリオ詳細
-                  </Button>
-                )}
-              </div>
-              <div className="flex items-center gap-4 mt-2 text-sm text-gray-500">
-                {scenario.duration && <span className="flex items-center gap-1"><Clock className="w-4 h-4" />約{scenario.duration}分</span>}
-                {scenario.player_count_min && scenario.player_count_max && (
-                  <span className="flex items-center gap-1"><Users className="w-4 h-4" />{scenario.player_count_min === scenario.player_count_max ? `${scenario.player_count_max}名` : `${scenario.player_count_min}〜${scenario.player_count_max}名`}</span>
-                )}
-              </div>
-              {reservation?.schedule_events && !reservation.schedule_events.is_private_booking && (
-                <div className="mt-3 pt-3 border-t border-gray-100">
-                  {(() => {
-                    const current = reservation.schedule_events.current_participants || 0
-                    const max = reservation.schedule_events.max_participants || scenario.player_count_max || 0
-                    const min = scenario.player_count_min || 1
-                    if (current >= max) return <span className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium bg-green-100 text-green-700">✓ 満席（{current}/{max}名）</span>
-                    if (current >= min) return <span className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium bg-blue-100 text-blue-700">✓ 公演成立（{current}/{max}名）</span>
-                    return <span className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium bg-amber-100 text-amber-700">あと{min - current}名で公演成立（{current}/{max}名）</span>
-                  })()}
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        <div className="bg-white border border-gray-200 p-4 rounded-none">
-          <div className="flex items-center gap-3">
-            <span className="px-3 py-1 text-sm font-medium rounded-none" style={{ backgroundColor: statusDisplay.bg, color: statusDisplay.color }}>{statusDisplay.label}</span>
-            {reservation.payment_status !== 'pending' && !isPendingPrivate && (
-              <span className="px-3 py-1 text-sm font-medium rounded-none" style={{ backgroundColor: paymentDisplay.bg, color: paymentDisplay.color }}>{paymentDisplay.label}</span>
-            )}
-          </div>
-        </div>
-
-        {isPendingPrivate && reservation.candidate_datetimes && (
-          <div className="bg-amber-50 border border-amber-200 p-4 space-y-4 rounded-none">
-            <div className="flex items-center gap-2"><Clock className="w-5 h-5 text-amber-600" /><h3 className="font-bold text-amber-800">貸切申込み内容</h3></div>
-            {reservation.candidate_datetimes.candidates?.length > 0 && (
-              <div>
-                <p className="text-sm font-medium text-amber-700 mb-2">希望日時（{reservation.candidate_datetimes.candidates.length}件）</p>
-                <div className="space-y-2">
-                  {reservation.candidate_datetimes.candidates.map((candidate: any, index: number) => {
-                    const dateStr = formatJstDateJa(candidate.date, true)
-                    return (
-                      <div key={index} className="flex items-center gap-3 bg-white p-3 border border-amber-100 rounded-none">
-                        <span className="w-6 h-6 flex items-center justify-center bg-amber-100 text-amber-700 text-sm font-bold rounded-none">{candidate.order || index + 1}</span>
-                        <div className="flex-1"><p className="font-medium text-gray-900">{dateStr}</p><p className="ts-body text-gray-600">{candidateTimeSlotFromDb(candidate.timeSlot)}（{candidate.startTime}〜{candidate.endTime}）</p></div>
-                      </div>
-                    )
-                  })}
-                </div>
-              </div>
-            )}
-            {reservation.candidate_datetimes.requestedStores?.length > 0 && (
-              <div>
-                <p className="text-sm font-medium text-amber-700 mb-2">希望店舗</p>
-                <div className="flex flex-wrap gap-2">
-                  {reservation.candidate_datetimes.requestedStores.map((s: any, index: number) => (
-                    <span key={index} className="px-3 py-1.5 bg-white border border-amber-200 text-sm text-gray-700 rounded-none">
-                      <MapPin className="w-3.5 h-3.5 inline-block mr-1 text-amber-600" />{s.storeName}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-            <div className="pt-3 border-t border-amber-200 space-y-2 text-sm">
-              <div className="flex justify-between"><span className="text-amber-700">参加人数</span><span className="font-medium text-gray-900">{reservation.participant_count}名</span></div>
-              <div className="flex justify-between"><span className="text-amber-700">申込日時</span><span className="text-gray-600">{formatJstDateTime(reservation.created_at)}</span></div>
-              {reservation.customer_name && <div className="flex justify-between"><span className="text-amber-700">申込者名</span><span className="text-gray-900">{reservation.customer_name}</span></div>}
-            </div>
-            <div className="pt-3 border-t border-amber-200">
-              <p className="text-xs text-amber-600">
-                {getCustomerPrivateBookingStatusDescription(reservation.status)}
-              </p>
-            </div>
-            {/* グループを残すか閉じるかを選ぶ（貸切カードの「操作」と同じダイアログ。2026-10-20 社長決定） */}
-            <PrivateRequestWithdrawSection
-              reservationId={reservation.id}
-              groupId={reservation.private_group_id ?? null}
-              onDone={() => navigate('/mypage?sub=private')}
-            />
-          </div>
-        )}
-
-        {!isPendingPrivate && (
-          <div className="bg-white border border-gray-200 p-4 rounded-none">
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 flex items-center justify-center flex-shrink-0 bg-mypage-detail-primary-light rounded-none">
-                <Calendar className="w-5 h-5 text-mypage-detail-primary" />
-              </div>
-              <div>
-                <p className="text-xs text-gray-500 mb-1">公演日時</p>
-                <p className="text-lg font-bold text-gray-900">{formatDate(perf.date)}</p>
-                {perf.time && <p className="text-base font-medium text-mypage-detail-primary">{perf.time.slice(0, 5)} 開演</p>}
-              </div>
-            </div>
-            {isUpcomingConfirmed && (
-              <ScheduleActions event={calendarEvent} address={store?.address} stretch className="mt-3" testId="reservation-schedule-actions" />
-            )}
-          </div>
-        )}
-
-        {!isPendingPrivate && store && (
-          <div className="bg-white border border-gray-200 p-4 rounded-none">
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 flex items-center justify-center flex-shrink-0 bg-mypage-detail-primary-light rounded-none">
-                <MapPin className="w-5 h-5 text-mypage-detail-primary" />
-              </div>
-              <div className="flex-1">
-                <p className="text-xs text-gray-500 mb-1">会場</p>
-                <p className="font-bold text-gray-900">{store.name}</p>
-                {store.address && <p className="ts-body text-gray-600 mt-1">{store.address}</p>}
-                {store.address && !isUpcomingConfirmed && (
-                  <a href={mapSearchUrl(store.address) ?? undefined} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm mt-2 hover:underline text-mypage-detail-primary">
-                    <ExternalLink className="w-4 h-4" />地図を開く
-                  </a>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {!isPendingPrivate && (
-          <div className="bg-white border border-gray-200 p-4 space-y-4 rounded-none">
-            <h3 className="font-bold text-gray-900">予約情報</h3>
-            <div className="space-y-3">
-              <div className="flex items-center justify-between py-2 border-b border-gray-100">
-                <span className="text-sm text-gray-500 flex items-center gap-2"><Ticket className="w-4 h-4" />シナリオ</span>
-                <div className="flex items-center gap-2">
-                  <span className="font-bold">{scenario?.title || reservation.title}</span>
-                  {scenario?.id && (
-                    <Button variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={() => navigate(organization?.slug ? `/${organization.slug}/scenario/${scenario.slug || scenario.id}` : `/scenario/${scenario.slug || scenario.id}`)}>
-                      <ExternalLink className="h-3 w-3 mr-1" />詳細
-                    </Button>
-                  )}
-                </div>
-              </div>
-              {scenario?.id && (
-                <button type="button" className="text-xs text-blue-600 hover:underline inline-flex items-center gap-1" onClick={() => navigate(organization?.slug ? `/${organization.slug}/scenario/${scenario.slug || scenario.id}` : `/scenario/${scenario.slug || scenario.id}`)}>
-                  <ExternalLink className="h-3 w-3" />シナリオ詳細ページを開く
-                </button>
-              )}
-              <div className="flex items-center justify-between py-2 border-b border-gray-100">
-                <span className="text-sm text-gray-500 flex items-center gap-2"><Ticket className="w-4 h-4" />予約番号</span>
-                <span className="font-mono font-bold">{reservation.reservation_number}</span>
-              </div>
-              <div className="flex items-center justify-between py-2 border-b border-gray-100">
-                <span className="text-sm text-gray-500 flex items-center gap-2"><Users className="w-4 h-4" />参加人数</span>
-                <div className="flex items-center gap-2">
-                  <span className="font-bold">{reservation.participant_count}名</span>
-                  {reservation.status === 'confirmed' && (
-                    <Button variant="outline" size="sm" className="h-11 px-3 text-sm" onClick={handleEditClick} disabled={!canEdit} aria-label="参加人数を変更">
-                      <Pencil className="h-4 w-4 mr-1" aria-hidden="true" />変更
-                    </Button>
-                  )}
-                </div>
-              </div>
-              {reservation.schedule_events?.is_private_booking ? (
-                <>
-                  <div className="flex items-center justify-between py-2 border-b border-gray-100">
-                    <span className="text-sm text-gray-500 flex items-center gap-2"><CreditCard className="w-4 h-4" />お支払い金額</span>
-                    <div className="text-right">
-                      <span className="font-bold text-lg text-mypage-detail-primary">¥{(reservation.final_price || 0).toLocaleString()}</span>
-                      <span className="text-xs text-gray-500 ml-2">{paymentMethodLabel}</span>
-                    </div>
-                  </div>
-                  {!!reservation.unit_price && (
-                    <div className="flex items-center justify-between py-2 border-b border-gray-100">
-                      <span className="text-sm text-gray-500">1人あたり</span>
-                      <span className="text-sm text-gray-600">¥{reservation.unit_price.toLocaleString()}/人</span>
-                    </div>
-                  )}
-                </>
-              ) : (
-                <div className="py-2 border-b border-gray-100" data-testid="reservation-price">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-500 flex items-center gap-2"><CreditCard className="w-4 h-4" />参加料金</span>
-                    <div className="text-right">
-                      <span className="font-bold text-lg text-mypage-detail-primary" data-testid="reservation-total">¥{price.total.toLocaleString()}</span>
-                      <span className="block text-xs text-muted-foreground">{paymentMethodLabel}（税込）</span>
-                    </div>
-                  </div>
-                  <dl className="mt-1 space-y-0.5 text-xs text-muted-foreground" data-testid="reservation-price-breakdown">
-                    <div className="flex justify-between"><dt>¥{price.unitPrice.toLocaleString()} × {price.participantCount}名</dt><dd>¥{price.subtotal.toLocaleString()}</dd></div>
-                    {price.discount > 0 && (
-                      <div className="flex justify-between text-green-700"><dt>割引</dt><dd data-testid="reservation-discount">−¥{price.discount.toLocaleString()}</dd></div>
-                    )}
-                    <div className="flex justify-between font-medium text-foreground"><dt>合計</dt><dd>¥{price.total.toLocaleString()}</dd></div>
-                  </dl>
-                </div>
-              )}
-              <div className="flex items-center justify-between py-2 border-b border-gray-100">
-                <span className="text-sm text-gray-500">予約日</span>
-                <span className="text-sm text-gray-600">{formatJstDateJa(reservation.created_at)}</span>
-              </div>
-              {reservation.status === 'confirmed' && (
-                <div className="pt-3 mt-2 space-y-3" data-testid="reservation-cancel-section">
-                  <div className="flex items-center justify-between gap-3">
-                    <div>
-                      <p className="text-sm text-muted-foreground">予約キャンセル</p>
-                      {canCancel && freeCancelDeadlineLabel && (
-                        <p className="text-xs mt-1" data-testid="reservation-free-cancel-deadline">
-                          無料で取消できる期限: <span className="font-bold">{freeCancelDeadlineLabel} まで</span>
-                        </p>
-                      )}
-                      {cancelBlockedReason && (
-                        <p className="text-xs text-red-700 mt-1">{cancelBlockedReason}</p>
-                      )}
-                    </div>
-                    {canCancel && (
-                      <Button
-                        variant="destructive"
-                        size="sm"
-                        className="h-11 px-4 text-sm shrink-0"
-                        onClick={() => setCancelDialogOpen(true)}
-                      >
-                        キャンセル
-                      </Button>
-                    )}
-                  </div>
-                  <Button
-                    variant={canCancel ? 'outline' : 'default'}
-                    className="w-full h-11 text-sm gap-2"
-                    onClick={() => setInquiryOpen(true)}
-                    data-testid="reservation-contact-store"
-                  >
-                    <MessageCircle className="h-4 w-4" aria-hidden="true" />店舗に問い合わせる
-                  </Button>
-                  {canDecrease && decreaseDeadlineLabel && (
-                    <p className="text-xs text-muted-foreground">人数を減らせるのは {decreaseDeadlineLabel} まで（公演の24時間前まで）です。</p>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {reservation.notes && (
-          <div className="bg-white border border-gray-200 p-4 rounded-none">
-            <h3 className="font-bold text-gray-900 mb-2">備考</h3>
-            <p className="ts-body text-gray-600 whitespace-pre-wrap">{reservation.notes}</p>
-          </div>
-        )}
-
-        {scenario && (
-          <Button variant="outline" className="w-full border-mypage-detail-primary text-mypage-detail-primary rounded-none" onClick={() => navigate(organization?.slug ? `/${organization.slug}/scenario/${scenario.slug || scenario.id}` : `/scenario/${scenario.slug || scenario.id}`)}>
-            シナリオ詳細を見る<ExternalLink className="w-4 h-4 ml-2" />
-          </Button>
-        )}
-
-        {scenario && reservation?.status !== 'cancelled' && (
-          <div className="mt-4">
-            <InviteShareButton
-              scenarioTitle={scenario.title} scenarioId={scenario.id} scenarioSlug={scenario.slug}
-              eventDate={reservation?.schedule_events?.date ? formatJstDateJa(reservation.schedule_events.date) : undefined}
-              eventTime={reservation?.schedule_events?.start_time || undefined}
-              storeName={store?.name} organizationSlug={organization?.slug} reservationId={reservation?.id}
-              eventId={reservation?.schedule_event_id ?? undefined} className="w-full"
-            />
-          </div>
-        )}
-      </div>
-
-      <ReservationCancelDialog
-        open={cancelDialogOpen}
-        onOpenChange={setCancelDialogOpen}
-        summary={{
-          title: scenario?.title || reservation.title || '公演',
-          datetimeLabel: datetimeLabel || '-',
-          storeName: store?.name ?? null,
-          participantCount: reservation.participant_count,
-          reservationNumber: reservation.reservation_number ?? null,
-          freeDeadlineLabel: freeCancelDeadlineLabel,
-          couponDiscount: reservation.discount_amount ?? null,
-        }}
-        isPending={cancelMutation.isPending}
-        onConfirm={() => {
-          cancelMutation.mutate(undefined, {
-            onError: (error) => toast.error(error instanceof Error ? error.message : '予約をキャンセルできませんでした'),
-          })
-        }}
-      />
-
-      <PrivateGroupInquiryDialog
-        open={inquiryOpen}
-        onOpenChange={setInquiryOpen}
-        kind={isPrivateBookingRequest || reservation.schedule_events?.is_private_booking ? 'private' : 'booking'}
-        info={{
-          organizationId: reservation.organization_id ?? null,
-          reservationNumber: reservation.reservation_number ?? null,
-          title: scenario?.title || reservation.title || '',
-          statusLabel: statusDisplay.label,
-          inviteCode: null,
-          datetimeLabel: datetimeLabel || null,
-          storeName: store?.name ?? null,
-        }}
-        replyEmail={user?.email || reservation.customer_email || ''}
-        replyName={reservation.customer_name || ''}
-      />
-
-      <ParticipantCountDialog
-        open={editDialogOpen}
-        onOpenChange={setEditDialogOpen}
-        currentCount={reservation.participant_count}
+  if (view === 'count') {
+    return (
+      <ParticipantCountView
+        summary={summary}
         value={editParticipantCount}
         onValueChange={setEditParticipantCount}
         maxSelectableCount={maxSelectableCount}
         canDecrease={canDecrease}
         decreaseDeadlineLabel={decreaseDeadlineLabel}
-        unitPrice={unitPrice}
+        unitPrice={price.unitPrice}
         currentTotal={price.total}
         currentDiscount={price.discount}
         canSubmit={canEdit}
         isPending={updateCountMutation.isPending}
         onConfirm={handleEditConfirm}
+        onBack={() => setView('detail')}
+      />
+    )
+  }
+
+  if (view === 'cancel') {
+    return (
+      <ReservationCancelView
+        summary={{ ...summary, reservationNumber: reservation.reservation_number ?? null }}
+        freeDeadlineLabel={freeCancelDeadlineLabel}
+        feeRows={cancelFeeRows(data?.performanceStartAt ? new Date(data.performanceStartAt) : null, data?.cancelFees)}
+        isOpenEvent={!isPrivateEvent}
+        couponDiscount={reservation.discount_amount ?? null}
+        isPending={cancelMutation.isPending}
+        onConfirm={(reason) => {
+          cancelMutation.mutate(reason ?? undefined, {
+            onError: (error) => toast.error(error instanceof Error ? error.message : '予約を取り消せませんでした'),
+          })
+        }}
+        onBack={() => setView('detail')}
+      />
+    )
+  }
+
+  const copyReservationNumber = async () => {
+    if (!reservation.reservation_number) return
+    try {
+      await navigator.clipboard.writeText(reservation.reservation_number)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 2000)
+    } catch {
+      toast.error('コピーできませんでした')
+    }
+  }
+
+  // 一般公演の「公演成立まで あと N 人」
+  const seat = !isPrivateEvent && reservation.schedule_events && !isCancelled
+    ? (() => {
+      const current = reservation.schedule_events.current_participants || 0
+      const max = reservation.schedule_events.max_participants || scenario?.player_count_max || 0
+      const min = scenario?.player_count_min || 1
+      const label = current >= max ? '満席' : current >= min ? '公演成立' : `公演成立まで あと${min - current}人`
+      return { current, max, label, ratio: max > 0 ? Math.min(1, current / max) : 0 }
+    })()
+    : null
+
+  const heroSub = isPendingPrivate
+    ? null
+    : isCancelled ? null
+      : [isPrivateEvent ? '貸切' : null, perf.date ? countdownLabel(perf.date) : null].filter(Boolean).join('・')
+  const heroPlace = [store?.name, isPrivateEvent && !isPendingPrivate ? `${reservation.participant_count}人` : null].filter(Boolean).join('・')
+  const candidates: any[] = reservation.candidate_datetimes?.candidates ?? []
+  const requestedStores: any[] = reservation.candidate_datetimes?.requestedStores ?? []
+  const shownNotices = allNoticesOpen ? notices : notices.slice(0, 3)
+  const groupPath = reservation.private_group_id ? `/group/manage/${reservation.private_group_id}` : null
+
+  return (
+    <div className={cn('min-h-screen mypage-shell', DETAIL_PAGE_BG)} data-testid="reservation-detail">
+      <PageBar title="予約詳細" onBack={backToMyPage} />
+
+      <div className="mx-auto max-w-lg">
+        {/* 黒地の帯: 状態・残り日数・作品名・日時・会場・成立までの人数 */}
+        <div className="bg-[#0d0d0d] px-4 py-5 text-white" data-testid="reservation-hero">
+          <div className="flex items-center gap-2">
+            <span className={cn('px-2 py-1 text-xs font-bold', isCancelled ? 'bg-white/20 text-white' : 'bg-white text-black')} data-testid="reservation-status">{statusLabel}</span>
+            {heroSub && <span className="text-sm text-white/70">{heroSub}</span>}
+          </div>
+          <h1 className="mt-3 text-2xl font-bold leading-snug">{title}</h1>
+          {isPendingPrivate ? (
+            <>
+              <p className="mt-2 text-sm text-white/80">
+                候補日の中から、店舗が日時と会場を決めてお知らせします。{getCustomerPrivateBookingStatusDescription(reservation.status)}
+              </p>
+              <ol className="mt-4 grid grid-cols-3 gap-2 text-center" aria-label="申込の進み具合">
+                {[
+                  { label: '申込', sub: formatJstDateTime(reservation.created_at), done: true },
+                  { label: '店舗が確認', sub: '確認中', done: false, current: true },
+                  { label: '日程が決定', sub: 'メールでお知らせ', done: false },
+                ].map(step => (
+                  <li key={step.label}>
+                    <div className={cn('h-1', step.done || step.current ? 'bg-white' : 'bg-white/25')} />
+                    <p className="mt-2 text-sm font-bold">{step.label}</p>
+                    <p className="text-xs text-white/60">{step.sub}</p>
+                  </li>
+                ))}
+              </ol>
+            </>
+          ) : (
+            <>
+              {perf.date && (
+                <p className="mt-3 text-3xl font-bold tracking-wide">
+                  {formatJstMonthDay(perf.date, true)}{perf.time ? ` ${perf.time.slice(0, 5)}` : ''}
+                  {perf.time && <span className="ml-1 text-base font-normal">開演</span>}
+                </p>
+              )}
+              {heroPlace && <p className="mt-1 text-sm text-white/80">{heroPlace}</p>}
+              {seat && (
+                <div className="mt-4" data-testid="reservation-seat-progress">
+                  <div className="flex justify-between text-sm">
+                    <span>{seat.label}</span>
+                    <span className="text-white/70">{seat.current} / {seat.max}人</span>
+                  </div>
+                  <div className="mt-2 h-1.5 bg-white/25">
+                    <div className="h-full bg-white" style={{ width: `${seat.ratio * 100}%` }} />
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+
+        {/* カレンダー・地図・友だちを誘う（確定した、まだ終わっていない予約だけ） */}
+        {isUpcomingConfirmed && (
+          <div className="grid grid-cols-3 gap-2 bg-[#f4f4f2] px-4 py-4" data-testid="reservation-schedule-actions">
+            {calendarEvent ? <AddToCalendarButton event={calendarEvent} tile /> : <span />}
+            {mapSearchUrl(store?.address) ? <OpenMapButton address={store?.address} tile /> : <span />}
+            {isPrivateEvent ? (
+              groupPath ? (
+                <Link to={groupPath} className={ACTION_TILE}>
+                  <Users className="h-5 w-5" aria-hidden="true" />メンバーに送る
+                </Link>
+              ) : <span />
+            ) : scenario ? (
+              <InviteShareButton
+                scenarioTitle={scenario.title} scenarioId={scenario.id} scenarioSlug={scenario.slug}
+                eventDate={reservation.schedule_events?.date ? formatJstMonthDay(reservation.schedule_events.date, true) : undefined}
+                eventTime={reservation.schedule_events?.start_time || undefined}
+                storeName={store?.name} organizationSlug={organization?.slug} reservationId={reservation.id}
+                eventId={reservation.schedule_event_id ?? undefined}
+                renderTrigger={(open) => (
+                  <button type="button" className={ACTION_TILE} onClick={open}>
+                    <MessageCircle className="h-5 w-5" aria-hidden="true" />友だちを誘う
+                  </button>
+                )}
+              />
+            ) : <span />}
+          </div>
+        )}
+
+        <div className="space-y-2 pt-2">
+          {/* 会場 */}
+          {!isPendingPrivate && store && (
+            <DetailSection title="会場" testId="reservation-venue">
+              <p className="text-base font-bold">{store.name}</p>
+              {store.address && <p className="mt-1 text-sm text-muted-foreground">{store.address}</p>}
+              {store.access_info && <p className="mt-0.5 text-sm text-muted-foreground">{store.access_info}</p>}
+            </DetailSection>
+          )}
+
+          {/* 候補日（貸切の申込中） */}
+          {isPendingPrivate && candidates.length > 0 && (
+            <DetailSection title={`候補日（${candidates.length}つ）`} testId="reservation-candidates">
+              <DetailRows>
+                {candidates.map((candidate, index) => (
+                  <DetailRow key={index} label={`第${candidate.order || index + 1}希望`}>
+                    {formatJstMonthDay(candidate.date, true)} {candidateTimeSlotFromDb(candidate.timeSlot)} {candidate.startTime}〜
+                  </DetailRow>
+                ))}
+              </DetailRows>
+            </DetailSection>
+          )}
+
+          {/* 予約の内容 / 申込の内容 */}
+          <DetailSection title={isPendingPrivate ? '申込の内容' : '予約の内容'} testId="reservation-info">
+            <DetailRows>
+              {!isPendingPrivate && (
+                <DetailRow label="作品">
+                  {scenarioPath
+                    ? <Link to={scenarioPath} className="underline underline-offset-4">{title} ›</Link>
+                    : title}
+                </DetailRow>
+              )}
+              {isPendingPrivate && requestedStores.length > 0 && (
+                <DetailRow label="希望店舗">{requestedStores.map(s => s.storeName).filter(Boolean).join('・')}</DetailRow>
+              )}
+              {reservation.reservation_number && (
+                <DetailRow label="予約番号">
+                  <span className="font-mono">{reservation.reservation_number}</span>
+                  <button type="button" className="ml-2 underline underline-offset-4" onClick={copyReservationNumber}>{copied ? 'コピーしました' : 'コピー'}</button>
+                </DetailRow>
+              )}
+              <DetailRow label="人数">
+                {reservation.participant_count}人
+                {canEdit && !isPrivateEvent && (
+                  <button type="button" className="ml-2 underline underline-offset-4" onClick={openCountView} aria-label="参加人数を変更">変更</button>
+                )}
+              </DetailRow>
+              {!isPendingPrivate && (isPrivateEvent ? (
+                <DetailRow label="料金">
+                  {reservation.unit_price ? `1人 ${yen(reservation.unit_price)}・` : ''}合計 {yen(reservation.final_price || 0)}
+                </DetailRow>
+              ) : (
+                <DetailRow label="料金" testId="reservation-price">
+                  <span data-testid="reservation-total">{yen(price.total)}</span>
+                  {price.discount > 0 && <span className="text-sm">（クーポン <span data-testid="reservation-discount">−{yen(price.discount)}</span>）</span>}
+                  <span className="block text-xs text-muted-foreground" data-testid="reservation-price-breakdown">
+                    {yen(price.unitPrice)} × {price.participantCount}人（税込）
+                  </span>
+                </DetailRow>
+              ))}
+              {!isPendingPrivate && <DetailRow label="お支払い">{paymentLabel}</DetailRow>}
+              {isPrivateEvent && groupPath && !isPendingPrivate && (
+                <DetailRow label="グループ"><Link to={groupPath} className="underline underline-offset-4">グループを開く ›</Link></DetailRow>
+              )}
+              {reservation.notes && (
+                <DetailRow label="店舗への連絡"><span className="whitespace-pre-wrap text-left">{reservation.notes}</span></DetailRow>
+              )}
+              <DetailRow label={isPendingPrivate ? '申込日時' : '予約日'}>
+                {isPendingPrivate ? formatJstDateTime(reservation.created_at) : formatJstMonthDay(reservation.created_at, true)}
+              </DetailRow>
+            </DetailRows>
+          </DetailSection>
+
+          {/* 一緒に遊ぶ人（貸切の申込中） */}
+          {isPendingPrivate && groupPath && (
+            <DetailSection title="一緒に遊ぶ人">
+              <p className="mb-3 text-sm text-muted-foreground">日程が決まったら、日時・店舗・地図をグループでまとめてお知らせします。</p>
+              <Link to={groupPath} className={SECONDARY_BUTTON}>グループを開く</Link>
+            </DetailSection>
+          )}
+
+          {/* 当日の注意（組織の予約注意事項） */}
+          {!isPendingPrivate && !isCancelled && notices.length > 0 && (
+            <DetailSection title="当日の注意" testId="reservation-notices">
+              <ul className="space-y-1.5 pl-4 text-sm">
+                {shownNotices.map(notice => <li key={notice.id} className="list-disc">{notice.content}</li>)}
+              </ul>
+              {notices.length > 3 && (
+                <button type="button" className="mt-3 text-sm underline underline-offset-4" onClick={() => setAllNoticesOpen(open => !open)}>
+                  {allNoticesOpen ? '閉じる' : '注意事項をすべて見る'}
+                </button>
+              )}
+            </DetailSection>
+          )}
+
+          {/* 変更・キャンセル */}
+          {reservation.status === 'confirmed' && (
+            <DetailSection title="変更・キャンセル" testId="reservation-cancel-section">
+              {canCancel && freeCancelDeadlineLabel && (
+                <p className="bg-white px-3 py-3 text-base outline outline-1 outline-gray-200" data-testid="reservation-free-cancel-deadline">
+                  <span className="font-bold">{freeCancelDeadlineLabel} まで</span>なら無料で取り消せます
+                </p>
+              )}
+              {cancelBlockedReason && <p className="text-sm text-red-700">{cancelBlockedReason}</p>}
+              {canEdit && (
+                <>
+                  {canDecrease && decreaseDeadlineLabel && (
+                    <p className="mt-3 text-sm text-muted-foreground">人数を減らせるのは公演の24時間前（{decreaseDeadlineLabel}）までです</p>
+                  )}
+                  <button type="button" className="mt-2 text-sm underline underline-offset-4" onClick={openCountView} data-testid="reservation-change-count">人数を変える ›</button>
+                </>
+              )}
+              <div className={cn('mt-4 grid gap-2', canCancel ? 'grid-cols-2' : 'grid-cols-1')}>
+                <button type="button" className={SECONDARY_BUTTON} onClick={() => setInquiryOpen(true)} data-testid="reservation-contact-store">店舗に問い合わせる</button>
+                {canCancel && (
+                  <button type="button" className={SECONDARY_BUTTON} onClick={openCancelView} data-testid="reservation-cancel-open">予約をキャンセル</button>
+                )}
+              </div>
+            </DetailSection>
+          )}
+
+          {/* 変更・取り下げ（貸切の申込中） */}
+          {isPendingPrivate && (
+            <DetailSection title="変更・取り下げ">
+              <p className="mb-3 text-sm text-muted-foreground">日程が決まる前なら、無料で取り下げられます。</p>
+              <div className="space-y-2">
+                <button type="button" className={SECONDARY_BUTTON} onClick={() => setInquiryOpen(true)} data-testid="reservation-contact-store">店舗に問い合わせる</button>
+                {/* グループを残すか閉じるかを選ぶ（貸切カードの「操作」と同じダイアログ。2026-10-20 社長決定） */}
+                <PrivateRequestWithdrawSection
+                  reservationId={reservation.id}
+                  groupId={reservation.private_group_id ?? null}
+                  onDone={() => navigate('/mypage?sub=private')}
+                />
+              </div>
+            </DetailSection>
+          )}
+
+          <div className="h-6" />
+        </div>
+      </div>
+
+      <PrivateGroupInquiryDialog
+        open={inquiryOpen}
+        onOpenChange={setInquiryOpen}
+        kind={isPrivateEvent ? 'private' : 'booking'}
+        info={{
+          organizationId: reservation.organization_id ?? null,
+          reservationNumber: reservation.reservation_number ?? null,
+          title,
+          statusLabel,
+          inviteCode: null,
+          datetimeLabel: datetimeShort ? `${datetimeShort} 開演` : null,
+          storeName: store?.name ?? null,
+        }}
+        replyEmail={user?.email || reservation.customer_email || ''}
+        replyName={reservation.customer_name || ''}
       />
     </div>
   )

@@ -187,7 +187,7 @@ export const myPageReservationReadApi = {
 
   /** 店舗の名前・住所（名前はお客様向けの名前に置き換える） */
   async findStore(storeId: string) {
-    const result = await supabase.from('stores').select('id, name, address, public_name, organizations(name)').eq('id', storeId).single()
+    const result = await supabase.from('stores').select('id, name, address, access_info, public_name, organizations(name)').eq('id', storeId).single()
     return { ...result, data: result.data ? toCustomerStoreRow(result.data) : result.data }
   },
 
