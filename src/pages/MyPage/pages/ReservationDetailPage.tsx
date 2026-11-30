@@ -161,7 +161,8 @@ export function ReservationDetailPage() {
       : { date: '', time: '' }
   const isStaffParticipation = reservation.reservation_source === RESERVATION_SOURCE.STAFF_PARTICIPATION
   const isCancelled = reservation.status === 'cancelled'
-  const statusLabel = isPrivateBookingRequest
+  // 確定した貸切は通常の予約と同じ「予約確定」（見本 71:1162）
+  const statusLabel = isPrivateBookingRequest && reservation.status !== 'confirmed'
     ? (isPendingPrivate ? `貸切・${getCustomerPrivateBookingStatusLabel(reservation.status)}` : getCustomerPrivateBookingStatusLabel(reservation.status))
     : ({ confirmed: '予約確定', pending: '確認中', cancelled: 'キャンセル済み', checked_in: '受付済み' } as Record<string, string>)[reservation.status] ?? reservation.status
   const paymentLabel = isStaffParticipation
