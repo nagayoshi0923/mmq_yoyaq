@@ -25,7 +25,6 @@ import { TimeConflictConfirmDialog } from './components/TimeConflictConfirmDialo
 import type { BookingConfirmationProps } from './types'
 import { hasNonEmptyCustomerPhone, MSG_CUSTOMER_PHONE_REQUIRED_FOR_BOOKING } from '@/lib/customerPhonePolicy'
 import { getAvailableSeats } from '@/lib/participantUtils'
-import { CancellationPolicyLink } from '@/components/patterns/cancellation/CancellationPolicyView'
 import { upsertOwnCustomer } from '@/lib/api/customerApi'
 import { waitlistApi } from '@/lib/api/globalSettingsApi'
 import { getErrorMessage } from '@/lib/errorFields'
@@ -569,16 +568,16 @@ export function BookingConfirmation({
             storeId={storeId}
             organizationSlug={organizationSlug}
           />
+          {/* キャンセル規定への入口は上の「キャンセルポリシーの全文」1つにまとめる（同じ画面に4か所あった） */}
           <p className="mt-3 text-xs text-muted-foreground">
-            人数が集まらないときの公演中止の条件・連絡方法は店舗の規定をご確認ください。
-            <CancellationPolicyLink eventId={eventId} organizationSlug={organizationSlug} storeId={storeId} className="ml-1 underline" />
+            人数が集まらないときの公演中止の条件・連絡方法も、上の「キャンセルポリシーの全文」でご確認ください。
           </p>
         </section>
 
         <section className="px-4 py-5">
           <h2 className="text-lg font-bold">参加の前に</h2>
           <div className="mt-3">
-            <BookingNotice eventId={eventId} mode="schedule" storeId={storeId} organizationSlug={organizationSlug} />
+            <BookingNotice eventId={eventId} mode="schedule" storeId={storeId} organizationSlug={organizationSlug} hidePolicy />
           </div>
         </section>
 

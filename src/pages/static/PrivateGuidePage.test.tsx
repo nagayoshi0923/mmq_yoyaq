@@ -63,6 +63,15 @@ describe('貸切の流れ（/guide/private）', () => {
     expect(hrefs()).toEqual(expect.arrayContaining(['/queens-waltz', '/queens-waltz/guide', '/queens-waltz/cancel-policy', '/queens-waltz/faq']))
   })
 
+  it('最後のボタンは「貸切を始める」（見本どおり。組織付きはその組織の貸切の区画へ）', async () => {
+    const cta = () => [...host.querySelectorAll('a')].find(a => a.textContent?.includes('貸切を始める'))?.getAttribute('href')
+    await render(<PrivateGuidePage />)
+    expect(cta()).toBe('/private-booking/select-organization')
+    expect(host.textContent).not.toContain('予約ページへ')
+    await render(<PrivateGuidePage organizationSlug="queens-waltz" />, '/queens-waltz/guide/private')
+    expect(cta()).toBe('/queens-waltz/private-booking')
+  })
+
   it('URL と SEO のメタ', () => {
     expect(parsePath('/guide/private')).toEqual({ page: 'guide-private', scenarioId: null, organizationSlug: null })
     expect(parsePath('/queens-waltz/guide/private')).toEqual({ page: 'guide-private', scenarioId: null, organizationSlug: 'queens-waltz' })
