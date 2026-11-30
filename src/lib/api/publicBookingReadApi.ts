@@ -80,7 +80,7 @@ export const publicBookingListReadApi = {
   async listPublicStores(organizationId: string | null | undefined) {
     let query = supabase
       .from('stores_public')
-      .select('id, organization_id, name, short_name, address, color, capacity, rooms, status, is_temporary, temporary_dates, temporary_venue_names, display_order, region, public_name')
+      .select('id, organization_id, name, short_name, address, access_info, color, capacity, rooms, status, is_temporary, temporary_dates, temporary_venue_names, display_order, region, public_name')
 
     if (organizationId) {
       query = query.eq('organization_id', organizationId)

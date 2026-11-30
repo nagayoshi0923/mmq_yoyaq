@@ -37,7 +37,7 @@ import {
   LicensePartnerReportForm, PlatformScenarioSearch, PlatformTop, DesignPreview, ComponentGallery, ProjectGuide,
   LearnFromThisSystem, NotFoundPage, PrivateBookingStart, PrivateGroupCreate, PrivateGroupInvite, PrivateGroupManage,
   CouponManagement, BlogDetailPage, BlogList, BlogManagement, TermsPage, PrivacyPage, SecurityPage, LegalPage,
-  ContactPage, OrganizationContactPage, FAQPage, GuidePage, PrivateGuidePage, CancelPolicyPage, StoreListPage, AboutPage,
+  ContactPage, OrganizationContactPage, FAQPage, GuidePage, PrivateGuidePage, CancelPolicyPage, StoreListPage, StoreDetailPage, AboutPage,
   PricingPage, GettingStartedPage,
 } from './adminDashboardPages'
 import { CatalogFilterSwitch } from './NewArrivals/CatalogFilterSwitch'
@@ -708,6 +708,23 @@ export function AdminDashboard() {
     return (
       <Suspense fallback={<LoadingScreen message="読み込み中..." />}>
         <CancelPolicyPage />
+      </Suspense>
+    )
+  }
+
+  // エリアページ（/area/{都道府県}/{区市町村}）と店舗ページ（/{org}/store/{id}）。#1361
+  if (currentPage === 'area') {
+    const [areaPrefecture, areaCity] = (currentScenarioId ?? '').split('/')
+    return (
+      <Suspense fallback={<LoadingScreen message="読み込み中..." />}>
+        <StoreListPage key={currentScenarioId ?? ''} areaPrefecture={areaPrefecture || null} areaCity={areaCity || null} />
+      </Suspense>
+    )
+  }
+  if (currentPage === 'store-detail' && pathOrganizationSlug && currentScenarioId) {
+    return (
+      <Suspense fallback={<LoadingScreen message="読み込み中..." />}>
+        <StoreDetailPage organizationSlug={pathOrganizationSlug} storeId={currentScenarioId} />
       </Suspense>
     )
   }

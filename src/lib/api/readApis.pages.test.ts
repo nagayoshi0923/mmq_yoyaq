@@ -432,10 +432,10 @@ describe('マイページ・予約確認・クーポン', () => {
         "from("scenario_masters") .select("id, title, key_visual_url, official_duration, player_count_min, playe…) .eq("id", undefined) .single()",
       ],
       "myPageReservationReadApi.findStore": [
-        "from("stores") .select("id, name, address, public_name, organizations(name)") .eq("id", "a1") .single()",
+        "from("stores") .select("id, name, address, access_info, public_name, organizations(name)") .eq("id", "a1") .single()",
       ],
       "myPageReservationReadApi.findStore (最後の引数なし)": [
-        "from("stores") .select("id, name, address, public_name, organizations(name)") .eq("id", undefined) .single()",
+        "from("stores") .select("id, name, address, access_info, public_name, organizations(name)") .eq("id", undefined) .single()",
       ],
       "myPageSettingsReadApi.findOwnCustomerId": [
         "from("customers") .select("id") .eq("user_id", "a1") .order("updated_at", {"ascending":false}) .order("created_at", {"ascending":true}) .order("id", {"ascending":true}) .limit(1) .maybeSingle()",
@@ -1296,10 +1296,10 @@ describe('貸切・デモ・予約サイト・売上・シナリオ・スケジ�
         "from("schedule_events_public") .select("\\n            id,\\n            date,\\n            start_time,\\n      …) .gte("date", "a1") .lte("date", "a2") .eq("is_cancelled", false) .order("date", {"ascending":true}) .order("start_time", {"ascending":true}) .order("id", {"ascending":true}) .range(0, 999)",
       ],
       "publicBookingListReadApi.listPublicStores": [
-        "from("stores_public") .select("id, organization_id, name, short_name, address, color, capacity, room…) .eq("organization_id", "a1") .order("display_order", {"ascending":true,"nullsFirst":false})",
+        "from("stores_public") .select("id, organization_id, name, short_name, address, access_info, color, c…) .eq("organization_id", "a1") .order("display_order", {"ascending":true,"nullsFirst":false})",
       ],
       "publicBookingListReadApi.listPublicStores (最後の引数なし)": [
-        "from("stores_public") .select("id, organization_id, name, short_name, address, color, capacity, room…) .order("display_order", {"ascending":true,"nullsFirst":false})",
+        "from("stores_public") .select("id, organization_id, name, short_name, address, access_info, color, c…) .order("display_order", {"ascending":true,"nullsFirst":false})",
       ],
       "publicBookingReadApi.findStaffId": [
         "from("staff") .select("id") .eq("user_id", "a1") .maybeSingle()",
