@@ -1,19 +1,19 @@
 /**
- * ログイン/新規登録ページ
- * タブ切り替えで1ページにまとめ、ソーシャルログインにも対応
+ * ログイン/新規登録/パスワード再設定（Figma「プロトタイプ（スマホ全画面）」74:907・74:935）
+ * 1つの部品で mode を切り替える。灰色の地に白い箱、Google → またはメールで → 黒いボタン。
  */
 import React, { useState, useEffect } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import type { User } from '@supabase/supabase-js'
 import { usePageMeta } from '@/hooks/usePageMeta'
 import { getOrganizationSlugFromPath } from '@/lib/publicBookingPath'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { supabase } from '@/lib/supabase'
 import { loginProfileReadApi } from '@/lib/api/organizationReadApi'
 import { logger } from '@/utils/logger'
 import { resendSignupConfirmationEmail } from '@/lib/authResendSignup'
-import { MYPAGE_THEME as THEME } from '@/lib/theme'
+import { PageBar } from '@/components/renewal/PageBar'
+import { MMQ_RED } from '@/components/renewal/fonts'
 import { Link, useLocation } from 'react-router-dom'
 import {
   buildSignupEmailRedirectTo,
@@ -25,10 +25,7 @@ import {
   rememberReturnUrl,
   RETURN_URL_STORAGE_KEY,
 } from '@/lib/authReturn'
-import { 
-  ArrowRight, Eye, EyeOff, 
-  Sparkles, AlertCircle, CheckCircle, Loader2
-} from 'lucide-react'
+import { Eye, EyeOff, AlertCircle, CheckCircle, Loader2 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { reportAuthFailure } from '@/contexts/auth/authDiagnostics'
 import { LOGIN_PROFILE_TIMEOUT, resolveLoginDestination, withLoginProfileTimeout } from './loginDestination'
@@ -495,380 +492,282 @@ export function LoginForm({ signup = false }: LoginFormProps = {}) {
   }
 
   const isLoading = loading || isSubmitting || isOAuthRedirecting || resolvingProfile
+  const pageTitle = mode === 'forgot' ? 'パスワードの再設定' : mode === 'signup' ? '新規登録' : 'ログイン'
+  const inputClass = 'h-[50px] rounded-none border-gray-300 text-base'
+  const goBack = () => {
+    if (mode === 'forgot') { switchMode('login'); return }
+    if (window.history.length > 1) navigate(-1)
+    else navigate('/')
+  }
 
   return (
-    <div 
-      className="min-h-screen flex flex-col"
-      style={{ backgroundColor: '#FAFAFA' }}
-    >
-      {/* ヘッダー */}
-      <header className="py-4 px-4">
-        <div className="max-w-md mx-auto flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2">
-            <span 
-              className="text-xl font-bold"
-              style={{ color: THEME.primary }}
-            >
-              MMQ
-            </span>
-          </Link>
-          <Link 
-            to="/"
-            className="text-sm text-gray-500 hover:text-gray-700 transition-colors"
-          >
-            トップページへ
-          </Link>
-        </div>
+    <div className="min-h-screen bg-[#f4f4f2]" data-testid={`auth-page-${mode}`}>
+      {/* 見出しの帯（MMQ のロゴ） */}
+      <header className="flex h-12 items-center justify-between border-b border-gray-200 bg-white px-4">
+        <Link to="/" className="text-xl font-black tracking-wider" style={{ color: MMQ_RED }}>MMQ</Link>
+        <Link to="/" className="text-sm">トップへ</Link>
       </header>
+      <PageBar title={pageTitle} onBack={goBack} />
 
-      {/* メインコンテンツ */}
-      <main className="flex-1 flex items-center justify-center px-4 py-8">
-        <div className="w-full max-w-md">
-          {/* カード */}
-          <div className="bg-white border border-gray-200 shadow-lg">
-            {/* タブヘッダー */}
-            {mode !== 'forgot' && (
-              <div className="flex border-b border-gray-200">
-                <button
-                  type="button"
-                  onClick={() => switchMode('login')}
-                  className={`flex-1 py-4 text-center font-medium transition-colors ${
-                    mode === 'login'
-                      ? 'text-white border-b-2'
-                      : 'text-gray-500 hover:text-gray-700 bg-gray-50'
-                  }`}
-                  style={mode === 'login' ? { 
-                    backgroundColor: THEME.primary,
-                    borderBottomColor: THEME.primary 
-                  } : {}}
-                >
-                  ログイン
-                </button>
-                <button
-                  type="button"
-                  onClick={() => switchMode('signup')}
-                  className={`flex-1 py-4 text-center font-medium transition-colors ${
-                    mode === 'signup'
-                      ? 'text-white border-b-2'
-                      : 'text-gray-500 hover:text-gray-700 bg-gray-50'
-                  }`}
-                  style={mode === 'signup' ? { 
-                    backgroundColor: THEME.primary,
-                    borderBottomColor: THEME.primary 
-                  } : {}}
-                >
-                  新規登録
-                </button>
-              </div>
-            )}
-
-            {/* フォーム部分 */}
-            <div className="p-6 sm:p-8">
-              {/* タイトル */}
-              <div className="text-center mb-6">
-                {mode === 'forgot' ? (
-                  <>
-                    <h1 className="text-xl font-bold text-gray-900">パスワードをリセット</h1>
-                    <p className="text-sm text-gray-500 mt-2">
-                      登録したメールアドレスを入力してください
+      <main className="mx-auto max-w-lg space-y-3 px-3 py-3">
+        <h1 className="sr-only">{pageTitle}</h1>
+        <section className="border border-gray-200 bg-white px-4 py-5">
+          {/* 何を予約しようとしているか・この後の流れ（点検 25） */}
+          {mode !== 'forgot' && (returnTo || mode === 'signup') && (
+            <div className="mb-4 space-y-2" data-testid="auth-context">
+              {returnTo && (
+                <div className="bg-[#f4f4f2] px-4 py-3 text-sm">
+                  {authIntent ? (
+                    <p>
+                      <span className="block text-muted-foreground">ご予約の途中です</span>
+                      <span className="font-bold">{authIntent.label}</span>
                     </p>
-                  </>
-                ) : mode === 'signup' ? (
-                  <>
-                    <div className="flex items-center justify-center gap-2 mb-2">
-                      <Sparkles className="w-5 h-5" style={{ color: THEME.primary }} />
-                      <h1 className="text-xl font-bold text-gray-900">アカウント作成</h1>
-                    </div>
-                    <p className="text-sm text-gray-500">
-                      MMQで素敵なマーダーミステリー体験を
-                    </p>
-                  </>
-                ) : (
-                  <>
-                    <h1 className="text-xl font-bold text-gray-900">おかえりなさい</h1>
-                    <p className="text-sm text-gray-500 mt-2">
-                      アカウントにログインしてください
-                    </p>
-                  </>
-                )}
-              </div>
-
-              {/* 何を予約しようとしているか・この後の流れ（点検 25） */}
-              {mode !== 'forgot' && (returnTo || mode === 'signup') && (
-                <div className="mb-6 space-y-2" data-testid="auth-context">
-                  {returnTo && (
-                    <div className="p-3 border border-border bg-muted/40 ts-body">
-                      {authIntent ? (
-                        <p>
-                          <span className="ts-caption block">ご予約の途中です</span>
-                          <span className="font-medium">{authIntent.label}</span>
-                        </p>
-                      ) : null}
-                      <p className={authIntent ? 'ts-caption mt-1' : 'ts-caption'}>
-                        {mode === 'signup'
-                          ? '登録が終わると、元の画面に戻ります。'
-                          : 'ログインすると、元の画面に戻ります。'}
-                      </p>
-                    </div>
-                  )}
-                  {mode === 'signup' && (
-                    <p className="ts-caption text-center">
-                      この後の流れ: メールが届く → メールのリンクを開く → お名前など 8 項目を入力
-                    </p>
-                  )}
+                  ) : null}
+                  <p className={authIntent ? 'mt-1 text-muted-foreground' : 'text-muted-foreground'}>
+                    {mode === 'signup'
+                      ? '登録が終わると、元の画面に戻ります。'
+                      : 'ログインすると、元の画面に戻ります。'}
+                  </p>
                 </div>
               )}
-
-              {/* ソーシャルログインボタン */}
-              {mode !== 'forgot' && (
-                <>
-                  <div className="space-y-3 mb-6">
-                    {isOAuthRedirecting && (
-                      <p className="text-sm text-center text-gray-600 flex items-center justify-center gap-2">
-                        <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-                        Google の画面へ移動しています…
-                      </p>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => handleSocialLogin('google')}
-                      disabled={isLoading}
-                      className="w-full flex items-center justify-center gap-3 px-4 py-3 border border-gray-300 bg-white hover:bg-gray-50 transition-colors disabled:opacity-50"
-                    >
-                      <GoogleIcon className="w-5 h-5" />
-                      <span className="text-sm font-medium text-gray-700">
-                        Googleで{mode === 'signup' ? '登録' : 'ログイン'}
-                      </span>
-                    </button>
-                    {/* Discord/Xログインは一時的に無効化
-                    <button
-                      type="button"
-                      onClick={() => handleSocialLogin('discord')}
-                      disabled={isLoading}
-                      className="w-full flex items-center justify-center gap-3 px-4 py-3 border border-gray-300 bg-white hover:bg-gray-50 transition-colors disabled:opacity-50"
-                    >
-                      <DiscordIcon className="w-5 h-5" />
-                      <span className="text-sm font-medium text-gray-700">
-                        Discordで{mode === 'signup' ? '登録' : 'ログイン'}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleSocialLogin('twitter')}
-                      disabled={isLoading}
-                      className="w-full flex items-center justify-center gap-3 px-4 py-3 border border-gray-300 bg-white hover:bg-gray-50 transition-colors disabled:opacity-50"
-                    >
-                      <TwitterIcon className="w-5 h-5" />
-                      <span className="text-sm font-medium text-gray-700">
-                        X（Twitter）で{mode === 'signup' ? '登録' : 'ログイン'}
-                      </span>
-                    </button>
-                    */}
-                  </div>
-
-                  {/* 区切り線 */}
-                  <div className="flex items-center gap-4 mb-6">
-                    <div className="flex-1 h-px bg-gray-200" />
-                    <span className="text-xs text-gray-400">または</span>
-                    <div className="flex-1 h-px bg-gray-200" />
-                  </div>
-                </>
-              )}
-
-              {/* メッセージ表示（エラーはボタン直前に表示するのでここでは除外） */}
-              {message && (
-                <div className="mb-4 p-4 bg-green-50 border border-green-200 flex items-start gap-3">
-                  <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0 mt-0.5" />
-                  <p className="text-sm text-green-700">{message}</p>
-                </div>
-              )}
-
-              {mode === 'signup' && isSubmitting && !message && (
-                <div className="mb-4 p-3 bg-slate-50 border border-slate-200 flex items-start gap-3">
-                  <Loader2 className="w-5 h-5 animate-spin text-slate-500 flex-shrink-0 mt-0.5" />
-                  <div className="text-sm text-slate-700">
-                    <p>登録確認と確認メールの送信中です。</p>
-                    <p className="mt-1 text-xs text-slate-600">
-                      メールサーバの混雑時は 1 分ほどかかることがあります。この画面を閉じないでください。
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              {/* フォーム */}
-              <form onSubmit={handleSubmit} className="space-y-4">
-                {/* メールアドレス */}
-                <div>
-                  <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1.5">
-                    メールアドレス
-                  </label>
-                  <Input
-                    id="email"
-                    type="email"
-                    value={email}
-                    onChange={(e) => {
-                      setEmail(e.target.value)
-                      validateEmail(e.target.value)
-                    }}
-                    onBlur={(e) => validateEmail(e.target.value)}
-                    required
-                    autoComplete="email"
-                    placeholder="your@email.com"
-                    className={`h-12 ${emailError ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : ''}`}
-                    style={{ borderRadius: 0 }}
-                  />
-                  {emailError && (
-                    <p className="mt-1 text-xs text-red-600 flex items-center gap-1">
-                      <AlertCircle className="w-3 h-3" />
-                      {emailError}
-                    </p>
-                  )}
-                </div>
-
-                {/* パスワード（ログイン時のみ） */}
-                {mode === 'login' && (
-                  <div>
-                    <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1.5">
-                      パスワード
-                    </label>
-                    <div className="relative">
-                      <Input
-                        id="password"
-                        type={showPassword ? 'text' : 'password'}
-                        value={password}
-                        onChange={(e) => {
-                          setPassword(e.target.value)
-                          validatePassword(e.target.value)
-                        }}
-                        onBlur={(e) => validatePassword(e.target.value)}
-                        required
-                        minLength={6}
-                        autoComplete="current-password"
-                        placeholder="パスワード"
-                        className={`pr-10 h-12 ${passwordError ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : ''}`}
-                        style={{ borderRadius: 0 }}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                      >
-                        {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                      </button>
-                    </div>
-                    {passwordError && (
-                      <p className="mt-1 text-xs text-red-600 flex items-center gap-1">
-                        <AlertCircle className="w-3 h-3" />
-                        {passwordError}
-                      </p>
-                    )}
-                  </div>
-                )}
-
-                {/* パスワード忘れリンク */}
-                {mode === 'login' && (
-                  <div className="text-right">
-                    <button
-                      type="button"
-                      onClick={() => switchMode('forgot')}
-                      className="text-sm hover:underline"
-                      style={{ color: THEME.primary }}
-                    >
-                      パスワードを忘れた場合
-                    </button>
-                  </div>
-                )}
-
-                {/* エラー表示（ボタン直前に表示して見逃し防止） */}
-                {error && (
-                  <div className="p-3 bg-red-50 border border-red-300 rounded">
-                    <div className="flex items-center gap-2">
-                      <AlertCircle className="w-4 h-4 text-red-500 flex-shrink-0" />
-                      <p className="text-sm text-red-700">{error}</p>
-                    </div>
-                    {profileRetryUser && !resolvingProfile && (
-                      <button
-                        type="button"
-                        data-testid="login-profile-retry"
-                        onClick={() => { void finishLogin(profileRetryUser) }}
-                        className="mt-2 text-sm font-medium text-red-700 underline"
-                      >
-                        利用者情報を再読み込み
-                      </button>
-                    )}
-                    {showResendOption && (
-                      <button
-                        type="button"
-                        onClick={handleResendConfirmation}
-                        disabled={isResendingConfirmation}
-                        className="mt-2 w-full text-sm text-blue-600 hover:text-blue-800 underline flex items-center justify-center gap-1"
-                      >
-                        {isResendingConfirmation ? (
-                          <>
-                            <Loader2 className="w-3 h-3 animate-spin" />
-                            再送信中...
-                          </>
-                        ) : (
-                          '確認メールを再送信する'
-                        )}
-                      </button>
-                    )}
-                  </div>
-                )}
-
-                {/* 送信ボタン */}
-                <Button
-                  type="submit"
-                  className={`w-full h-12 text-base font-semibold ${error ? 'animate-pulse' : ''}`}
-                  style={{ backgroundColor: error ? '#dc2626' : THEME.primary, borderRadius: 0 }}
-                  disabled={isLoading}
-                >
-                  {isLoading ? (
-                    <Loader2 className="w-5 h-5 animate-spin" />
-                  ) : (
-                    <span className="flex items-center gap-2">
-                      {mode === 'forgot' ? 'リセットメールを送信' : mode === 'signup' ? 'アカウント作成' : 'ログイン'}
-                      <ArrowRight className="w-4 h-4" />
-                    </span>
-                  )}
-                </Button>
-
-                {/* パスワードリセット時の戻るボタン */}
-                {mode === 'forgot' && (
-                  <button
-                    type="button"
-                    onClick={() => switchMode('login')}
-                    className="w-full text-sm text-gray-500 hover:text-gray-700 py-2"
-                  >
-                    ← ログインに戻る
-                  </button>
-                )}
-              </form>
-
-              {/* 利用規約リンク */}
               {mode === 'signup' && (
-                <p className="mt-6 ts-caption text-center">
-                  <Link to="/terms" className="underline">利用規約</Link>
-                  と
-                  <Link to="/privacy" className="underline">プライバシーポリシー</Link>
-                  への同意は、最後の入力画面でお願いします。
+                <p className="text-sm text-muted-foreground">
+                  この後の流れ: メールが届く → メールのリンクを開く → お名前など 8 項目を入力
                 </p>
               )}
             </div>
-          </div>
+          )}
 
-        </div>
+          {mode === 'forgot' && (
+            <p className="mb-3 text-sm leading-relaxed">登録したメールアドレスに、パスワードを決め直すためのリンクを送ります。</p>
+          )}
+
+          {/* Google（Discord / X は一時的に無効） */}
+          {mode !== 'forgot' && (
+            <>
+              {isOAuthRedirecting && (
+                <p className="mb-2 flex items-center justify-center gap-2 text-sm text-muted-foreground">
+                  <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+                  Google の画面へ移動しています…
+                </p>
+              )}
+              <button
+                type="button"
+                onClick={() => handleSocialLogin('google')}
+                disabled={isLoading}
+                className="flex h-[54px] w-full items-center justify-center gap-3 border border-gray-300 bg-white text-base font-bold transition-colors hover:bg-gray-50 disabled:opacity-50"
+                data-testid="auth-google"
+              >
+                <GoogleIcon className="h-5 w-5" />
+                Googleで{mode === 'signup' ? '登録' : '続ける'}
+              </button>
+              <div className="my-4 flex items-center gap-3">
+                <div className="h-px flex-1 bg-gray-200" />
+                <span className="text-xs text-muted-foreground">またはメールで</span>
+                <div className="h-px flex-1 bg-gray-200" />
+              </div>
+            </>
+          )}
+
+          {/* メッセージ表示（エラーはボタン直前に表示するのでここでは除外） */}
+          {message && (
+            <div className="mb-4 flex items-start gap-3 border border-green-200 bg-green-50 p-4">
+              <CheckCircle className="mt-0.5 h-5 w-5 flex-shrink-0 text-green-600" />
+              <p className="text-sm text-green-800">{message}</p>
+            </div>
+          )}
+
+          {mode === 'signup' && isSubmitting && !message && (
+            <div className="mb-4 flex items-start gap-3 bg-[#f4f4f2] p-3">
+              <Loader2 className="mt-0.5 h-5 w-5 flex-shrink-0 animate-spin text-muted-foreground" />
+              <div className="text-sm">
+                <p>登録確認と確認メールの送信中です。</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  メールサーバの混雑時は 1 分ほどかかることがあります。この画面を閉じないでください。
+                </p>
+              </div>
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label htmlFor="email" className="mb-1.5 block text-base font-bold">メールアドレス</label>
+              <Input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value)
+                  validateEmail(e.target.value)
+                }}
+                onBlur={(e) => validateEmail(e.target.value)}
+                required
+                autoComplete="email"
+                placeholder="mail@example.com"
+                className={`${inputClass} ${emailError ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : ''}`}
+               
+              />
+              {emailError && (
+                <p className="mt-1 flex items-center gap-1 text-xs text-red-600">
+                  <AlertCircle className="h-3 w-3" />
+                  {emailError}
+                </p>
+              )}
+            </div>
+
+            {mode === 'login' && (
+              <div>
+                <label htmlFor="password" className="mb-1.5 block text-base font-bold">パスワード</label>
+                <div className="relative">
+                  <Input
+                    id="password"
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value)
+                      validatePassword(e.target.value)
+                    }}
+                    onBlur={(e) => validatePassword(e.target.value)}
+                    required
+                    minLength={6}
+                    autoComplete="current-password"
+                    placeholder="パスワード"
+                    className={`${inputClass} pr-10 ${passwordError ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : ''}`}
+                   
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+                    aria-label={showPassword ? 'パスワードを隠す' : 'パスワードを表示'}
+                  >
+                    {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                  </button>
+                </div>
+                {passwordError && (
+                  <p className="mt-1 flex items-center gap-1 text-xs text-red-600">
+                    <AlertCircle className="h-3 w-3" />
+                    {passwordError}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {/* エラー表示（ボタン直前に表示して見逃し防止） */}
+            {error && (
+              <div className="border border-red-300 bg-red-50 p-3">
+                <div className="flex items-center gap-2">
+                  <AlertCircle className="h-4 w-4 flex-shrink-0 text-red-500" />
+                  <p className="text-sm text-red-700">{error}</p>
+                </div>
+                {profileRetryUser && !resolvingProfile && (
+                  <button
+                    type="button"
+                    data-testid="login-profile-retry"
+                    onClick={() => { void finishLogin(profileRetryUser) }}
+                    className="mt-2 text-sm font-medium text-red-700 underline"
+                  >
+                    利用者情報を再読み込み
+                  </button>
+                )}
+                {showResendOption && (
+                  <button
+                    type="button"
+                    onClick={handleResendConfirmation}
+                    disabled={isResendingConfirmation}
+                    className="mt-2 flex w-full items-center justify-center gap-1 text-sm underline"
+                  >
+                    {isResendingConfirmation ? (
+                      <>
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                        再送信中...
+                      </>
+                    ) : (
+                      '確認メールを再送信する'
+                    )}
+                  </button>
+                )}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              className="flex h-[52px] w-full items-center justify-center bg-[#111] text-base font-bold text-white disabled:opacity-50"
+              disabled={isLoading}
+            >
+              {isLoading
+                ? <Loader2 className="h-5 w-5 animate-spin" />
+                : mode === 'forgot' ? 'リンクを送る' : mode === 'signup' ? '登録メールを送る' : 'ログイン'}
+            </button>
+
+            {mode === 'login' && (
+              <div className="text-center">
+                <button type="button" onClick={() => switchMode('forgot')} className="text-sm underline underline-offset-4" data-testid="auth-forgot">
+                  パスワードを忘れた方
+                </button>
+              </div>
+            )}
+          </form>
+
+          {mode === 'forgot' && (
+            <p className="mt-4 bg-[#f4f4f2] px-4 py-3 text-sm leading-relaxed">
+              メールが届かないときは、迷惑メールフォルダを確かめてください。Googleで登録した方はパスワードはありません。
+            </p>
+          )}
+
+          {mode === 'signup' && (
+            <p className="mt-4 text-sm text-muted-foreground">
+              <Link to="/terms" className="underline underline-offset-4">利用規約</Link>
+              と
+              <Link to="/privacy" className="underline underline-offset-4">プライバシーポリシー</Link>
+              への同意は、最後の入力画面でお願いします。
+            </p>
+          )}
+        </section>
+
+        {mode === 'login' && (
+          <section className="border border-gray-200 bg-white px-4 py-5">
+            <h2 className="text-lg font-bold">はじめての方</h2>
+            <p className="mt-2 text-sm leading-relaxed">予約や貸切の申込には、無料の会員登録が必要です。Googleならそのまま登録できます。</p>
+            <button
+              type="button"
+              onClick={() => switchMode('signup')}
+              className="mt-3 flex h-[50px] w-full items-center justify-center border bg-white text-base font-bold"
+              style={{ borderColor: MMQ_RED, color: MMQ_RED }}
+              data-testid="auth-to-signup"
+            >
+              新規登録
+            </button>
+          </section>
+        )}
+
+        {mode === 'signup' && (
+          <section className="border border-gray-200 bg-white px-4 py-5">
+            <h2 className="text-lg font-bold">会員の方</h2>
+            <button
+              type="button"
+              onClick={() => switchMode('login')}
+              className="mt-3 flex h-[50px] w-full items-center justify-center border border-gray-300 bg-white text-base"
+              data-testid="auth-to-login"
+            >
+              ログイン
+            </button>
+          </section>
+        )}
+
+        {mode === 'forgot' && (
+          <section className="border border-gray-200 bg-white px-4 py-4">
+            <button type="button" onClick={() => switchMode('login')} className="text-sm underline underline-offset-4">ログインに戻る ›</button>
+          </section>
+        )}
+
+        <nav className="flex items-center justify-center gap-5 pt-2 text-xs text-muted-foreground" aria-label="規約など">
+          <Link to="/terms">利用規約</Link>
+          <Link to="/privacy">プライバシー</Link>
+          <Link to="/security">セキュリティ</Link>
+          <Link to="/contact">お問い合わせ</Link>
+        </nav>
       </main>
-
-      {/* フッターリンク */}
-      <footer className="py-4 px-4 border-t border-gray-200">
-        <div className="max-w-md mx-auto flex items-center justify-center gap-6 text-xs text-gray-400">
-          <Link to="/terms" className="hover:text-gray-600">利用規約</Link>
-          <Link to="/privacy" className="hover:text-gray-600">プライバシー</Link>
-          <Link to="/security" className="hover:text-gray-600">セキュリティ</Link>
-          <Link to="/contact" className="hover:text-gray-600">お問い合わせ</Link>
-        </div>
-      </footer>
     </div>
   )
 }
