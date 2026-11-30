@@ -252,7 +252,7 @@ export function ResetPassword() {
               minLength={6}
               placeholder="6文字以上"
               disabled={isLoading}
-              className="h-[50px] rounded-none border-gray-300 text-base"
+              className="h-[50px] rounded-none border-gray-300 bg-white text-base"
              
               autoComplete="new-password"
             />
@@ -268,7 +268,7 @@ export function ResetPassword() {
               minLength={6}
               placeholder="確認のため、もう一度"
               disabled={isLoading}
-              className="h-[50px] rounded-none border-gray-300 text-base"
+              className="h-[50px] rounded-none border-gray-300 bg-white text-base"
              
               autoComplete="new-password"
             />
