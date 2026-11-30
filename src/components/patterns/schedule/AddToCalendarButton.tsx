@@ -9,12 +9,14 @@ import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { buildIcs, googleCalendarUrl, icsFileName, type CalendarEventInput } from '@/lib/calendarEvent'
 import { cn } from '@/lib/utils'
-import { SCHEDULE_ACTION_BUTTON } from './scheduleActionStyle'
+import { SCHEDULE_ACTION_BUTTON, SCHEDULE_ACTION_TILE } from './scheduleActionStyle'
 
 interface AddToCalendarButtonProps {
   event: CalendarEventInput | null
   className?: string
   testId?: string
+  /** 四角いボタン（上にアイコン・下に「カレンダー」）。予約詳細の上の並びで使う */
+  tile?: boolean
 }
 
 function saveIcs(event: CalendarEventInput) {
@@ -33,16 +35,16 @@ function saveIcs(event: CalendarEventInput) {
   window.setTimeout(() => URL.revokeObjectURL(url), 60 * 1000)
 }
 
-export function AddToCalendarButton({ event, className, testId = 'add-to-calendar' }: AddToCalendarButtonProps) {
+export function AddToCalendarButton({ event, className, testId = 'add-to-calendar', tile = false }: AddToCalendarButtonProps) {
   if (!event) return null
   const google = googleCalendarUrl(event)
   if (!google) return null
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button type="button" variant="outline" className={cn(SCHEDULE_ACTION_BUTTON, className)} data-testid={testId}>
-          <Calendar className="w-4 h-4" aria-hidden="true" />
-          カレンダーに登録
+        <Button type="button" variant="outline" className={cn(tile ? SCHEDULE_ACTION_TILE : SCHEDULE_ACTION_BUTTON, className)} data-testid={testId}>
+          <Calendar className={tile ? 'w-5 h-5' : 'w-4 h-4'} aria-hidden="true" />
+          {tile ? 'カレンダー' : 'カレンダーに登録'}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="min-w-[14rem]">

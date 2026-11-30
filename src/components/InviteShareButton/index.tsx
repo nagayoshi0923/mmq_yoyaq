@@ -1,5 +1,5 @@
 import { eventInviteShareText } from '@/lib/shareTexts'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { logger } from '@/utils/logger'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
@@ -25,6 +25,8 @@ interface InviteShareButtonProps {
   eventId?: string
   showPrivateInvite?: boolean
   className?: string
+  /** ボタンの見た目を差し替える（押すと共有の画面を開く）。予約詳細の四角いボタンで使う */
+  renderTrigger?: (open: () => void) => ReactNode
 }
 
 export function InviteShareButton({
@@ -39,6 +41,7 @@ export function InviteShareButton({
   eventId,
   showPrivateInvite = true,
   className = '',
+  renderTrigger,
 }: InviteShareButtonProps) {
   const navigate = useNavigate()
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -85,15 +88,17 @@ export function InviteShareButton({
 
   return (
     <>
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={() => setDialogOpen(true)}
-        className={`gap-1.5 ${className}`}
-      >
-        <Share2 className="w-3.5 h-3.5" />
-        友達を誘う
-      </Button>
+      {renderTrigger ? renderTrigger(() => setDialogOpen(true)) : (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setDialogOpen(true)}
+          className={`gap-1.5 ${className}`}
+        >
+          <Share2 className="w-3.5 h-3.5" />
+          友達を誘う
+        </Button>
+      )}
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent fixedSize="form-sm" className="sm:max-w-md">

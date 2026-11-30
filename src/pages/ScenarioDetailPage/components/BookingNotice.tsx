@@ -1,14 +1,13 @@
 import { memo, useState, useEffect, type ReactNode } from 'react'
 import { logger } from '@/utils/logger'
 import { Card, CardContent } from '@/components/ui/card'
-import { scenarioPageReadApi } from '@/lib/api/scenarioPageReadApi'
 import { ChevronDown, Loader2 } from 'lucide-react'
 import {
   CancellationPolicyLink,
   CancellationPolicyView,
 } from '@/components/patterns/cancellation/CancellationPolicyView'
 import { getOrganizationSlugFromPath } from '@/lib/publicBookingPath'
-import { resolveOrganizationFromPathSegment } from '@/lib/organization'
+import { useBookingNotices } from './useBookingNotices'
 import {
   fetchPublicCancellationPolicies,
   type PublicCancellationPolicy,
@@ -33,16 +32,6 @@ export interface BookingNoticeProps {
   hidePolicy?: boolean
 }
 
-interface Notice {
-  id: string
-  content: string
-  applicable_types: string[]
-  store_id: string | null
-  store_ids: string[] | null
-  requires_pre_reading: boolean
-  organization_id: string | null
-}
-
 export const BookingNotice = memo(function BookingNotice({
   reservationDeadlineHours,
   hasPreReading,
@@ -55,8 +44,6 @@ export const BookingNotice = memo(function BookingNotice({
   defaultPolicyOpen = false,
   hidePolicy = false,
 }: BookingNoticeProps) {
-  const [notices, setNotices] = useState<Notice[]>([])
-  const [isLoading, setIsLoading] = useState(true)
   const [isPolicyOpen, setIsPolicyOpen] = useState(defaultPolicyOpen)
   const hasFixedPolicy = fixedPolicy != null
   const [policies, setPolicies] = useState<PublicCancellationPolicy[]>([])
@@ -64,53 +51,7 @@ export const BookingNotice = memo(function BookingNotice({
   const [policyLoadError, setPolicyLoadError] = useState(false)
   const currentOrganizationSlug = organizationSlug || getOrganizationSlugFromPath()
 
-  // DBから注意事項を取得
-  useEffect(() => {
-    const fetchNotices = async () => {
-      try {
-        const slug = currentOrganizationSlug
-        if (!slug) {
-          setNotices([])
-          return
-        }
-        const organization = await resolveOrganizationFromPathSegment(slug, { requireActive: true })
-        if (!organization) {
-          setNotices([])
-          return
-        }
-
-        // modeをDBのcategory名にマッピング
-        const categoryType = mode === 'schedule' ? 'open' : 'private'
-
-        const { data, error } = await scenarioPageReadApi.listActiveBookingNotices(categoryType)
-
-        if (error) throw error
-
-        // フィルタリング
-        const filtered = (data || []).filter(notice => {
-          const organizationMatch = notice.organization_id === organization.id
-
-          // 店舗フィルタ（store_ids優先、後方互換でstore_idも対応）
-          const storeIds = notice.store_ids?.length > 0 ? notice.store_ids : (notice.store_id ? [notice.store_id] : [])
-          const storeMatch = storeIds.length === 0 || (storeId && storeIds.includes(storeId))
-          
-          // 事前読み込み条件（requires_pre_readingがtrueの場合、hasPreReadingがtrueでないと表示しない）
-          const preReadingMatch = !notice.requires_pre_reading || hasPreReading === true
-          
-          return organizationMatch && storeMatch && preReadingMatch
-        })
-
-        setNotices(filtered)
-      } catch (error) {
-        logger.error('注意事項の取得に失敗:', error)
-        setNotices([])
-      } finally {
-        setIsLoading(false)
-      }
-    }
-
-    fetchNotices()
-  }, [mode, storeId, hasPreReading, currentOrganizationSlug])
+  const { notices, isLoading } = useBookingNotices({ mode, storeId, hasPreReading, organizationSlug: currentOrganizationSlug })
 
   // 展開された時だけ、現在の組織・店舗に公開されているポリシーを取得する。
   // 店舗未確定（storeId=null）のときは全店舗分を取らず、正規ページへ誘導するだけにする。

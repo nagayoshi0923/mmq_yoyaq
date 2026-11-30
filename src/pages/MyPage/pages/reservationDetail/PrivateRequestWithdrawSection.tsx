@@ -1,5 +1,5 @@
 /**
- * 予約詳細の「申込の取り下げ」（店舗の返事待ちの貸切申込）。
+ * 予約詳細の「変更・取り下げ」の「申込を取り下げる」（店舗の返事待ちの貸切申込）。
  * マイページの貸切カードの「操作」・グループページと同じ WithdrawRequestDialog を出し、
  * グループを残す（既定。候補日を直して申し込み直せる）か、グループも閉じるかを選ぶ（2026-10-20 社長決定）。
  * グループの無い直接申込は選択肢を出さず、従来どおり取り下げるだけ。
@@ -7,12 +7,12 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
 import { readPrivateGroup } from '@/lib/privateGroupRead'
 import { getErrorMessage } from '@/lib/errorFields'
 import { logger } from '@/utils/logger'
 import { useWithdrawPrivateRequestMutation } from '../../hooks/useReservationDetailQuery'
 import { WithdrawRequestDialog } from '../../components/PrivateBookingCards/WithdrawRequestDialog'
+import { SECONDARY_BUTTON } from './detailParts'
 
 interface PrivateRequestWithdrawSectionProps {
   reservationId: string
@@ -47,23 +47,15 @@ export function PrivateRequestWithdrawSection({ reservationId, groupId, onDone }
 
   return (
     <>
-      <div className="pt-3 border-t border-amber-200 flex items-center justify-between gap-3" data-testid="private-request-withdraw">
-        <div>
-          <p className="text-sm text-amber-700">申込の取り下げ</p>
-          <p className="text-xs text-amber-600 mt-1">
-            {hasGroup
-              ? '日程確定前なのでキャンセル料はかかりません。グループを残すか、一緒に閉じるかを選べます。'
-              : '日程確定前なのでキャンセル料はかかりません。'}
-          </p>
-        </div>
-        <Button
-          variant="destructive"
-          size="sm"
-          className="h-11 px-4 text-sm shrink-0"
-          onClick={() => setOpen(true)}
-        >
-          取り下げる
-        </Button>
+      <div className="space-y-2" data-testid="private-request-withdraw">
+        <button type="button" className={SECONDARY_BUTTON} onClick={() => setOpen(true)} data-testid="private-request-withdraw-open">
+          申込を取り下げる
+        </button>
+        <p className="text-xs text-muted-foreground">
+          {hasGroup
+            ? '日程確定前なのでキャンセル料はかかりません。グループを残すか、一緒に閉じるかを選べます。'
+            : '日程確定前なのでキャンセル料はかかりません。'}
+        </p>
       </div>
       <WithdrawRequestDialog
         open={open}

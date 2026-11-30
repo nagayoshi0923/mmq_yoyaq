@@ -23,7 +23,8 @@ import { PRIVATE_REQUEST_WITHDRAWN_REASON } from '@/lib/constants/reservationSta
 let root: Root
 let host: HTMLDivElement
 const onDone = vi.fn()
-const button = (text: string) => [...document.querySelectorAll('button')].find(node => node.textContent === text)
+// 取り下げのボタンと確認の画面のボタンが同じ文言なので、あとに出た（確認の画面の）方を押す
+const button = (text: string) => [...document.querySelectorAll('button')].filter(node => node.textContent === text).pop()
 const radio = (value: string) => document.querySelector<HTMLButtonElement>(`[role="radio"][value="${value}"]`)
 const flush = () => act(async () => { await new Promise(resolve => setTimeout(resolve, 0)) })
 
@@ -35,7 +36,7 @@ async function render(groupId: string | null) {
     </QueryClientProvider>,
   ))
   await flush()
-  await act(async () => button('取り下げる')!.click())
+  await act(async () => document.querySelector<HTMLButtonElement>('[data-testid="private-request-withdraw-open"]')!.click())
 }
 
 beforeEach(() => {
