@@ -1,11 +1,12 @@
 /**
  * 人数を変える（Figma「プロトタイプ（スマホ全画面）」74:737）。予約詳細から開く1画面。
  * 予約の内容 → − 人数 ＋ と変更前・変更後の合計 → 「この人数に変える」「やめる」。
- * 人数を減らせる期限はキャンセルポリシーの「人数変更は24時間前まで」に合わせる（点検 5）。
+ * 人数を減らせる期限は予約時に決まった変更期限に合わせる（点検 5、#1064）。
  * 「最大 N 人まで変更できます」は #1026 の表現を保つ。
  * クーポン割引のある予約は、サーバーが同じ条件のまま新しい人数で割引を付け直す（participant_change_keeps_coupon_v1）。
  */
 import { Loader2 } from 'lucide-react'
+import { PRICE_NOTE_CONFIRM } from '@/lib/priceNote'
 import { PageBar } from '@/components/renewal/PageBar'
 import { DETAIL_PAGE_BG, DetailRow, DetailRows, DetailSection, PRIMARY_BUTTON, SECONDARY_BUTTON } from './detailParts'
 
@@ -99,7 +100,7 @@ export function ParticipantCountView({
             <p>
               最大{maxSelectableCount}人まで変更できます（この回の残りは{remaining}席です）。
               {canDecrease
-                ? `減らすときは、${decreaseDeadlineLabel ? `${decreaseDeadlineLabel} まで（公演の24時間前まで）` : '公演の24時間前まで'}です。`
+                ? decreaseDeadlineLabel ? `減らすときは、${decreaseDeadlineLabel} までです。` : ''
                 : <span className="text-amber-700">人数を減らせる期限{decreaseDeadlineLabel ? `（${decreaseDeadlineLabel}）` : ''}を過ぎたため、人数の追加のみできます。</span>}
             </p>
             {currentDiscount > 0 && (
@@ -107,7 +108,7 @@ export function ParticipantCountView({
                 ご利用中のクーポン割引（いまは −{yen(currentDiscount)}）は、変更後の人数で同じ条件のまま計算し直して差し引きます。クーポンの利用条件を満たさなくなる人数には変更できません。
               </p>
             )}
-            {unitPrice > 0 && <p>税込。当日、店舗でお支払いください。</p>}
+            {unitPrice > 0 && <p>{PRICE_NOTE_CONFIRM}</p>}
           </div>
         </DetailSection>
 

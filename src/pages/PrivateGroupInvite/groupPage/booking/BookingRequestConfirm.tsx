@@ -2,6 +2,7 @@
  * 申込シートの 2 段目: 申し込む内容の確認・連絡先の電話番号・注意事項とキャンセル規定（作品ページ・概要タブと同じ BookingNotice）・同意。
  */
 import { Checkbox } from '@/components/ui/checkbox'
+import { usePrivateCancelTerms } from '@/hooks/usePrivateCancelTerms'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { BookingNotice } from '@/pages/ScenarioDetailPage/components/BookingNotice'
@@ -22,12 +23,15 @@ interface BookingRequestConfirmProps {
   scenarioMasterId: string | null
   /** 店舗が 1 つならその店舗のキャンセル規定を開いておく */
   policyStoreId: string | null
+  /** 申し込む店舗すべて（複数のときは店舗ごとの規定を並べる。#1043） */
+  policyStoreIds?: string[]
   hasPreReading: boolean
   disabled: boolean
 }
 
 export function BookingRequestConfirm(props: BookingRequestConfirmProps) {
-  const { picked, storeNames, participants, priceText, notes, phone, onPhoneChange, agreed, onAgreedChange, orgSlug, scenarioMasterId, policyStoreId, hasPreReading, disabled } = props
+  const { picked, storeNames, participants, priceText, notes, phone, onPhoneChange, agreed, onAgreedChange, orgSlug, scenarioMasterId, policyStoreId, policyStoreIds, hasPreReading, disabled } = props
+  const cancelTerms = usePrivateCancelTerms(orgSlug, policyStoreIds ?? (policyStoreId ? [policyStoreId] : []))
   return (
     <div className="flex flex-col gap-4" data-testid="request-confirm">
       <section aria-label="申し込む内容">
@@ -52,10 +56,10 @@ export function BookingRequestConfirm(props: BookingRequestConfirmProps) {
       </section>
 
       <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 leading-relaxed" data-testid="request-cancel-notice">
-        <span className="font-bold">取消について: </span>{privateCancelNoticeText()}
+        <span className="font-bold">取消について: </span>{privateCancelNoticeText(cancelTerms)}
       </p>
 
-      <BookingNotice mode="private" organizationSlug={orgSlug} scenarioMasterId={scenarioMasterId} storeId={policyStoreId} hasPreReading={hasPreReading} defaultPolicyOpen={Boolean(policyStoreId)} />
+      <BookingNotice mode="private" organizationSlug={orgSlug} scenarioMasterId={scenarioMasterId} storeId={policyStoreId} storeIds={policyStoreIds} hasPreReading={hasPreReading} defaultPolicyOpen={Boolean(policyStoreId) || (policyStoreIds?.length ?? 0) > 0} />
 
       <label className="flex items-start gap-2 text-sm" htmlFor="request-agree">
         <Checkbox id="request-agree" checked={agreed} onCheckedChange={v => onAgreedChange(v === true)} className="mt-0.5" disabled={disabled} data-testid="request-agree" />

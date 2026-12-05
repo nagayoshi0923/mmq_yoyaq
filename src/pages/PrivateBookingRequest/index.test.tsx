@@ -17,6 +17,7 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: nav.user }) }
 vi.mock('@/components/layout/Header', () => ({ Header: () => null }))
 vi.mock('@/components/layout/NavigationBar', () => ({ NavigationBar: () => null }))
 vi.mock('../ScenarioDetailPage/components/BookingNotice', () => ({ BookingNotice: () => null }))
+vi.mock('@/hooks/usePrivateCancelTerms', () => ({ usePrivateCancelTerms: () => null }))
 const holidayLoad = vi.hoisted(() => ({ isLoading: false, error: null as string | null }))
 vi.mock('@/hooks/useCustomHolidays', async (importOriginal) => ({
   knownCustomHoliday: (await importOriginal<typeof import('@/hooks/useCustomHolidays')>()).knownCustomHoliday,

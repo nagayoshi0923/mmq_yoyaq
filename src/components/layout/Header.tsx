@@ -20,7 +20,7 @@ const VISITED_ORG_KEY = 'mmq_visited_organization'
 // URLから組織スラッグを取得
 function getOrgSlugFromUrl(): string | null {
   const pathname = window.location.pathname
-  const match = pathname.match(/^\/([^/]+)/)
+  const match = pathname.match(/^\/(?:org\/(?=[^/]+\/contact))?([^/]+)/)  // /org/{slug}/contact も組織ページとして扱う
   if (match) {
     // 管理ページや特殊パスは除外
     const excludePaths = ['dashboard', 'store-dashboard', 'stores', 'staff', 'scenarios', 'schedule', 'shift-submission',
@@ -159,7 +159,7 @@ export const Header = memo(function Header({ onPageChange, backgroundColor, vari
       'organization-register', 'author-dashboard', 'author-login', 'register', 'about', 'scenario',
       'organizations', 'coupons', 'blog', 'user-management', 'scenario-masters', 'scenario-matcher',
       'license-reports', 'customer-management', 'partner-report']
-    const match = location.pathname.match(/^\/([^/]+)/)
+    const match = location.pathname.match(/^\/(?:org\/(?=[^/]+\/contact))?([^/]+)/)
     if (!match) return false
     return !adminSegments.includes(match[1])
   }, [location.pathname])
@@ -168,7 +168,7 @@ export const Header = memo(function Header({ onPageChange, backgroundColor, vari
   // (displayOrganization の非同期 fetch を待たないことでチラつきを防ぐ)
   const urlSlug = useMemo(() => {
     if (typeof window === 'undefined') return null
-    const match = window.location.pathname.match(/^\/([^/]+)/)
+    const match = window.location.pathname.match(/^\/(?:org\/(?=[^/]+\/contact))?([^/]+)/)
     if (!match) return null
     const exclude = ['dashboard', 'store-dashboard', 'stores', 'staff', 'scenarios', 'schedule', 'shift-submission',
       'gm-availability', 'private-booking-management', 'private-booking-groups', 'reservations', 'accounts', 'sales',

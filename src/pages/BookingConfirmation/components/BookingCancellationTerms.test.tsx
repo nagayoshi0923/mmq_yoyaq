@@ -18,6 +18,7 @@ const base = {
   freeDeadlineLabel: '10/27(火) 19:00',
   freeHoursLabel: '48時間前',
   changeDeadlineLabel: '24時間前',
+  feeAppliesNow: false,
 }
 const ready = (terms: BookingCancellationTerms): BookingCancellationTermsState => ({ status: 'ready', terms, retry: () => {}, isRetrying: false })
 

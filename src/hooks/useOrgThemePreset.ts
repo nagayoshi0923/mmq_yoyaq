@@ -48,7 +48,7 @@ function presetFromHex(hex: string | null | undefined): ThemePreset | null {
 /** URL のパス先頭セグメントから組織 slug を取得 (管理系パスは除外) */
 function getSlugFromCurrentPath(): string | null {
   if (typeof window === 'undefined') return null
-  const match = window.location.pathname.match(/^\/([^/]+)/)
+  const match = window.location.pathname.match(/^\/(?:org\/(?=[^/]+\/contact))?([^/]+)/)  // /org/{slug}/contact も組織ページとして扱う
   if (!match) return null
   const exclude = ['dashboard', 'stores', 'staff', 'scenarios', 'schedule', 'shift-submission',
     'gm-availability', 'private-booking-management', 'private-booking-groups', 'reservations', 'accounts', 'sales',

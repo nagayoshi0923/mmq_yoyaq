@@ -37,7 +37,7 @@ export function InvitePreviewStatus({ preview }: { preview: InvitePreview }) {
             <span className="font-bold tabular-nums" data-testid="invite-preview-price">{preview.perPerson}</span>
           </p>
           <p className="mt-0.5 text-xs text-muted-foreground leading-snug">
-            {preview.priceNote ?? ''}税込。当日、店舗で現金またはカードでお支払いください。
+            {preview.priceNote ?? ''}税込。当日、お一人ずつ店舗でお支払いください（お支払い方法は店舗ごとに異なります）。
           </p>
         </div>
       )}

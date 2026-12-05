@@ -66,7 +66,7 @@ interface PrivateGroupInPlaceDialogProps {
 export function PrivateGroupInPlaceDialog({ mode, onClose, inviteCode, title, myMemberId, onSaved }: PrivateGroupInPlaceDialogProps) {
   const open = mode !== null
   // 開いている間だけグループを読む
-  const { group, loading, refetch, linkedReservationStatus } = usePrivateGroupByInviteCode(open ? inviteCode : null, myMemberId)
+  const { group, loading, error: loadError, refetch, linkedReservationStatus } = usePrivateGroupByInviteCode(open ? inviteCode : null, myMemberId)
   const canMutate = canMutateScheduleBeforeStoreReply(group, linkedReservationStatus)
   const joinedMembers = useMemo(() => group?.members?.filter(m => m.status === 'joined') ?? [], [group?.members])
 
@@ -110,9 +110,21 @@ export function PrivateGroupInPlaceDialog({ mode, onClose, inviteCode, title, my
   // 事前配役アンケートは、グループ画面と同じ全画面の回答シートで開く（ダイアログにしない）
   if (mode === 'survey') {
     if (!group || !myMemberId) {
+      // #1006/#1041: 読み込めなかったときに回り続けない。理由と「もう一度」「閉じる」を出す
+      const failed = !loading && (Boolean(loadError) || !group || !myMemberId)
       return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-background" data-testid="private-group-inplace-dialog" data-mode="survey">
-          <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-label="読み込み中" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-background px-4" data-testid="private-group-inplace-dialog" data-mode="survey">
+          {failed ? (
+            <div className="w-full max-w-sm border border-gray-200 bg-white px-4 py-5 text-center" role="alert" data-testid="inplace-dialog-error">
+              <p className="text-sm text-foreground">{!myMemberId && group ? 'このグループの参加者として確認できませんでした。' : 'グループの情報を読み込めませんでした。'}</p>
+              <div className="mt-4 grid grid-cols-2 gap-2">
+                <button type="button" className="h-11 border border-gray-300 text-sm font-bold" onClick={onClose}>閉じる</button>
+                <button type="button" className="h-11 bg-[#111] text-sm font-bold text-white" onClick={() => { void refetch() }}>もう一度</button>
+              </div>
+            </div>
+          ) : (
+            <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-label="読み込み中" />
+          )}
         </div>
       )
     }
@@ -147,10 +159,20 @@ export function PrivateGroupInPlaceDialog({ mode, onClose, inviteCode, title, my
         </DialogHeader>
         <div className={isDates ? CANDIDATE_DATES_DIALOG_BODY_CLASS : 'contents'} data-testid="inplace-dialog-body">
         {!group ? (
-          <div className="py-10 text-center text-sm text-muted-foreground">
-            <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2" aria-hidden="true" />
-            読み込み中...
-          </div>
+          !loading ? (
+            <div className="py-8 text-center text-sm text-foreground" role="alert" data-testid="inplace-dialog-error">
+              <p>グループの情報を読み込めませんでした。</p>
+              <div className="mt-4 grid grid-cols-2 gap-2">
+                <button type="button" className="h-11 border border-gray-300 text-sm font-bold" onClick={onClose}>閉じる</button>
+                <button type="button" className="h-11 bg-[#111] text-sm font-bold text-white" onClick={() => { void refetch() }}>もう一度</button>
+              </div>
+            </div>
+          ) : (
+            <div className="py-10 text-center text-sm text-muted-foreground">
+              <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2" aria-hidden="true" />
+              読み込み中...
+            </div>
+          )
         ) : mode === 'dates' ? (
           canMutate ? (
             <AddCandidateDates

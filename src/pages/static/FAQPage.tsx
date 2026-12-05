@@ -4,9 +4,8 @@
  */
 import { useState, useEffect } from 'react'
 import { useParams } from 'react-router-dom'
-import { PublicLayout } from '@/components/layout/PublicLayout'
-import { MYPAGE_THEME as THEME } from '@/lib/theme'
-import { HelpCircle, ChevronRight, ChevronDown, Search, Building2 } from 'lucide-react'
+import { StaticBox, StaticPageShell } from '@/components/renewal/StaticPageShell'
+import { ChevronDown, Search, Loader2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
@@ -114,190 +113,108 @@ export function FAQPage({ organizationSlug: propSlug }: FAQPageProps = {}) {
     setOpenItems(newOpenItems)
   }
 
+  const title = organizationName ? `${organizationName} よくある質問` : 'よくある質問'
+
   if (loading) {
     return (
-      <PublicLayout>
-        <div className="flex items-center justify-center py-24">
-          <div className="animate-spin h-8 w-8 border-4 border-t-transparent rounded-full" style={{ borderColor: `${THEME.primary} transparent ${THEME.primary} ${THEME.primary}` }} />
-        </div>
-      </PublicLayout>
+      <StaticPageShell title="よくある質問" organizationSlug={slug}>
+        <StaticBox>
+          <div className="flex justify-center py-12">
+            <Loader2 className="h-6 w-6 animate-spin text-gray-400" aria-hidden="true" />
+          </div>
+        </StaticBox>
+      </StaticPageShell>
     )
   }
 
-  return (
-    <PublicLayout organizationSlug={slug} organizationName={organizationName || undefined}>
-      <JsonLd data={buildFaqJsonLd(allFAQ.map((item) => ({ question: item.question, answer: item.answer })))} />
-      {/* ヒーロー */}
-      <section 
-        className="relative overflow-hidden py-12"
-        style={{ backgroundColor: THEME.primary }}
-      >
-        <div 
-          className="absolute top-0 right-0 w-48 h-48 opacity-20"
-          style={{ 
-            background: `radial-gradient(circle at center, ${THEME.accent} 0%, transparent 70%)`,
-            transform: 'translate(30%, -30%)'
-          }}
-        />
-        <div className="max-w-4xl mx-auto px-4 relative">
-          <div className="flex items-center gap-2 text-white/80 text-sm mb-2">
-            <Link to={slug ? `/${slug}` : '/'} className="hover:text-white transition-colors">
-              {organizationName || 'ホーム'}
-            </Link>
-            <ChevronRight className="w-4 h-4" />
-            <span>よくある質問</span>
-          </div>
-          <h1 className="text-2xl md:text-3xl font-bold text-white flex items-center gap-3">
-            <HelpCircle className="w-8 h-8" />
-            よくある質問
-          </h1>
-          <p className="text-white/80 mt-2">
-            お問い合わせ前にこちらをご確認ください
-          </p>
-          {organizationName && (
-            <div className="mt-3 inline-flex items-center gap-2 px-3 py-1.5 bg-white/10 text-white text-sm">
-              <Building2 className="w-4 h-4" />
-              {organizationName}
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* 検索 */}
-      <section className="max-w-4xl mx-auto px-4 py-8">
-        <div className="relative">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-          <Input
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="質問を検索..."
-            className="pl-12 h-14 text-lg"
-            style={{ borderRadius: 0 }}
+  const renderItems = (items: FAQItem[]) => (
+    <div className="divide-y divide-gray-200 border-y border-gray-200">
+      {items.map((item) => {
+        const globalIndex = allFAQ.indexOf(item)
+        return (
+          <FAQAccordionItem
+            key={globalIndex}
+            item={item}
+            isOpen={openItems.has(globalIndex)}
+            onToggle={() => toggleItem(globalIndex)}
           />
-        </div>
-      </section>
+        )
+      })}
+    </div>
+  )
 
-      {/* FAQ リスト */}
-      <section className="max-w-4xl mx-auto px-4 pb-16">
-        <div className="mb-8 border border-amber-300 bg-amber-50 p-4">
-          <p className="ts-label text-amber-900">キャンセル条件を確認する</p>
-          <p className="ts-body text-amber-900 mb-2">
-            料率や受付期限はFAQへ重複掲載せず、店舗別の最新ポリシーにまとめています。
-          </p>
-          <CancellationPolicyLink organizationSlug={slug} className="inline-flex items-center gap-1 underline text-amber-900" />
-        </div>
-        {searchTerm ? (
-          // 検索結果
-          <div className="space-y-3">
-            {filteredFAQ.length === 0 ? (
-              <div className="text-center py-12 text-gray-500">
-                該当する質問が見つかりませんでした
-              </div>
-            ) : (
-              filteredFAQ.map((item, index) => (
-                <FAQAccordionItem
-                  key={index}
-                  item={item}
-                  isOpen={openItems.has(index)}
-                  onToggle={() => toggleItem(index)}
-                />
-              ))
-            )}
-          </div>
-        ) : (
-          // カテゴリー別表示
-          <div className="space-y-8">
-            {categories.map((category) => (
-              <div key={category}>
-                <h2 className="text-lg font-bold text-gray-900 mb-4 pb-2 border-b flex items-center gap-2">
-                  <span 
-                    className="w-1 h-6"
-                    style={{ backgroundColor: THEME.primary }}
-                  />
-                  {category}
-                  {organizationFAQ.some(f => (f.category || 'その他') === category) && (
-                    <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded">
-                      {organizationName}
-                    </span>
-                  )}
-                </h2>
-                <div className="space-y-3">
-                  {allFAQ.filter(item => (item.category || 'その他') === category).map((item, index) => {
-                    const globalIndex = allFAQ.findIndex(f => f === item)
-                    return (
-                      <FAQAccordionItem
-                        key={index}
-                        item={item}
-                        isOpen={openItems.has(globalIndex)}
-                        onToggle={() => toggleItem(globalIndex)}
-                      />
-                    )
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+  return (
+    <StaticPageShell title={title} organizationSlug={slug} organizationName={organizationName || undefined}>
+      <JsonLd data={buildFaqJsonLd(allFAQ.map((item) => ({ question: item.question, answer: item.answer })))} />
 
-        {/* お問い合わせ誘導 */}
-        <div className="mt-16 p-8 bg-gray-50 border border-gray-200 text-center">
-          <HelpCircle className="w-12 h-12 mx-auto mb-4 text-gray-400" />
-          <h3 className="text-lg font-bold text-gray-900 mb-2">
-            解決しませんでしたか？
-          </h3>
-          <p className="text-gray-600 mb-6">
-            お探しの回答が見つからない場合は、お気軽にお問い合わせください。
-          </p>
-          <Link to="/contact">
-            <button
-              className="px-8 py-3 text-white font-semibold transition-colors hover:opacity-90"
-              style={{ backgroundColor: THEME.primary }}
-            >
-              お問い合わせ
-            </button>
-          </Link>
-        </div>
-      </section>
-    </PublicLayout>
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden="true" />
+        <Input
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          placeholder="質問を検索"
+          aria-label="質問を検索"
+          className="h-12 rounded-none border-gray-200 bg-white pl-9"
+        />
+      </div>
+
+      <div className="border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+        <p className="font-bold">キャンセル料と期限</p>
+        <p className="mt-1 leading-relaxed">店舗ごとに違います。予約先の店舗のキャンセル規定をご確認ください。</p>
+        <CancellationPolicyLink organizationSlug={slug} className="mt-2 inline-flex items-center gap-1 underline underline-offset-4" />
+      </div>
+
+      {searchTerm ? (
+        <StaticBox title="検索結果">
+          {filteredFAQ.length === 0 ? (
+            <p className="py-6 text-center text-sm text-gray-500">該当する質問が見つかりませんでした</p>
+          ) : renderItems(filteredFAQ)}
+        </StaticBox>
+      ) : (
+        categories.map((category) => (
+          <StaticBox key={category} title={category}>
+            {renderItems(allFAQ.filter(item => (item.category || 'その他') === category))}
+          </StaticBox>
+        ))
+      )}
+
+      <StaticBox title="解決しませんでしたか？">
+        <p className="mb-4 text-sm leading-relaxed text-gray-700">お探しの回答が見つからない場合は、お問い合わせください。</p>
+        <Link
+          to={slug ? `/org/${slug}/contact` : '/contact'}
+          className="flex h-[52px] w-full items-center justify-center bg-[#111] text-base font-bold text-white"
+        >
+          お問い合わせ
+        </Link>
+      </StaticBox>
+    </StaticPageShell>
   )
 }
 
 // アコーディオンアイテム
-function FAQAccordionItem({ 
-  item, 
-  isOpen, 
-  onToggle 
-}: { 
+function FAQAccordionItem({
+  item,
+  isOpen,
+  onToggle
+}: {
   item: FAQItem
   isOpen: boolean
   onToggle: () => void
 }) {
   return (
-    <div className="border border-gray-200 bg-white">
+    <div>
       <button
+        type="button"
         onClick={onToggle}
-        className="w-full px-6 py-4 flex items-start justify-between text-left hover:bg-gray-50 transition-colors"
+        aria-expanded={isOpen}
+        className="flex w-full items-start justify-between gap-3 py-3 text-left"
       >
-        <span className="font-medium text-gray-900 pr-4">
-          Q. {item.question}
-        </span>
-        <ChevronDown 
-          className={cn(
-            "w-5 h-5 text-gray-400 flex-shrink-0 transition-transform",
-            isOpen && "rotate-180"
-          )}
-        />
+        <span className="text-sm font-bold text-gray-900">Q. {item.question}</span>
+        <ChevronDown className={cn('mt-0.5 h-4 w-4 shrink-0 text-gray-400 transition-transform', isOpen && 'rotate-180')} aria-hidden="true" />
       </button>
-      <div 
-        className={cn(
-          "overflow-hidden transition-all duration-300",
-          isOpen ? "max-h-96" : "max-h-0"
-        )}
-      >
-        <div className="px-6 pb-4 text-gray-600 border-t border-gray-100 pt-4 whitespace-pre-line">
-          A. {item.answer}
-        </div>
-      </div>
+      {isOpen && (
+        <div className="whitespace-pre-line pb-4 text-sm leading-relaxed text-gray-700">A. {item.answer}</div>
+      )}
     </div>
   )
 }

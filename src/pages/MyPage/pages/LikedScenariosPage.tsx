@@ -40,8 +40,10 @@ const difficultyText = (difficulty: number | string | null | undefined): string 
   DIFFICULTY_LABELS[Number(difficulty)] ?? null
 
 /** 作品ごとの「次の公演」1 件。押すと作品ページの公演選択へ */
-function NextEventLine({ next, loading, onOpen }: { next: WishlistNextEvent | undefined; loading: boolean; onOpen: (href: string) => void }) {
+function NextEventLine({ next, loading, failed, onOpen }: { next: WishlistNextEvent | undefined; loading: boolean; failed?: boolean; onOpen: (href: string) => void }) {
   if (loading) return <p className="ts-caption mt-2" role="status">次の公演を確認中...</p>
+  // 読み込めなかったときに「予定なし」と言わない
+  if (failed) return <p className="ts-caption mt-2" data-testid="wishlist-next-error">次の公演を読み込めませんでした</p>
   if (!next) {
     return <p className="ts-caption mt-2" data-testid="wishlist-next-none">予定なし・貸切リクエストできます</p>
   }
@@ -80,7 +82,7 @@ export function WantToPlayPage() {
 
   const { data: wantToPlayScenarios = [], isLoading } = useLikedScenariosQuery(user?.id)
   const removeLike = useRemoveLikeMutation(user?.id)
-  const { data: nextEvents, isLoading: nextLoading } = useWishlistNextEventsQuery(
+  const { data: nextEvents, isLoading: nextLoading, isError: nextFailed } = useWishlistNextEventsQuery(
     (wantToPlayScenarios as WantToPlayScenario[]).map(item => item.scenario.id),
   )
 
@@ -141,7 +143,7 @@ export function WantToPlayPage() {
                 <p className="mt-0.5 text-xs text-muted-foreground">
                   {[playersLabel(item.scenario.player_count_min, item.scenario.player_count_max), durationLabel(item.scenario.duration), difficultyText(item.scenario.difficulty)].filter(Boolean).join('・')}
                 </p>
-                <NextEventLine next={nextEvents?.[item.scenario.id]} loading={nextLoading} onOpen={href => navigate(href)} />
+                <NextEventLine next={nextEvents?.[item.scenario.id]} loading={nextLoading} failed={nextFailed} onOpen={href => navigate(href)} />
                 <p className="mt-1 text-2xs text-muted-foreground">追加日: {formatDate(item.created_at)}</p>
               </div>
             </button>

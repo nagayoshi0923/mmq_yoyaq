@@ -18,6 +18,8 @@ export interface BookingNoticeProps {
   hasPreReading?: boolean
   mode?: 'schedule' | 'private'
   storeId?: string | null
+  /** 貸切で複数の店舗に申し込むとき。店舗ごとのキャンセルポリシーを並べて出す（#1043） */
+  storeIds?: string[] | null
   eventId?: string | null
   scenarioMasterId?: string | null
   organizationSlug?: string | null
@@ -37,6 +39,7 @@ export const BookingNotice = memo(function BookingNotice({
   hasPreReading,
   mode = 'schedule',
   storeId = null,
+  storeIds = null,
   eventId = null,
   scenarioMasterId = null,
   organizationSlug = null,
@@ -55,9 +58,12 @@ export const BookingNotice = memo(function BookingNotice({
 
   // 展開された時だけ、現在の組織・店舗に公開されているポリシーを取得する。
   // 店舗未確定（storeId=null）のときは全店舗分を取らず、正規ページへ誘導するだけにする。
+  const policyStoreIds = storeIds && storeIds.length > 0 ? storeIds : storeId ? [storeId] : []
+  const policyStoreKey = policyStoreIds.join(',')
   useEffect(() => {
     if (!isPolicyOpen || hasFixedPolicy) return
-    if (!storeId) {
+    const ids = policyStoreKey ? policyStoreKey.split(',') : []
+    if (ids.length === 0) {
       setPolicies([])
       setPolicyLoadError(false)
       setIsPolicyLoading(false)
@@ -73,13 +79,21 @@ export const BookingNotice = memo(function BookingNotice({
           if (active) setPolicies([])
           return
         }
-        const data = await fetchPublicCancellationPolicies({
+        const lists = await Promise.all(ids.map(id => fetchPublicCancellationPolicies({
           organizationSlug: currentOrganizationSlug,
-          storeId,
+          storeId: id,
           eventId,
           scenarioMasterId,
+        })))
+        // 同じ店舗の規定は 1 回だけ出す
+        const seen = new Set<string>()
+        const merged = lists.flat().filter(p => {
+          const key = p.store_id
+          if (seen.has(key)) return false
+          seen.add(key)
+          return true
         })
-        if (active) setPolicies(data)
+        if (active) setPolicies(merged)
       } catch (error) {
         logger.error('予約画面のキャンセルポリシー取得に失敗:', error)
         if (active) {
@@ -93,7 +107,7 @@ export const BookingNotice = memo(function BookingNotice({
 
     void fetchPolicies()
     return () => { active = false }
-  }, [isPolicyOpen, hasFixedPolicy, storeId, currentOrganizationSlug, eventId, scenarioMasterId])
+  }, [isPolicyOpen, hasFixedPolicy, policyStoreKey, currentOrganizationSlug, eventId, scenarioMasterId])
 
   return (
     <div>
@@ -141,9 +155,9 @@ export const BookingNotice = memo(function BookingNotice({
 
             {isPolicyOpen && (
               <div className="mt-3 space-y-3">
-                {hasFixedPolicy ? fixedPolicy : !storeId ? (
+                {hasFixedPolicy ? fixedPolicy : policyStoreIds.length === 0 ? (
                   <p className="border border-blue-200 bg-blue-50 p-3 ts-body text-blue-900">
-                    店舗が未確定または複数選択中です。該当する店舗のポリシーを店舗別にご確認ください。
+                    店舗が決まっていません。「公開ページで確認」から店舗別にご確認ください。
                   </p>
                 ) : isPolicyLoading ? (
                   <div className="flex items-center justify-center gap-2 py-6 ts-body text-muted-foreground">

@@ -95,7 +95,7 @@ export function buildInvitePreview(input: PreviewInput): InvitePreview {
     statusLabel: status.label,
     statusClass: status.cls,
     statusText: status.text,
-    datesTitle: showDates ? (input.progress === 'requested' ? '候補日（店舗がこの中から確定します）' : '候補日') : null,
+    datesTitle: showDates ? '候補日' : null,
     dates: labels.slice(0, INVITE_PREVIEW_MAX_DATES),
     moreDates: Math.max(0, labels.length - INVITE_PREVIEW_MAX_DATES),
     perPerson,

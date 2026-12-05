@@ -5,7 +5,7 @@ import { expect, it } from 'vitest'
 import { PriceSection, priceNote } from './PriceSection'
 
 it('補助文: 参加人数分・最低人数に満たなければ不成立。候補日で変わる注記は先頭', () => {
-  expect(priceNote(false, 4)).toBe('税込。当日、店舗で現金またはカードでお支払いください。料金は参加人数分です。参加人数が最低人数（4名）に満たない場合は公演不成立となります。')
+  expect(priceNote(false, 4)).toBe('税込。当日、お一人ずつ店舗でお支払いください（お支払い方法は店舗ごとに異なります）。料金は参加人数分です。参加人数が最低人数（4名）に満たない場合は公演不成立となります。')
   expect(priceNote(true, 4).startsWith('候補日（平日・土日祝など）によって変わります。')).toBe(true)
   expect(priceNote(false, 4)).not.toContain('定員')
 })

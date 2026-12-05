@@ -41,7 +41,7 @@ it('ゲストの PIN は完了の箱より上に出し、メールでも送っ�
   const pin = host.querySelector('[data-testid="join-success-pin"]')
   const next = host.querySelector('[data-testid="join-success-next"]')
   expect(pin?.textContent).toContain('4821')
-  expect(pin?.textContent).toContain('PIN はメールでもお送りしました（g@example.com）')
+  expect(pin?.textContent).toContain('PIN は g@example.com にもお送りします')
   expect(pin && next && (pin.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING)).toBeTruthy()
 })
 

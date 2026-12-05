@@ -16,7 +16,7 @@ import {
 } from './useBookingCancellationTerms'
 
 const terms = (inside: boolean): BookingCancellationTerms => ({
-  summary: 's', freeDeadlineLabel: 'd', freeHoursLabel: '48時間前', insideNoFreeCancelWindow: inside, changeDeadlineLabel: null,
+  summary: 's', freeDeadlineLabel: 'd', freeHoursLabel: '48時間前', insideNoFreeCancelWindow: inside, changeDeadlineLabel: null, feeAppliesNow: false,
 })
 
 describe('cancellationTermsGate（予約を確定できるか・公開前検証 P1）', () => {

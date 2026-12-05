@@ -22,7 +22,7 @@ describe('参加前の「このグループのいま」（点検 51）', () => {
     const p = buildInvitePreview({ progress: 'requested', candidates: [cand('2026-11-03', '13:00')], savedPerPerson: null, fee: null, costs: null })
     expect(p.statusLabel).toBe('店舗の返事待ち')
     expect(p.statusText).toContain('日程の回答は締め切っています')
-    expect(p.datesTitle).toContain('店舗がこの中から確定します')
+    expect(p.datesTitle).toBe('候補日')
     expect(p.perPerson).toBeNull()
   })
 

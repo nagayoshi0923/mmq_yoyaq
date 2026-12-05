@@ -141,7 +141,7 @@ export function StoreListPage({ areaPrefecture = null, areaCity = null }: { area
                     <li key={item.id} className="flex items-center gap-3 py-4" data-testid="store-list-item">
                       {item.logoUrl
                         ? <img src={item.logoUrl} alt="" className="h-16 w-[86px] shrink-0 bg-[#d9d9d4] object-contain" />
-                        : <span className="flex h-16 w-[86px] shrink-0 items-center justify-center bg-[#d9d9d4] text-xs text-muted-foreground" aria-hidden="true">{item.organizationName.slice(0, 6)}</span>}
+                        : <span className="flex h-16 w-[86px] shrink-0 items-center justify-center bg-[#d9d9d4] px-1.5 text-center text-xs font-bold leading-tight text-gray-600" aria-hidden="true"><span className="line-clamp-2">{item.organizationName}</span></span>}
                       <div className="min-w-0 flex-1">
                         <Link to={storePagePath(item.organizationSlug, item.id)} className="block truncate text-base font-bold hover:underline" data-testid="store-list-detail">{item.name}</Link>
                         <p className="truncate text-sm text-muted-foreground">{item.organizationName}{item.address ? `・${item.address}` : ''}</p>
