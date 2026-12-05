@@ -294,7 +294,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const events = await listUpcomingEvents(db, { storeIds: [store.id], limit: 15 }, { orgs, stores })
       const scenarioPaths = await scenarioPathsFor(db, events)
       const area = store.area
-      const title = `${store.name}（${store.organization.name}）`
+      const title = store.name === store.organization.name ? store.name : `${store.name}（${store.organization.name}）`
       const description = `${store.organization.name}の${store.name}${area ? `（${area.prefecture}${area.city ?? ''}）` : ''}のマーダーミステリー公演の日程と空席。`
       const facts = [
         `団体：<a href="/${encodeURIComponent(store.organization.slug)}">${escapeHtml(store.organization.name)}</a>`,

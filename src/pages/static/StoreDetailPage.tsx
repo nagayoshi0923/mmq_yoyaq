@@ -19,7 +19,7 @@ export function StoreDetailPage({ organizationSlug, storeId }: { organizationSlu
   const { data, isLoading, isError } = useQuery({ queryKey: STORE_LIST_QUERY_KEY, queryFn: fetchStoreList, staleTime: 5 * 60_000 })
   const store = data?.items.find(item => item.id === storeId && item.organizationSlug === organizationSlug) ?? null
   usePageMeta({
-    title: store ? `${store.name}（${store.organizationName}） | マーダーミステリー公演予約 | MMQ` : '店舗 | MMQ',
+    title: store ? `${store.name === store.organizationName ? store.name : `${store.name}（${store.organizationName}）`} | マーダーミステリー公演予約 | MMQ` : '店舗 | MMQ',
     description: store ? `${store.organizationName}の${store.name}のマーダーミステリー公演の日程と空席。` : undefined,
     canonicalPath: storePagePath(organizationSlug, storeId),
     noindex: !isLoading && !store,

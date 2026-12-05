@@ -11,7 +11,7 @@ import { OverviewSection } from './OverviewSection'
 export function priceNote(varies: boolean, minPlayers: number | null): string {
   return [
     varies ? '候補日（平日・土日祝など）によって変わります。確定した日の料金になります。' : '',
-    '税込。当日、店舗で現金またはカードでお支払いください。料金は参加人数分です。',
+    '税込。当日、お一人ずつ店舗でお支払いください（お支払い方法は店舗ごとに異なります）。料金は参加人数分です。',
     minPlayers && minPlayers > 0 ? `参加人数が最低人数（${minPlayers}名）に満たない場合は公演不成立となります。` : '',
   ].join('')
 }

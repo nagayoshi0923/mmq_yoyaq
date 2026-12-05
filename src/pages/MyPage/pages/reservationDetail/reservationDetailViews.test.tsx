@@ -72,7 +72,7 @@ it('人数を変える: − ＋ で人数を選び、変更前・変更後の合
   ))
   const view = testId('participant-count-view')
   expect(view.textContent).toContain('最大8人まで変更できます')
-  expect(view.textContent).toContain('10/28(水) 19:00 まで（公演の24時間前まで）')
+  expect(view.textContent).toContain('減らすときは、10/28(水) 19:00 までです。')
   expect(view.textContent).toContain('2人・合計 10,000円')
   expect(testId('participant-count-total').textContent).toContain('3人・合計 15,000円')
   act(() => document.querySelector<HTMLButtonElement>('[aria-label="1人増やす"]')!.click())

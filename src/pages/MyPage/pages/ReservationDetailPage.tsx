@@ -175,8 +175,17 @@ export function ReservationDetailPage() {
   const freeCancelDeadlineLabel = data?.freeCancelDeadline ? formatDeadline(new Date(data.freeCancelDeadline)) : null
   const decreaseDeadlineLabel = data?.decreaseDeadline ? formatDeadline(new Date(data.decreaseDeadline)) : null
   // 取消できないときは店舗の問い合わせフォームへ（電話番号は出さない。社長決定 2026-10-11、点検 2）
+  // #1064: 期限や料金が分からないときに「期限を過ぎた」「キャンセル料がかかります」と言い切らない
+  const nowMs = Date.now()
+  const freeDeadlinePassed = data?.freeCancelDeadline ? Date.parse(data.freeCancelDeadline) <= nowMs : false
+  const perfStartMs = data?.performanceStartAt ? Date.parse(data.performanceStartAt) : NaN
+  const feeAppliesNow = Number.isFinite(perfStartMs) && (data?.cancelFees ?? []).some(
+    fee => fee.fee_percentage > 0 && perfStartMs - fee.hours_before * 3600000 <= nowMs,
+  )
   const cancelBlockedReason = !canCancel && reservation.status === 'confirmed'
-    ? `無料で取り消せる期限${freeCancelDeadlineLabel ? `（${freeCancelDeadlineLabel}）` : ''}を過ぎたため、マイページからは取り消せません。取り消し・変更は「店舗に問い合わせる」からご連絡ください（キャンセル料がかかります${data?.cancelFeeSteps ? `: ${data.cancelFeeSteps}` : ''}）。`
+    ? freeDeadlinePassed
+      ? `無料で取り消せる期限${freeCancelDeadlineLabel ? `（${freeCancelDeadlineLabel}）` : ''}を過ぎたため、マイページからは取り消せません。取り消し・変更は「店舗に問い合わせる」からご連絡ください${feeAppliesNow ? `（キャンセル料がかかります${data?.cancelFeeSteps ? `: ${data.cancelFeeSteps}` : ''}）` : ''}。`
+      : 'この予約はマイページからは取り消せません。取り消し・変更は「店舗に問い合わせる」からご連絡ください。'
     : null
   const datetimeShort = perf.date ? `${formatJstMonthDay(perf.date, true)}${perf.time ? ` ${perf.time.slice(0, 5)}` : ''}` : ''
   // 通常予約の金額はサーバー確定金額（final_price）を正とする（公開前検証 P2）
@@ -204,7 +213,7 @@ export function ReservationDetailPage() {
     : null
 
   const canEdit = reservation.status === 'confirmed' && data?.canChangeByPolicy === true
-  // 人数を減らせる期限はキャンセルポリシーの「人数変更は24時間前まで」（点検 5）
+  // 人数を減らせる期限は予約時に決まった変更期限（点検 5）
   const canDecrease = canEdit && data?.canDecreaseByPolicy === true
 
   const summary = {
@@ -476,7 +485,7 @@ export function ReservationDetailPage() {
               {canEdit && (
                 <>
                   {canDecrease && decreaseDeadlineLabel && (
-                    <p className="mt-3 text-sm text-muted-foreground">人数を減らせるのは公演の24時間前（{decreaseDeadlineLabel}）までです</p>
+                    <p className="mt-3 text-sm text-muted-foreground">人数を減らせるのは {decreaseDeadlineLabel} までです</p>
                   )}
                   <button type="button" className="mt-2 text-sm underline underline-offset-4" onClick={openCountView} data-testid="reservation-change-count">人数を変える ›</button>
                 </>

@@ -53,7 +53,7 @@ export function BookingCancellationTerms({ state, agreed, onAgreedChange, eventI
               <div className="text-sm">
                 <p className="font-bold">この公演はマイページから取消できません</p>
                 <p className="mt-1">
-                  開演まで{terms.freeHoursLabel.replace(/前$/, '')}を切っているため、予約後の取消は店舗へのお問い合わせが必要で、キャンセル料がかかります。
+                  開演まで{terms.freeHoursLabel.replace(/前$/, '')}を切っているため、予約後の取消は店舗へのお問い合わせが必要です。{terms.feeAppliesNow ? 'キャンセル料がかかります。' : '公演が近づくと、規定のキャンセル料がかかります。'}
                 </p>
               </div>
             </div>

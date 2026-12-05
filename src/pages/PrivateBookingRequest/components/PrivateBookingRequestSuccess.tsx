@@ -20,13 +20,15 @@ interface PrivateBookingRequestSuccessProps {
   customerEmail: string
   confirmationEmailAccepted: boolean
   inviteCode: string | null
+  /** 取消の案内（申し込んだ店舗の規定の数字で作った文。#1067） */
+  cancelNotice?: string
 }
 
 function inviteUrlOf(code: string): string {
   return `${window.location.origin}/group/invite/${code}`
 }
 
-export function PrivateBookingRequestSuccess({ bookingBasePath, scenarioTitle, customerEmail, confirmationEmailAccepted, inviteCode }: PrivateBookingRequestSuccessProps) {
+export function PrivateBookingRequestSuccess({ bookingBasePath, scenarioTitle, customerEmail, confirmationEmailAccepted, inviteCode, cancelNotice }: PrivateBookingRequestSuccessProps) {
   const navigate = useNavigate()
   const [copied, setCopied] = useState(false)
 
@@ -87,7 +89,7 @@ export function PrivateBookingRequestSuccess({ bookingBasePath, scenarioTitle, c
         )}
 
         <p className="border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900" data-testid="private-request-cancel-notice">
-          <span className="font-bold">取消について: </span>{privateCancelNoticeText()}
+          <span className="font-bold">取消について: </span>{cancelNotice ?? privateCancelNoticeText()}
         </p>
 
         <button type="button" onClick={() => navigate(inviteCode ? `/group/invite/${inviteCode}?tab=overview` : '/mypage?sub=private')} className="h-12 w-full border bg-white text-base font-bold" style={{ borderColor: PRIVATE_PURPLE, color: PRIVATE_PURPLE }}>

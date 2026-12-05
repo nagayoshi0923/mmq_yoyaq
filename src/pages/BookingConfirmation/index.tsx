@@ -15,7 +15,7 @@ import { useBookingForm } from './hooks/useBookingForm'
 import { useBookingSubmit, checkDuplicateReservation, BOOKING_PROGRESS_LABELS } from './hooks/useBookingSubmit'
 import { cancellationTermsGate, useBookingCancellationTerms } from './hooks/useBookingCancellationTerms'
 import { BookingCancellationTerms } from './components/BookingCancellationTerms'
-import { PRICE_NOTE } from '@/lib/priceNote'
+import { PRICE_NOTE_CONFIRM } from '@/lib/priceNote'
 import { formatDate, formatTime, formatPrice } from './utils/bookingFormatters'
 import { BookingDeadlineNotice } from '@/components/BookingDeadlineNotice'
 import { BookingNotice } from '../ScenarioDetailPage/components/BookingNotice'
@@ -524,7 +524,7 @@ export function BookingConfirmation({
               </span>
             </div>
             {selectedCoupon && couponDiscount > 0 && <p className="-mt-2 text-right text-xs text-muted-foreground line-through">{formatPrice(totalPrice)}円</p>}
-            <p className="text-2xs text-muted-foreground" data-testid="booking-price-note">{PRICE_NOTE}</p>
+            <p className="text-2xs text-muted-foreground" data-testid="booking-price-note">{PRICE_NOTE_CONFIRM}</p>
           </div>
           {user && (
             <div className="mt-3 border-t border-gray-200 pt-3 text-sm">

@@ -218,6 +218,7 @@ export function BookingRequestSheet(props: BookingRequestSheetProps) {
               orgSlug={scenarioData?.orgSlug ?? null}
               scenarioMasterId={group.scenario_master_id ?? null}
               policyStoreId={sendStores.length === 1 ? sendStores[0].id : null}
+              policyStoreIds={sendStores.map(s => s.id)}
               hasPreReading={info?.hasPreReading ?? false}
               disabled={submitting}
             />

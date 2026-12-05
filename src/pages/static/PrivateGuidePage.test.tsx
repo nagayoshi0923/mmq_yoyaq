@@ -53,7 +53,7 @@ describe('貸切の流れ（/guide/private）', () => {
   it('今の仕様の要点を書いている（名称は「事前配役アンケート」、古い言い方は使わない）', async () => {
     await render(<PrivateGuidePage />)
     const text = host.textContent ?? ''
-    for (const phrase of ['貸切で遊ぶ', '招待リンクを送る', '4 桁の PIN', '候補日を選んで店舗に申し込む', '店舗の返事待ち', '事前配役アンケート', '72 時間', 'マイページから取り消せるのは公演の30日前まで', '開演の 10 分前', '思い出']) {
+    for (const phrase of ['貸切で遊ぶ', '招待リンクを送る', '4 桁の PIN', '候補日を選んで店舗に申し込む', '店舗の返事待ち', '事前配役アンケート', '72 時間', '取り消せる期限とキャンセル料は店舗ごとに決まっています', '開演の 10 分前', '思い出']) {
       expect(text).toContain(phrase)
     }
     expect(text).not.toContain('公演前アンケート')

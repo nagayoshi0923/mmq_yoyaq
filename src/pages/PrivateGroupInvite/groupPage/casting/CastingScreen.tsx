@@ -54,6 +54,8 @@ const TITLES: Record<CastingSheet, string> = {
 export function CastingScreen(props: CastingScreenProps) {
   const { sheet, groupId, myMemberId, isOrganizer, scenarioTitle, method, assignments, confirmed, characters, members, playerRange, surveyAvailable, onRemind, onChanged, onBack } = props
   const [busy, setBusy] = useState(false)
+  // 決め方を変えると希望・配役がリセットされるので、押し間違いで消えないよう一度確かめる（#1036）
+  const [pendingMethod, setPendingMethod] = useState<'survey' | 'self' | null>(null)
   const [preferences, setPreferences] = useState<Record<string, string>>(assignments)
   const [decisions, setDecisions] = useState<Record<string, string>>(() => ({ ...assignments }))
   useEffect(() => { setPreferences(assignments) }, [assignments])
@@ -81,8 +83,13 @@ export function CastingScreen(props: CastingScreenProps) {
   let body: JSX.Element
   if (sheet === 'casting-method') {
     // ① 決め方を選ぶ（主催者）
-    const choose = async (next: 'survey' | 'self') => {
+    const choose = async (next: 'survey' | 'self', confirmedReset = false) => {
       if (next === method) return onBack()
+      if (method && !confirmedReset) {
+        setPendingMethod(next)
+        return
+      }
+      setPendingMethod(null)
       if (await run('決め方を保存', () => saveCastingMethod(groupId, next, method, assignments))) {
         toast.success(next === 'self' ? '「自分たちで決める」にしました' : '「事前配役アンケート」にしました')
         onBack()
@@ -118,6 +125,16 @@ export function CastingScreen(props: CastingScreenProps) {
             testId="casting-method-self"
           />
         </div>
+        {pendingMethod && (
+          <div className="mt-3 border border-red-200 bg-red-50 p-3" role="alertdialog" aria-label="決め方の変更の確認" data-testid="casting-method-confirm">
+            <p className="text-sm font-bold text-red-800">決め方を変えますか？</p>
+            <p className="mt-1 text-xs leading-snug text-red-800">いま出ている希望と配役、アンケートのキャラクターの回答は消え、元に戻せません。</p>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <button type="button" className="h-11 border border-gray-300 bg-white text-sm font-bold" onClick={() => setPendingMethod(null)} disabled={busy}>やめる</button>
+              <button type="button" className="h-11 bg-red-600 text-sm font-bold text-white" onClick={() => void choose(pendingMethod, true)} disabled={busy} data-testid="casting-method-confirm-ok">変える</button>
+            </div>
+          </div>
+        )}
       </div>
     )
   } else if (sheet === 'casting-pick') {

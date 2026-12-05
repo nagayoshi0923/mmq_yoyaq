@@ -111,7 +111,7 @@ export function InviteJoinSuccessScreen({ generatedPin, isNewMember = false, gue
               <p className="text-xs text-red-700 leading-relaxed">
                 ほかの端末やブラウザから入るときは、メールアドレス（{guestEmail}）とこの PIN が必要です。
               </p>
-              <p className="text-xs font-bold text-red-800">PIN はメールでもお送りしました（{guestEmail}）。</p>
+              <p className="text-xs font-bold text-red-800">PIN は {guestEmail} にもお送りします。メールが届かないこともあるので、この画面の PIN を控えてください。</p>
             </CardContent>
           </Card>
         )}

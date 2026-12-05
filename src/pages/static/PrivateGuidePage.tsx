@@ -16,7 +16,6 @@ import { PRIVATE_PURPLE } from '@/components/renewal/fonts'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { usePageMeta } from '@/hooks/usePageMeta'
 import { STATIC_PUBLIC_META, buildFaqJsonLd } from '@/lib/seo'
-import { privateCancelNoticeText } from '@/lib/privateCancelNotice'
 import { PRIVATE_BOOKING_START_PATH } from '@/pages/PrivateBookingStart/paths'
 import { Annotation, DemoPrivateCard } from './guide/GuideDemos'
 import { Body, Faq, GuideBox, NumberedSteps, Section, StepHeading, SubStep } from './guide/GuideParts'
@@ -70,7 +69,7 @@ export function PrivateGuidePage({ organizationSlug }: { organizationSlug?: stri
           <GuideBox title="料金とキャンセル">
             <dl className="divide-y divide-gray-200 border-y border-gray-200 text-sm">
               <div className="flex justify-between gap-4 py-3"><dt className="text-muted-foreground">料金</dt><dd className="text-right">1人あたりの料金 × 参加人数（税込）</dd></div>
-              <div className="flex justify-between gap-4 py-3"><dt className="text-muted-foreground">お支払い</dt><dd className="text-right">当日、お一人ずつ店舗で（現金またはカード）</dd></div>
+              <div className="flex justify-between gap-4 py-3"><dt className="text-muted-foreground">お支払い</dt><dd className="text-right">当日、お一人ずつ店舗で（お支払い方法は店舗ごとに異なります）</dd></div>
               <div className="flex justify-between gap-4 py-3"><dt className="text-muted-foreground">成立</dt><dd className="text-right">作品の最低人数がそろうこと</dd></div>
             </dl>
             <Link to={cancelPolicyPath} className="mt-3 inline-block text-sm underline underline-offset-4">キャンセル規定を見る ›</Link>
@@ -92,14 +91,16 @@ export function PrivateGuidePage({ organizationSlug }: { organizationSlug?: stri
             {PRIVATE_GUIDE_STEPS.map(step => <li key={step}>{step}</li>)}
           </ol>
 
-      <StepSection n={1} lead="作品を選んでグループを作ります">
+      <StepSection n={1} lead="作品・店舗・候補日を選んで申し込みます">
         <Body>
-          店舗の予約ページの「友だちと貸切で遊ぶ」にある「貸切できる作品を見る」から作品を選ぶと、作品ページの「貸切リクエスト」のタブが開きます。そこにある「まずはメンバーを招待して貸切グループを作成」からグループを作ります。作品ページを直接開いたときも、「貸切リクエスト」のタブから同じようにグループを作れます。
+          作品ページの「貸切で遊ぶ」を開き、遊びたい店舗と、空いている日の時間を選びます。候補は 6 つまで選べて、選んだ順に第 1 希望・第 2 希望…になります。
         </Body>
         <Body>
-          MMQ のトップから始めるときは、「友だちと貸切で遊ぶ」の「参加店舗から選ぶ」で店舗を選ぶと、その店舗で貸切できる作品の一覧が開きます。そこから作品を選びます。
+          作品がまだ決まっていないときは、MMQ のトップや店舗のページの「貸切で遊ぶ」から「貸切を始める」を開き、作品 → 店舗の順に選べます。
         </Body>
-        <Body>グループを作れるのは会員（ログインした方）です。グループを作った方が主催者になります。</Body>
+        <Body>
+          「確認へ」から人数・注意事項・キャンセル規定を確かめて申し込むと、店舗の返事待ちになります。ふだんは 2〜3 日以内に返事があります。申し込めるのは会員（ログインした方）で、申し込んだ方が主催者になります。申し込むと、一緒に行く人を招待するためのグループができます。
+        </Body>
         <Annotation>貸切は、公演日の 14 日前まで申し込めます（店舗によって違う場合があります）</Annotation>
       </StepSection>
 
@@ -133,6 +134,7 @@ export function PrivateGuidePage({ organizationSlug }: { organizationSlug?: stri
       </StepSection>
 
       <StepSection n={4} lead="主催者が候補日を出し、メンバーが都合を答えます">
+        <Body>申込を取り下げてグループを残したときなどは、グループで候補日を相談してから申し込めます。</Body>
         <SubStep n={1} title="主催者が候補日を追加する">
           <Body>
             箱の「候補日を追加」を押すと、候補日を選ぶ画面が開きます。店舗の営業時間内で、休業日やほかの公演と重ならない枠だけを選べます。選べない枠には理由が出ます。今日から 14 日以内の日は選べません（店舗によって違う場合があります）。
@@ -194,7 +196,7 @@ export function PrivateGuidePage({ organizationSlug }: { organizationSlug?: stri
 
       <StepSection n={7} lead="開演の 10 分前にお越しください">
         <Body>
-          開演の 10 分前までに店舗にお越しください。料金は、お一人ずつ店舗でお支払いください（税込。現金またはカード）。
+          開演の 10 分前までに店舗にお越しください。料金は、お一人ずつ店舗でお支払いください（税込。お支払い方法は店舗ごとに異なります）。
         </Body>
       </StepSection>
 
@@ -227,7 +229,7 @@ export function PrivateGuidePage({ organizationSlug }: { organizationSlug?: stri
             '日程が確定したあと: 「キャンセル」',
           ]} />
           <Body>
-            どれも主催者が、グループページ右上の「⋮」の「操作」か、マイページの貸切カードの「操作」から選びます。{privateCancelNoticeText()}詳しくは各店舗の
+            どれも主催者が、グループページ右上の「⋮」の「操作」か、マイページの貸切カードの「操作」から選びます。マイページから取り消せる期限とキャンセル料は店舗ごとに決まっています。期限を過ぎてからの取消は店舗へご連絡ください。詳しくは各店舗の
             <Link to={cancelPolicyPath} className="mx-0.5 underline underline-offset-4">キャンセルポリシー</Link>
             をご覧ください。
           </Body>

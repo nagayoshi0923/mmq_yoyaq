@@ -20,6 +20,7 @@ import { usePrivateGroup } from '@/hooks/usePrivateGroup'
 import { logger } from '@/utils/logger'
 import { formatDate } from './utils/privateBookingFormatters'
 import { BookingNotice } from '../ScenarioDetailPage/components/BookingNotice'
+import { usePrivateCancelTerms } from '@/hooks/usePrivateCancelTerms'
 import { PrivateBookingRequestSuccess } from './components/PrivateBookingRequestSuccess'
 import { ChangeStoresSheet, type UnavailableCandidate } from './components/ChangeStoresSheet'
 import { privateCancelNoticeText } from '@/lib/privateCancelNotice'
@@ -137,6 +138,8 @@ export function PrivateBookingRequest({
     const filtered = (changedStoreIds ?? initialStoreIds).filter(id => playableStores.some((s) => s.id === id))
     return filtered.length > 0 ? filtered : []
   }, [changedStoreIds, initialStoreIds, playableStores])
+  // 取消の案内は選んだ店舗の公開規定の数字で出す（#1067）
+  const cancelTerms = usePrivateCancelTerms(organizationSlug, selectedStoreIds)
 
   // 貸切予約の受付締切（公演日の何日前まで申込可能か）。設定 > 予約設定の値
   const deadlineDays = usePrivateBookingDeadlineDays({ organizationSlug, scenarioId })
@@ -212,7 +215,7 @@ export function PrivateBookingRequest({
 
   const pickerDate = newDate || dateRange.minDate
   const pickerDates = useMemo(() => (pickerDate ? [pickerDate] : []), [pickerDate])
-  const { availability: pickerAvailability } = useCandidateSlotAvailability(availabilityTarget, pickerDates)
+  const { availability: pickerAvailability, loading: pickerLoading, error: pickerError, reload: reloadPicker } = useCandidateSlotAvailability(availabilityTarget, pickerDates)
   const candidateSlotsForPicker = useMemo(
     () => availableSlotsForDate(pickerAvailability, pickerDate),
     [pickerAvailability, pickerDate]
@@ -514,6 +517,7 @@ export function PrivateBookingRequest({
         customerEmail={customerEmail}
         confirmationEmailAccepted={confirmationEmailAccepted}
         inviteCode={createdInviteCode}
+        cancelNotice={privateCancelNoticeText(cancelTerms)}
       />
     )
   }
@@ -584,9 +588,14 @@ export function PrivateBookingRequest({
                             <SelectValue placeholder="選択..." />
                           </SelectTrigger>
                           <SelectContent>
-                            {candidateSlotsForPicker.length === 0 ? (
+                            {pickerError ? (
+                              <div className="px-2 py-3 text-xs text-red-700" role="alert">
+                                {pickerError}
+                                <button type="button" className="mt-2 block underline underline-offset-4" onClick={reloadPicker}>再読み込み</button>
+                              </div>
+                            ) : candidateSlotsForPicker.length === 0 ? (
                               <div className="px-2 py-3 text-xs text-muted-foreground">
-                                日付を選ぶか、希望店舗の営業時間を読み込み中です
+                                {!pickerDate ? '先に日付を選んでください' : pickerLoading ? '空き状況を読み込み中です' : 'この日に申し込める時間帯はありません'}
                               </div>
                             ) : (
                               candidateSlotsForPicker.map((slot) => {
@@ -778,7 +787,7 @@ export function PrivateBookingRequest({
             </section>
 
             <p className="border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900" data-testid="private-request-cancel-notice">
-              <span className="font-bold">取消について: </span>{privateCancelNoticeText()}
+              <span className="font-bold">取消について: </span>{privateCancelNoticeText(cancelTerms)}
             </p>
 
             <section className={box}>
@@ -788,6 +797,8 @@ export function PrivateBookingRequest({
                 scenarioMasterId={scenarioId}
                 organizationSlug={organizationSlug}
                 storeId={selectedStoreIds.length === 1 ? selectedStoreIds[0] : null}
+                storeIds={selectedStoreIds}
+                defaultPolicyOpen={selectedStoreIds.length > 0}
               />
             </section>
 

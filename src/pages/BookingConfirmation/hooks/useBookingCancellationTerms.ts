@@ -24,6 +24,8 @@ export interface BookingCancellationTerms {
   freeHoursLabel: string
   /** 開演まで無料の期限を切っている（予約後はマイページから取消できない） */
   insideNoFreeCancelWindow: boolean
+  /** いま取り消すとキャンセル料の段に入っているか（受付期限と料金の始まりが違う店舗で「料金がかかる」と言い過ぎないため。#1064） */
+  feeAppliesNow: boolean
   /** 人数を変更できる期限（例「24時間前」）。規定に無ければ null */
   changeDeadlineLabel: string | null
 }
@@ -109,6 +111,8 @@ export function useBookingCancellationTerms(input: {
       freeDeadlineLabel: formatDeadline(freeSelfCancelDeadline(start, freeHours)),
       freeHoursLabel: hoursBeforeLabel(freeHours),
       insideNoFreeCancelWindow: isInsideNoFreeCancelWindow(start, new Date(), freeHours),
+      feeAppliesNow: (data.fees ?? []).some(fee => fee.hours_before >= 0 && fee.fee_percentage > 0
+        && isInsideNoFreeCancelWindow(start, new Date(), fee.hours_before)),
       changeDeadlineLabel: data.changeDeadlineHours != null ? hoursBeforeLabel(data.changeDeadlineHours) : null,
     },
   }

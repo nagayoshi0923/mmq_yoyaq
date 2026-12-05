@@ -1,4 +1,5 @@
-// api/coupons.ts のクーポンの付与（登録時・手動・コード）（整備 Phase 3、#774。元の行をそのまま移した。ロジックの変更なし）
+// api/coupons.ts のクーポンの付与（登録時・手動・コード）（整備 Phase 3、#774）。
+// 登録時の付与は一人一度だけ（#985）
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { db } from '../db.js'
 import { type AuthUser } from '../auth.js'
@@ -44,6 +45,22 @@ export async function handleGrantRegistrationCoupon(req: VercelRequest, res: Ver
   if (!campaignOrgId && user.orgId) campaignOrgId = user.orgId
   if (!campaignOrgId) {
     return res.status(200).json({ granted: 0, skipped: true, reason: '組織を特定できません' })
+  }
+
+  // #985: 登録は一度きり。登録クーポンを一度でも受け取った人には、どの組織の分も二度と付けない
+  // （組織 id を変えて何度も呼ぶ・同じ組織で繰り返し呼ぶと、上限の無いキャンペーンで無制限に配れていた）
+  const { data: alreadyGranted, error: alreadyGrantedError } = await database
+    .from('customer_coupons')
+    .select('id, coupon_campaigns!inner(trigger_type)')
+    .eq('customer_id', customerId)
+    .eq('coupon_campaigns.trigger_type', 'registration')
+    .limit(1)
+  if (alreadyGrantedError) {
+    console.error('[coupons:grant-registration] already-granted check error:', alreadyGrantedError)
+    return res.status(500).json({ error: 'クーポンを確認できませんでした' })
+  }
+  if (alreadyGranted && alreadyGranted.length > 0) {
+    return res.status(200).json({ granted: 0, skipped: true, reason: '登録クーポンは受け取り済み' })
   }
 
   // 対象キャンペーン取得（特定した org のみ）
