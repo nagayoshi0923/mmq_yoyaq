@@ -100,7 +100,7 @@ export function GroupOverviewTab(props: GroupOverviewTabProps) {
         ) : bookingSummary}
       </OverviewSection>
       <ScenarioAboutSection title={title} imageUrl={imageUrl} playerRange={playerRange} info={info} scenarioUrl={scenarioUrl} />
-      <CharactersSection characters={publicCharacters(info ? info.characters : group.scenario_masters?.characters)} />
+      <CharactersSection characters={publicCharacters(info ? info.characters : group.scenario_masters?.characters)} hasPreReading={info?.hasPreReading ?? false} />
       <NoticeSection
         orgSlug={scenarioData?.orgSlug ?? null}
         scenarioMasterId={group.scenario_master_id}
