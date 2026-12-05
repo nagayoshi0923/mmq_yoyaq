@@ -3,13 +3,12 @@
  * @path /contact
  */
 import { useState, useEffect } from 'react'
-import { PublicLayout } from '@/components/layout/PublicLayout'
-import { MYPAGE_THEME as THEME } from '@/lib/theme'
+import { StaticBox, StaticPageShell } from '@/components/renewal/StaticPageShell'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Mail, ChevronRight, Send, Clock, CheckCircle, AlertCircle, Check } from 'lucide-react'
+import { Send, Clock, CheckCircle, AlertCircle, Check } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
@@ -101,67 +100,28 @@ export function ContactPage() {
 
   if (isSubmitted) {
     return (
-      <PublicLayout>
-        <section className="max-w-2xl mx-auto px-4 py-24">
+      <StaticPageShell title="お問い合わせ">
+        <StaticBox testId="contact-done">
           <div className="text-center">
-            <div 
-              className="w-20 h-20 mx-auto mb-6 flex items-center justify-center"
-              style={{ backgroundColor: THEME.accent, borderRadius: '50%' }}
-            >
-              <CheckCircle className="w-10 h-10 text-white" />
-            </div>
-            <h1 className="text-2xl font-bold text-gray-900 mb-4">
-              お問い合わせを受け付けました
-            </h1>
-            <p className="text-gray-600 mb-8">
+            <CheckCircle className="mx-auto mb-3 h-10 w-10 text-green-600" aria-hidden="true" />
+            <h2 className="mb-3 text-lg font-bold">お問い合わせを受け付けました</h2>
+            <p className="mb-6 text-sm leading-relaxed text-gray-700">
               ご連絡いただきありがとうございます。<br />
               内容を確認の上、2〜3営業日以内にメールにてご返信いたします。
             </p>
-            <Link to="/">
-              <Button 
-                size="lg"
-                style={{ backgroundColor: THEME.primary, borderRadius: 0 }}
-              >
-                トップページへ戻る
-              </Button>
+            <Link to="/" className="flex h-[52px] w-full items-center justify-center bg-[#111] text-base font-bold text-white">
+              トップページへ戻る
             </Link>
           </div>
-        </section>
-      </PublicLayout>
+        </StaticBox>
+      </StaticPageShell>
     )
   }
 
   return (
-    <PublicLayout>
-      {/* ヒーロー */}
-      <section 
-        className="relative overflow-hidden py-12"
-        style={{ backgroundColor: THEME.primary }}
-      >
-        <div 
-          className="absolute top-0 right-0 w-48 h-48 opacity-20"
-          style={{ 
-            background: `radial-gradient(circle at center, ${THEME.accent} 0%, transparent 70%)`,
-            transform: 'translate(30%, -30%)'
-          }}
-        />
-        <div className="max-w-4xl mx-auto px-4 relative">
-          <div className="flex items-center gap-2 text-white/80 text-sm mb-2">
-            <Link to="/" className="hover:text-white transition-colors">ホーム</Link>
-            <ChevronRight className="w-4 h-4" />
-            <span>お問い合わせ</span>
-          </div>
-          <h1 className="text-2xl md:text-3xl font-bold text-white flex items-center gap-3">
-            <Mail className="w-8 h-8" />
-            お問い合わせ
-          </h1>
-        </div>
-      </section>
-
-      {/* コンテンツ */}
-      <section className="max-w-2xl mx-auto px-4 py-12">
+    <StaticPageShell title="お問い合わせ">
         {/* 注意事項 */}
-        <div className="bg-amber-50 border border-amber-200 p-4 mb-8">
+        <div className="border border-amber-200 bg-amber-50 p-4">
           <div className="flex items-start gap-3">
             <Clock className="w-5 h-5 text-amber-600 mt-0.5" />
             <div>
@@ -175,8 +135,9 @@ export function ContactPage() {
         </div>
 
         {/* フォーム */}
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <StaticBox title="お問い合わせ内容">
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <div className="space-y-5">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 お名前 <span className="text-red-500">*</span>
@@ -185,8 +146,7 @@ export function ContactPage() {
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                 placeholder="山田 太郎"
-                className="h-12"
-                style={{ borderRadius: 0 }}
+                className="h-12 rounded-none bg-white"
               />
             </div>
             <div>
@@ -198,8 +158,7 @@ export function ContactPage() {
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                 placeholder="example@email.com"
-                className="h-12"
-                style={{ borderRadius: 0 }}
+                className="h-12 rounded-none bg-white"
               />
             </div>
           </div>
@@ -212,7 +171,7 @@ export function ContactPage() {
               value={formData.type}
               onValueChange={(value) => setFormData({ ...formData, type: value })}
             >
-              <SelectTrigger className="h-12" style={{ borderRadius: 0 }}>
+              <SelectTrigger className="h-12 rounded-none bg-white">
                 <SelectValue placeholder="選択してください" />
               </SelectTrigger>
               <SelectContent>
@@ -233,8 +192,7 @@ export function ContactPage() {
               value={formData.subject}
               onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
               placeholder="お問い合わせの件名"
-              className="h-12"
-              style={{ borderRadius: 0 }}
+              className="h-12 rounded-none bg-white"
             />
           </div>
 
@@ -247,11 +205,10 @@ export function ContactPage() {
               onChange={(e) => setFormData({ ...formData, message: e.target.value })}
               placeholder="お問い合わせ内容をご記入ください"
               rows={8}
-              style={{ borderRadius: 0 }}
               className={
                 formData.message.length > 0 && formData.message.length < 10
-                  ? 'border-red-500 focus-visible:ring-red-500'
-                  : ''
+                  ? 'rounded-none bg-white border-red-500 focus-visible:ring-red-500'
+                  : 'rounded-none bg-white'
               }
             />
             <div className="flex items-center justify-between mt-1">
@@ -283,8 +240,7 @@ export function ContactPage() {
             <Button
               type="submit"
               size="lg"
-              className="w-full h-14 text-lg font-semibold"
-              style={{ backgroundColor: THEME.primary, borderRadius: 0 }}
+              className="h-[52px] w-full rounded-none bg-[#111] text-base font-bold text-white hover:bg-[#111]/90"
               disabled={isSubmitting || !formData.name || !formData.email || !formData.type || formData.message.length < 10}
             >
               {isSubmitting ? (
@@ -301,20 +257,15 @@ export function ContactPage() {
             </Button>
           </div>
         </form>
+        </StaticBox>
 
         {/* FAQ誘導 */}
-        <div className="mt-12 p-6 bg-gray-50 border border-gray-200 text-center">
-          <p className="text-gray-600 mb-4">
-            よくある質問は FAQ をご確認ください
+        <StaticBox>
+          <p className="text-center text-sm text-muted-foreground">
+            よくある質問は<Link to="/faq" className="mx-0.5 underline underline-offset-4">FAQ</Link>をご確認ください
           </p>
-          <Link to="/faq">
-            <Button variant="outline" style={{ borderRadius: 0 }}>
-              FAQを見る
-            </Button>
-          </Link>
-        </div>
-      </section>
-    </PublicLayout>
+        </StaticBox>
+    </StaticPageShell>
   )
 }
 
