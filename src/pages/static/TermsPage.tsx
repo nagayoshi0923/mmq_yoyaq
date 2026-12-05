@@ -2,49 +2,20 @@
  * 利用規約ページ
  * @path /terms
  */
-import { PublicLayout } from '@/components/layout/PublicLayout'
-import { MYPAGE_THEME as THEME } from '@/lib/theme'
-import { FileText, ChevronRight } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { StaticPageShell } from '@/components/renewal/StaticPageShell'
 
 export function TermsPage() {
   return (
-    <PublicLayout>
-      {/* ヒーロー */}
-      <section 
-        className="relative overflow-hidden py-12"
-        style={{ backgroundColor: THEME.primary }}
-      >
-        <div 
-          className="absolute top-0 right-0 w-48 h-48 opacity-20"
-          style={{ 
-            background: `radial-gradient(circle at center, ${THEME.accent} 0%, transparent 70%)`,
-            transform: 'translate(30%, -30%)'
-          }}
-        />
-        <div className="max-w-4xl mx-auto px-4 relative">
-          <div className="flex items-center gap-2 text-white/80 text-sm mb-2">
-            <Link to="/" className="hover:text-white transition-colors">ホーム</Link>
-            <ChevronRight className="w-4 h-4" />
-            <span>利用規約</span>
-          </div>
-          <h1 className="text-2xl md:text-3xl font-bold text-white flex items-center gap-3">
-            <FileText className="w-8 h-8" />
-            利用規約
-          </h1>
-        </div>
-      </section>
-
-      {/* コンテンツ */}
-      <section className="max-w-4xl mx-auto px-4 py-12">
+    <StaticPageShell title="利用規約">
+      <div className="border border-gray-200 bg-white px-4 py-5">
         <div className="prose prose-gray max-w-none">
           <p className="text-gray-600 mb-8">
             最終更新日: 2024年1月1日
           </p>
 
-          <div className="space-y-8">
+          <div className="space-y-6">
             <article>
-              <h2 className="text-xl font-bold text-gray-900 mb-4 pb-2 border-b">
+              <h2 className="text-lg font-bold text-gray-900 mb-3">
                 第1条（適用）
               </h2>
               <div className="text-gray-700 space-y-3">
@@ -58,7 +29,7 @@ export function TermsPage() {
             </article>
 
             <article>
-              <h2 className="text-xl font-bold text-gray-900 mb-4 pb-2 border-b">
+              <h2 className="text-lg font-bold text-gray-900 mb-3">
                 第2条（利用登録）
               </h2>
               <div className="text-gray-700 space-y-3">
@@ -77,7 +48,7 @@ export function TermsPage() {
             </article>
 
             <article>
-              <h2 className="text-xl font-bold text-gray-900 mb-4 pb-2 border-b">
+              <h2 className="text-lg font-bold text-gray-900 mb-3">
                 第3条（禁止事項）
               </h2>
               <div className="text-gray-700 space-y-3">
@@ -96,7 +67,7 @@ export function TermsPage() {
             </article>
 
             <article>
-              <h2 className="text-xl font-bold text-gray-900 mb-4 pb-2 border-b">
+              <h2 className="text-lg font-bold text-gray-900 mb-3">
                 第4条（予約・キャンセル）
               </h2>
               <div className="text-gray-700 space-y-3">
@@ -110,7 +81,7 @@ export function TermsPage() {
             </article>
 
             <article>
-              <h2 className="text-xl font-bold text-gray-900 mb-4 pb-2 border-b">
+              <h2 className="text-lg font-bold text-gray-900 mb-3">
                 第5条（サービス内容の変更等）
               </h2>
               <div className="text-gray-700 space-y-3">
@@ -121,7 +92,7 @@ export function TermsPage() {
             </article>
 
             <article>
-              <h2 className="text-xl font-bold text-gray-900 mb-4 pb-2 border-b">
+              <h2 className="text-lg font-bold text-gray-900 mb-3">
                 第6条（利用規約の変更）
               </h2>
               <div className="text-gray-700 space-y-3">
@@ -132,7 +103,7 @@ export function TermsPage() {
             </article>
 
             <article>
-              <h2 className="text-xl font-bold text-gray-900 mb-4 pb-2 border-b">
+              <h2 className="text-lg font-bold text-gray-900 mb-3">
                 第7条（準拠法・裁判管轄）
               </h2>
               <div className="text-gray-700 space-y-3">
@@ -146,8 +117,8 @@ export function TermsPage() {
             </article>
           </div>
         </div>
-      </section>
-    </PublicLayout>
+      </div>
+    </StaticPageShell>
   )
 }
 

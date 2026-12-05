@@ -8,12 +8,13 @@
 import { useState, useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { PublicLayout } from '@/components/layout/PublicLayout'
+import { StaticBox, StaticPageShell } from '@/components/renewal/StaticPageShell'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
-import { Mail, Send, CheckCircle, AlertCircle, Loader2 } from 'lucide-react'
+import { Send, CheckCircle, AlertCircle, Check, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
 import { publicPageReadApi } from '@/lib/api/publicPageReadApi'
@@ -197,40 +198,27 @@ export function OrganizationContactPage() {
   // 送信完了
   if (isSubmitted) {
     return (
-      <PublicLayout organizationSlug={slug} organizationName={organization.name}>
-        <div className="max-w-2xl mx-auto px-4 py-12">
-          <div className="bg-green-50 border border-green-200 rounded-lg p-8 text-center">
-            <CheckCircle className="h-16 w-16 text-green-600 mx-auto mb-4" />
-            <h2 className="text-2xl font-bold text-green-800 mb-2">送信完了</h2>
-            <p className="text-green-700 mb-6">
-              お問い合わせを受け付けました。<br />
+      <StaticPageShell title="お問い合わせ" organizationSlug={slug} organizationName={organization.name}>
+        <StaticBox testId="contact-done">
+          <div className="text-center">
+            <CheckCircle className="mx-auto mb-3 h-10 w-10 text-green-600" aria-hidden="true" />
+            <h2 className="mb-3 text-lg font-bold">お問い合わせを受け付けました</h2>
+            <p className="mb-6 text-sm leading-relaxed text-gray-700">
               {organization.name}より返信いたしますので、しばらくお待ちください。
             </p>
-            <Link to={`/${slug}`}>
-              <Button variant="outline">{organization.name}のトップへ戻る</Button>
+            <Link to={`/${slug}`} className="flex h-[52px] w-full items-center justify-center bg-[#111] text-base font-bold text-white">
+              {organization.name}のトップへ戻る
             </Link>
           </div>
-        </div>
-      </PublicLayout>
+        </StaticBox>
+      </StaticPageShell>
     )
   }
 
   return (
-    <PublicLayout>
-      <div className="max-w-2xl mx-auto px-4 py-8">
-        {/* ヘッダー */}
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-primary/10 rounded-full mb-4">
-            <Mail className="h-8 w-8 text-primary" />
-          </div>
-          <h1 className="text-2xl font-bold mb-2">お問い合わせ</h1>
-          <p className="text-muted-foreground">
-            {organization.name}へのお問い合わせ
-          </p>
-        </div>
-
+    <StaticPageShell title="お問い合わせ" organizationSlug={slug} organizationName={organization.name}>
         {/* 注意書き */}
-        <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-6">
+        <div className="border border-amber-200 bg-amber-50 p-4">
           <p className="text-sm text-amber-800">
             <strong>ご注意：</strong>このフォームからのお問い合わせは「{organization.name}」宛に送信されます。
             他の店舗へのお問い合わせは、各店舗のページからお願いいたします。
@@ -238,9 +226,10 @@ export function OrganizationContactPage() {
         </div>
 
         {/* フォーム */}
-        <form onSubmit={handleSubmitClick} className="space-y-6">
+        <StaticBox title={`${organization.name}へのお問い合わせ`}>
+        <form onSubmit={handleSubmitClick} className="space-y-5">
           <div>
-            <label className="block text-sm font-medium mb-2">
+            <label className="block text-sm font-medium text-gray-700 mb-2">
               お名前 <span className="text-red-500">*</span>
             </label>
             <Input
@@ -248,11 +237,12 @@ export function OrganizationContactPage() {
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               placeholder="山田太郎"
               required
+              className="h-12 rounded-none bg-white"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-2">
+            <label className="block text-sm font-medium text-gray-700 mb-2">
               メールアドレス <span className="text-red-500">*</span>
             </label>
             <Input
@@ -261,18 +251,19 @@ export function OrganizationContactPage() {
               onChange={(e) => setFormData({ ...formData, email: e.target.value })}
               placeholder="example@email.com"
               required
+              className="h-12 rounded-none bg-white"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-2">
+            <label className="block text-sm font-medium text-gray-700 mb-2">
               お問い合わせ種別 <span className="text-red-500">*</span>
             </label>
             <Select
               value={formData.type}
               onValueChange={(value) => setFormData({ ...formData, type: value })}
             >
-              <SelectTrigger>
+              <SelectTrigger className="h-12 rounded-none bg-white">
                 <SelectValue placeholder="選択してください" />
               </SelectTrigger>
               <SelectContent>
@@ -286,18 +277,19 @@ export function OrganizationContactPage() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-2">
+            <label className="block text-sm font-medium text-gray-700 mb-2">
               件名（任意）
             </label>
             <Input
               value={formData.subject}
               onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
               placeholder="件名を入力"
+              className="h-12 rounded-none bg-white"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-2">
+            <label className="block text-sm font-medium text-gray-700 mb-2">
               お問い合わせ内容 <span className="text-red-500">*</span>
             </label>
             <Textarea
@@ -308,8 +300,8 @@ export function OrganizationContactPage() {
               required
               className={
                 formData.message.length > 0 && formData.message.length < 10
-                  ? 'border-red-500 focus-visible:ring-red-500'
-                  : ''
+                  ? 'rounded-none bg-white border-red-500 focus-visible:ring-red-500'
+                  : 'rounded-none bg-white'
               }
             />
             <div className="flex items-center justify-between mt-1">
@@ -319,7 +311,7 @@ export function OrganizationContactPage() {
                   : 'text-muted-foreground'
               }`}>
                 {formData.message.length > 0 && formData.message.length < 10 ? (
-                  <>⚠️ あと{10 - formData.message.length}文字必要です</>
+                  <span className="inline-flex items-center gap-1"><AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />あと{10 - formData.message.length}文字必要です</span>
                 ) : (
                   '10文字以上で入力してください'
                 )}
@@ -331,7 +323,7 @@ export function OrganizationContactPage() {
                   ? 'text-red-500'
                   : 'text-muted-foreground'
               }`}>
-                {formData.message.length >= 10 && '✓ '}
+                {formData.message.length >= 10 && <Check className="mr-0.5 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />}
                 {formData.message.length}文字
               </p>
             </div>
@@ -339,7 +331,7 @@ export function OrganizationContactPage() {
 
           <Button
             type="submit"
-            className="w-full"
+            className="h-[52px] w-full rounded-none bg-[#111] text-base font-bold text-white hover:bg-[#111]/90"
             size="lg"
             disabled={isSubmitting || !formData.name || !formData.email || !formData.type || formData.message.length < 10}
           >
@@ -356,7 +348,7 @@ export function OrganizationContactPage() {
             )}
           </Button>
         </form>
-      </div>
+        </StaticBox>
 
       {/* 確認ダイアログ */}
       <Dialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
@@ -368,7 +360,7 @@ export function OrganizationContactPage() {
             </DialogDescription>
           </DialogHeader>
           
-          <div className="bg-muted/50 rounded-lg p-4 my-4">
+          <div className="bg-muted/50 p-4 my-4">
             <p className="text-sm text-muted-foreground text-center mb-1">送信先</p>
             <p className="font-medium text-center text-lg">
               {organization.name}
@@ -390,7 +382,7 @@ export function OrganizationContactPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </PublicLayout>
+    </StaticPageShell>
   )
 }
 

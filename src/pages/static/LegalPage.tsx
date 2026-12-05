@@ -2,9 +2,7 @@
  * 特定商取引法に基づく表記ページ
  * @path /legal
  */
-import { PublicLayout } from '@/components/layout/PublicLayout'
-import { MYPAGE_THEME as THEME } from '@/lib/theme'
-import { Scale, ChevronRight } from 'lucide-react'
+import { StaticPageShell } from '@/components/renewal/StaticPageShell'
 import { Link } from 'react-router-dom'
 import { buildPublicCancellationPolicyPath, getOrganizationSlugFromPath } from '@/lib/publicBookingPath'
 
@@ -12,34 +10,8 @@ import { buildPublicCancellationPolicyPath, getOrganizationSlugFromPath } from '
 export function LegalPage() {
   const organizationSlug = getOrganizationSlugFromPath()
   return (
-    <PublicLayout organizationSlug={organizationSlug || undefined}>
-      {/* ヒーロー */}
-      <section 
-        className="relative overflow-hidden py-12"
-        style={{ backgroundColor: THEME.primary }}
-      >
-        <div 
-          className="absolute top-0 right-0 w-48 h-48 opacity-20"
-          style={{ 
-            background: `radial-gradient(circle at center, ${THEME.accent} 0%, transparent 70%)`,
-            transform: 'translate(30%, -30%)'
-          }}
-        />
-        <div className="max-w-4xl mx-auto px-4 relative">
-          <div className="flex items-center gap-2 text-white/80 text-sm mb-2">
-            <Link to="/" className="hover:text-white transition-colors">ホーム</Link>
-            <ChevronRight className="w-4 h-4" />
-            <span>特定商取引法に基づく表記</span>
-          </div>
-          <h1 className="text-2xl md:text-3xl font-bold text-white flex items-center gap-3">
-            <Scale className="w-8 h-8" />
-            特定商取引法に基づく表記
-          </h1>
-        </div>
-      </section>
-
-      {/* コンテンツ */}
-      <section className="max-w-4xl mx-auto px-4 py-12">
+    <StaticPageShell title="特定商取引法に基づく表記" organizationSlug={organizationSlug}>
+      <div className="border border-gray-200 bg-white px-4 py-5">
         <div className="bg-white border border-gray-200 overflow-hidden">
           <table className="w-full">
             <tbody className="divide-y divide-gray-200">
@@ -150,7 +122,7 @@ export function LegalPage() {
             </tbody>
           </table>
         </div>
-      </section>
-    </PublicLayout>
+      </div>
+    </StaticPageShell>
   )
 }
