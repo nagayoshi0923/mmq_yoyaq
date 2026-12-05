@@ -48,10 +48,12 @@ SUPABASE_ACCESS_TOKEN
 supabase/.temp/
 supabase/schema_snapshot.sql
 
-# Claude Code（skills / agents のみ git 管理、それ以外はローカル専用）
+# Claude Code（skills / agents / 共有settings / hooks を git 管理、それ以外はローカル専用。個人設定は settings.local.json）
 .claude/*
 !.claude/skills/
 !.claude/agents/
+!.claude/settings.json
+!.claude/hooks/
 
 # Staging env backups
 .env.staging.save
