@@ -1,6 +1,6 @@
 /**
  * 運営会社情報ページ
- * @path /about（/company も同じ）
+ * @path /company（/about はサービス紹介ページ）
  * 2026-12-05 えいきち決定で、見本の「白い箱・戻るボタン」の形にそろえた（中身は以前と同じ）。
  */
 import { Link } from 'react-router-dom'
