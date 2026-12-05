@@ -59,7 +59,7 @@ export function BookingRequestConfirm(props: BookingRequestConfirmProps) {
         <span className="font-bold">取消について: </span>{privateCancelNoticeText(cancelTerms)}
       </p>
 
-      <BookingNotice mode="private" organizationSlug={orgSlug} scenarioMasterId={scenarioMasterId} storeId={policyStoreId} storeIds={policyStoreIds} hasPreReading={hasPreReading} defaultPolicyOpen={Boolean(policyStoreId) || (policyStoreIds?.length ?? 0) > 0} />
+      <BookingNotice mode="private" organizationSlug={orgSlug} scenarioMasterId={scenarioMasterId} storeId={policyStoreId} storeIds={policyStoreIds} hasPreReading={hasPreReading} defaultPolicyOpen={Boolean(policyStoreId) || (policyStoreIds?.length ?? 0) === 1} />
 
       <label className="flex items-start gap-2 text-sm" htmlFor="request-agree">
         <Checkbox id="request-agree" checked={agreed} onCheckedChange={v => onAgreedChange(v === true)} className="mt-0.5" disabled={disabled} data-testid="request-agree" />
