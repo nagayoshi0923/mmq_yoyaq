@@ -798,7 +798,7 @@ export function PrivateBookingRequest({
                 organizationSlug={organizationSlug}
                 storeId={selectedStoreIds.length === 1 ? selectedStoreIds[0] : null}
                 storeIds={selectedStoreIds}
-                defaultPolicyOpen={selectedStoreIds.length > 0}
+                defaultPolicyOpen={selectedStoreIds.length === 1}
               />
             </section>
 
