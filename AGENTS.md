@@ -32,4 +32,4 @@ Codex レーン（dispatch-lane）で動くときだけ適用する。
 
 ## 改善タスク
 
-台帳 `docs/IMPROVEMENT_HANDOFF.md`。着手前に読み完了後に更新。commit前 `npm run verify`。
+台帳 `docs/IMPROVEMENT_HANDOFF.md`。着手前に読み完了後に更新。commit前 `npm run verify`。作業の完了判定は `npm run verify:done`（verify＋単体テスト＋本番ガードのテスト）が通ること。
