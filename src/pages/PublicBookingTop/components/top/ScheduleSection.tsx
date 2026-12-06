@@ -6,6 +6,7 @@ import { RenewalSection } from '@/components/renewal/RenewalSection'
 import { RenewalChip } from '@/components/renewal/RenewalChip'
 import { PRIVATE_PURPLE } from '@/components/renewal/fonts'
 import { seatsLabel } from '@/components/renewal/labels'
+import { ScenarioCardImage } from '@/components/public-top/ScenarioCardImage'
 import type { StoreOption } from '@/components/public-top/StorePicker'
 import { comparePerformances, isBookableNow, performanceDetailPath, type PublicPerformance } from '@/lib/publicPerformanceSearch'
 import { formatJstMonthDay, formatJstWeekday } from '@/utils/jstDate'
@@ -147,8 +148,12 @@ export function ScheduleSection({
                       const full = p.available_seats <= 0
                       return (
                         <li key={p.id}>
-                          <button type="button" onClick={() => onOpen(performanceDetailPath(p))} className={cn('flex w-full items-center gap-4 py-3 text-left hover:bg-white/60', full && 'text-gray-400')}>
+                          <button type="button" onClick={() => onOpen(performanceDetailPath(p))} className={cn('flex w-full items-center gap-3 py-3 text-left hover:bg-white/60', full && 'text-gray-400')}>
                             <span className="w-12 shrink-0 text-base font-bold">{p.start_time.slice(0, 5)}</span>
+                            {/* 作品画像（KV）。行の高さ（2行の文字）の中に収める（2026-12-07 えいきち「KVも載せたら、縦幅はそのままで」） */}
+                            <span className={cn('h-10 w-8 shrink-0 overflow-hidden bg-gray-200', full && 'opacity-50')} aria-hidden="true">
+                              <ScenarioCardImage src={p.key_visual_url} alt="" className="h-full w-full" />
+                            </span>
                             <span className="min-w-0 flex-1">
                               <span className="block truncate text-base font-bold">{p.title}</span>
                               <span className={cn('block truncate text-xs', full ? 'text-gray-400' : 'text-muted-foreground')}>{p.store_short_name ?? p.store_name}</span>
