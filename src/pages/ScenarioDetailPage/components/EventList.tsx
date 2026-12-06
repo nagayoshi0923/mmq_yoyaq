@@ -85,9 +85,7 @@ export const EventList = memo(function EventList({
                     {event.store_short_name}
                   </span>
                 </div>
-                <div className="text-xs text-muted-foreground truncate">
-                  {event.scenario_title || scenarioTitle}
-                </div>
+                {/* 作品ページなので作品名は毎行出さない（2026-12-07 本番の見た目のまま見やすく） */}
               </div>
               
               {/* 右：残り人数 + ボタン */}

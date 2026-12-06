@@ -3,7 +3,7 @@
 import { memo, useEffect, useMemo, useCallback } from 'react'
 import type { TimeSlot } from '../utils/types'
 import { StoreSelector } from './StoreSelector'
-import { PrivateBookingSlotGrid } from '@/components/private-booking/PrivateBookingSlotGrid'
+import { PrivateSlotList } from './PrivateSlotList'
 import type { PrivateBookingSlot } from '@/lib/computePrivateBookingSlots'
 import type { CandidateSlotAvailability } from '@/lib/candidateSlotAvailability'
 import { Card, CardContent } from '@/components/ui/card'
@@ -56,6 +56,8 @@ interface PrivateBookingFormProps {
   onRetryAvailability?: () => void
   /** 受付範囲。days が null（読み込み中・読めなかった）の間は日付・枠を出さず、確認中・再試行を出す（Codex 点検 不具合 5） */
   horizon?: PrivateBookingHorizonState
+  /** `${date}-${label}` → その枠が空いている店舗 id（店舗が2つ以上のとき）。行に店舗名を出す */
+  slotStoreIds?: Record<string, string[]>
 }
 
 export const PrivateBookingForm = memo(function PrivateBookingForm({
@@ -76,6 +78,7 @@ export const PrivateBookingForm = memo(function PrivateBookingForm({
   availabilityError = null,
   onRetryAvailability,
   horizon,
+  slotStoreIds,
 }: PrivateBookingFormProps) {
   const gridSelectedSlots = useMemo(() =>
     selectedSlots.map(s => ({
@@ -122,7 +125,7 @@ export const PrivateBookingForm = memo(function PrivateBookingForm({
       <h3 className="ts-label mt-4">希望日程を選択</h3>
       {deadlineDays > 0 && (
         <p className="text-xs text-muted-foreground mb-1">
-          貸切リクエストは公演日の{deadlineDays}日前まで受け付けています（薄く表示された日・灰色の枠・満席の枠は選べません。満席以外の灰色の枠を押すと理由を表示します）
+          申し込める日時だけを表示しています（公演日の{deadlineDays}日前まで受付）
         </p>
       )}
 
@@ -152,23 +155,26 @@ export const PrivateBookingForm = memo(function PrivateBookingForm({
           </CardContent>
         </Card>
       ) : (
-      <PrivateBookingSlotGrid
+      loading ? (
+        <div className="py-6 text-center text-xs text-muted-foreground">読み込み中...</div>
+      ) : (
+      <PrivateSlotList
+        stores={stores}
+        selectedStoreIds={selectedStoreIds}
         currentMonth={currentMonth}
         onMonthChange={onMonthChange}
         isPrevMonthDisabled={isPrevMonthDisabled}
         isNextMonthDisabled={isNextMonthDisabled}
         availableDates={availableDates}
-        slotsByDate={slotAvailability.slotsByDate}
+        slotAvailability={slotAvailability}
+        slotStoreIds={slotStoreIds}
         selectedSlots={gridSelectedSlots}
         onSlotToggle={handleSlotToggle}
         maxSelections={maxSelections}
-        unavailableReasons={slotAvailability.unavailableReasons}
-        isCustomHoliday={isCustomHoliday}
-        colorScheme="purple"
-        conflictAsFull
         isTooSoon={isTooSoon}
-        loading={loading}
+        isCustomHoliday={isCustomHoliday}
       />
+      )
       )}
     </div>
   )

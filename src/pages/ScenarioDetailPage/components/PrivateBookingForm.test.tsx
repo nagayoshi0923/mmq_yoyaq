@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 const seen = vi.hoisted(() => ({ grid: {} as Record<string, unknown>, store: {} as Record<string, unknown> }))
-vi.mock('@/components/private-booking/PrivateBookingSlotGrid', () => ({ PrivateBookingSlotGrid: (p: Record<string, unknown>) => { seen.grid = p; return <div data-testid="slot-grid" /> } }))
+vi.mock('./PrivateSlotList', () => ({ PrivateSlotList: (p: Record<string, unknown>) => { seen.grid = p; return <div data-testid="slot-grid" /> } }))
 vi.mock('./StoreSelector', () => ({ StoreSelector: (p: Record<string, unknown>) => { seen.store = p; return <div /> } }))
 vi.mock('./BookingNotice', () => ({ BookingNotice: () => <div /> }))
 import { PrivateBookingForm } from './PrivateBookingForm'
@@ -36,10 +36,12 @@ it('空き状況を読めなかったときは「空きなし」に見える枠�
   expect(retry).toHaveBeenCalledTimes(1)
 })
 
-it('希望店舗はバッジで並べ、他の公演と重なる枠は「満席」で出す（QW-20261022-001）', async () => {
-  await act(async () => root.render(<PrivateBookingForm {...formProps} />))
+it('希望店舗はバッジで並べ、空いている枠の一覧に枠ごとの店舗を渡す（2026-12-07）', async () => {
+  const slotStoreIds = { '2030-01-20-夜': ['s1'] }
+  await act(async () => root.render(<PrivateBookingForm {...formProps} slotStoreIds={slotStoreIds} />))
   expect(seen.store.selectedDisplay).toBe('badges')
-  expect(seen.grid.conflictAsFull).toBe(true)
+  expect(seen.grid.slotStoreIds).toBe(slotStoreIds)
+  expect(typeof seen.grid.isTooSoon).toBe('function')
 })
 
 it('読めているときは枠を出し、案内は出さない', async () => {
