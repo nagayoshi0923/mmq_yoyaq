@@ -1,4 +1,5 @@
 import { PageBar } from '@/components/renewal/PageBar'
+import { useScrolledPast } from '@/components/renewal/useScrolledPast'
 import { todayJst } from '@/lib/publicPerformanceSearch'
 import { usePlayedScenarios } from '@/hooks/usePlayedScenarios'
 import { storeDisplayName } from '@/lib/publicStoreName'
@@ -259,6 +260,8 @@ export function ScenarioDetailGlobal({ scenarioSlug, onClose }: ScenarioDetailGl
   const { user } = useAuth()
   const { isFavorite, toggleFavorite } = useFavorites()
   const [isSynopsisExpanded, setIsSynopsisExpanded] = useState(false)
+  // 作品の画像・名前が見えなくなったら上の帯に作品名を出す（作品ページと同じ）
+  const [setHeroEl, heroOut] = useScrolledPast()
   const [showAllCharacters, setShowAllCharacters] = useState(false)
   const [regionFilter, setRegionFilter] = useState<string | null>(null)
   const [isPlayedDialogOpen, setIsPlayedDialogOpen] = useState(false)
@@ -466,10 +469,19 @@ export function ScenarioDetailGlobal({ scenarioSlug, onClose }: ScenarioDetailGl
         })),
       })} />
       <Header />
-      <PageBar title="作品紹介" onBack={() => (onClose ? onClose() : navigate(-1))} />
+      <PageBar
+        title="作品紹介"
+        onBack={() => (onClose ? onClose() : navigate(-1))}
+        work={heroOut ? {
+          title: scenario.title,
+          imageUrl: scenario.key_visual_url,
+          sub: `${formatPlayerCount(scenario.player_count_min, scenario.player_count_max)}・約${formatDuration(scenario.official_duration)}`,
+        } : null}
+      />
 
       <div className="flex-1 bg-white">
         <div className="mx-auto max-w-4xl">
+          <div ref={setHeroEl}>
           <div className="relative aspect-[16/10] w-full overflow-hidden bg-gray-900 sm:aspect-[16/7]">
             <ScenarioCardImage src={scenario.key_visual_url} alt={scenario.title} />
           </div>
@@ -496,6 +508,7 @@ export function ScenarioDetailGlobal({ scenarioSlug, onClose }: ScenarioDetailGl
               <button type="button" onClick={handlePlayedClick} aria-pressed={isPlayed} className={cn(isPlayed && 'font-bold text-green-700')}>✓ 遊んだ</button>
               <button type="button" onClick={handleShare}>↗ 共有</button>
             </div>
+          </div>
           </div>
 
           {(scenario.synopsis || scenario.description) && (

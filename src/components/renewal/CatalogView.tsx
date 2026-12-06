@@ -113,7 +113,7 @@ export function CatalogView({
 
   return (
     <>
-      <div className="sticky top-0 z-10 border-b border-gray-200 bg-white">
+      <div className="below-site-header sticky z-10 border-b border-gray-200 bg-white">
         <div className="mx-auto flex h-12 max-w-4xl items-center gap-2 px-2">
           <button type="button" onClick={onBack} aria-label="戻る" data-testid="back" className="flex h-10 w-10 items-center justify-center text-xl">‹</button>
           <h1 className="text-base font-bold">作品一覧</h1>

@@ -535,7 +535,7 @@ export function MyPageContent({
       </div>
 
       {/* タブナビゲーション */}
-      <div className="bg-white border-b sticky top-0 z-10">
+      <div className="below-page-bar bg-white border-b sticky z-10">
         <div className="max-w-4xl mx-auto">
           <div className="flex" role="tablist" aria-label="マイページのメニュー">
             {menuItems.map((item) => {

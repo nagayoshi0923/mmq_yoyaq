@@ -290,7 +290,7 @@ export function PrivateBookingStart({ organizationSlug }: PrivateBookingStartPro
           )}
         </section>
 
-        <section className="border border-gray-200 bg-white p-4 scroll-mt-14" data-testid="private-start-orgs">
+        <section className="border border-gray-200 bg-white p-4 scroll-mt-28" data-testid="private-start-orgs">
           <h2 className="text-lg font-bold">2. この作品を貸切できる店舗</h2>
           {selected ? (
             <>
