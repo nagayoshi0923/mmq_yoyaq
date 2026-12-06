@@ -386,6 +386,7 @@ export function ScenarioCatalog({ organizationSlug }: ScenarioCatalogProps) {
     player_count_max: sc.player_count_max,
     duration: sc.duration,
     sortDate: newDateById.get(sc.id)?.date ?? sc.release_date ?? sc.created_at ?? null,
+    minFee: sc.participation_fee ?? null,
   })), [sortedScenarios, newDateById])
 
   // 刷新（QW-20261114-001）: 見た目は全体カタログと共通の CatalogView
@@ -402,6 +403,7 @@ export function ScenarioCatalog({ organizationSlug }: ScenarioCatalogProps) {
         onCategoriesChange={setCategories}
         searchTerm={searchTerm}
         onClearSearch={() => setSearchTerm('')}
+        onSearchChange={setSearchTerm}
         loggedIn={!!user}
         isNew={(id) => !!newDateById.get(id)}
         isPlayed={isPlayed}

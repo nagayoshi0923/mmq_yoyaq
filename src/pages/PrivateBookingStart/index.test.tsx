@@ -14,7 +14,7 @@ vi.mock('@/components/layout/Footer', () => ({ Footer: () => null }))
 vi.mock('@/hooks/usePageMeta', () => ({ usePageMeta: vi.fn() }))
 vi.mock('@/contexts/RouteScrollRestorationContext', () => ({ useReportRouteScrollRestoration: vi.fn() }))
 vi.mock('@/hooks/useScrollRestoration', () => ({ saveScrollPositionForCurrentUrl: vi.fn() }))
-import { PrivateBookingStart, buildPrivateWorks, matchesWorkQuery, FEATURED_WORK_COUNT } from './index'
+import { PrivateBookingStart, buildPrivateWorks, matchesWorkQuery, FEATURED_WORK_COUNT, fitsPeople } from './index'
 import { scenariosForStores } from './scenariosForStores'
 import { parseStoreIdsParam, privateGroupCreatePath, privateScenarioTabPath } from './paths'
 
@@ -145,6 +145,14 @@ describe('作品のまとめ方', () => {
     ], '2026-11-18')
     expect(works.map((w) => w.id)).toEqual(['sc2'])
     expect(FEATURED_WORK_COUNT).toBeGreaterThan(0)
+  })
+  it('遊ぶ人数で絞る（最後の選択肢「8人以上」は最大人数が8人以上の作品）', () => {
+    const w = { player_count_min: 5, player_count_max: 7 }
+    expect(fitsPeople(w, null)).toBe(true)
+    expect(fitsPeople(w, 4)).toBe(false)
+    expect(fitsPeople(w, 6)).toBe(true)
+    expect(fitsPeople(w, 8)).toBe(false)
+    expect(fitsPeople({ player_count_min: 6, player_count_max: 10 }, 8)).toBe(true)
   })
   it('作品名の検索は空白・全角半角・カタカナひらがなの違いを気にしない', () => {
     expect(matchesWorkQuery('ファクター', 'ふぁく')).toBe(true)
