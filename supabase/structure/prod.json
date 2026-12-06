@@ -4,7 +4,7 @@
   "captured_at": "2026-10-26T03:02:40.033Z",
   "table_count": 157,
   "function_count": 443,
-  "digest": "c0d0628fba95f7b0148a0a2ce2f30b41706021d45f50b74d2c5e6b3cc0450cd5"
+  "digest": "07720c89005892d94124fab8887fc3e0fd90f0d838950ff99be6f8c487974ed2"
  },
  "tables": {
   "staff": {
@@ -27775,6 +27775,16 @@
    "language": "plpgsql",
    "security_definer": true
   },
+  "report_inventory_consistency()": {
+   "acl": [
+    "postgres=X/postgres",
+    "service_role=X/postgres"
+   ],
+   "returns": "jsonb",
+   "body_md5": "eaf9414c20cf33413129ba0802200c45",
+   "language": "plpgsql",
+   "security_definer": true
+  },
   "run_inventory_consistency_check(p_organization_id uuid)": {
    "acl": [
     "postgres=X/postgres",
@@ -29584,7 +29594,7 @@
     "service_role=X/postgres"
    ],
    "returns": "jsonb",
-   "body_md5": "c2cc8ebbb0aa7877bfe97248cc18bda3",
+   "body_md5": "6220a07535eac7b8dec166b4d2045327",
    "language": "plpgsql",
    "security_definer": true
   },

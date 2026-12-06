@@ -196,7 +196,7 @@ export const Header = memo(function Header({ onPageChange, backgroundColor, vari
     const linkClass = `inline-flex h-11 items-center px-1 text-sm ${textTone} hover:opacity-70 transition-opacity`
     return (
       <header
-        className={`relative h-12 ${onOrg ? '' : 'bg-white border-b border-gray-200'}`}
+        className={`sticky top-0 h-12 ${onOrg ? '' : 'bg-white border-b border-gray-200'}`}
         style={{ zIndex: 40, ...(onOrg ? { backgroundColor: backgroundColor ?? themePreset.primary } : {}) }}
         data-testid="customer-header"
       >

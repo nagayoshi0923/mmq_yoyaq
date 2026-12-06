@@ -366,3 +366,12 @@ html, body {
 .sidebar-items-enter {
   animation: sidebar-items-in 180ms ease-out both;
 }
+
+/* お客様画面の上の帯（MMQ／組織名）は画面の上に残す（2026-12-07 えいきち「MMQヘッダーが追従してないのもよくない」）。
+   その下で止まる帯（‹ 画面名・作品一覧の帯・マイページのタブ）は、上の帯があるページだけ帯の高さ分ずらして重ならないようにする */
+.below-site-header { top: 0; }
+.below-page-bar { top: 3rem; }
+/* html・body が overflow-x: hidden だと body がスクロール枠になり、上に残す帯が全部効かない。お客様画面だけ clip にする */
+html:has([data-testid="customer-header"]), body:has([data-testid="customer-header"]) { overflow-x: clip; }
+body:has([data-testid="customer-header"]) .below-site-header { top: 3rem; }
+body:has([data-testid="customer-header"]) .below-page-bar { top: 6rem; }

@@ -9,8 +9,9 @@ import { usePrivateBookingTabDraft } from './hooks/usePrivateBookingTabDraft'
 import { clearPrivateBookingTabDraft } from './privateBookingTabDraft'
 import { toJstYmd } from '@/utils/jstDate'
 import { PageBar } from '@/components/renewal/PageBar'
+import { useScrolledPast } from '@/components/renewal/useScrolledPast'
 import { PRIVATE_PURPLE } from '@/components/renewal/fonts'
-import { durationLabel } from '@/components/renewal/labels'
+import { durationLabel, playersLabel } from '@/components/renewal/labels'
 import { PRICE_NOTE } from '@/lib/priceNote'
 import { buildPublicCancellationPolicyPath } from '@/lib/publicBookingPath'
 
@@ -365,6 +366,9 @@ export function ScenarioDetailPage({ scenarioId, onClose, organizationSlug }: Sc
 
 
   // 貸切リクエスト完了時のハンドラ（選択状態をクリア）
+  // 上の作品画像・名前が画面から外れたら、上の帯に作品の画像と名前を出す（2026-12-07 えいきち「スクロールしたら何の作品かわからなくなる」）
+  const [setHeroEl, heroOut] = useScrolledPast()
+
   const handlePrivateBookingCompleteWithClear = useCallback(() => {
     clearPrivateBookingTabDraft()
     setSelectedTimeSlots([])
@@ -480,13 +484,27 @@ export function ScenarioDetailPage({ scenarioId, onClose, organizationSlug }: Sc
     <div className="booking-shell min-h-screen overflow-x-clip bg-white">
       <Header />
       {navBar}
-      <PageBar title="作品ページ" onBack={goBack} />
+      <PageBar
+        title="作品ページ"
+        onBack={goBack}
+        work={heroOut ? {
+          title: scenario.scenario_title,
+          imageUrl: scenario.key_visual_url,
+          sub: [playersLabel(scenario.player_count_min, scenario.player_count_max), durationLabel(scenario.duration)].filter(Boolean).join('・'),
+        } : null}
+      />
 
-      <ScenarioHero scenario={scenario} stores={stores} events={events} />
+      <div ref={setHeroEl}>
+        <ScenarioHero scenario={scenario} stores={stores} events={events} />
+      </div>
 
 
       <div className="mx-auto max-w-4xl">
-        {!privateView && <div className="px-4 pt-4">
+        {/* あらすじ・特記事項は日程より上（2026-12-07 えいきち「あらすじがそんな下なんて」）。どちらのタブでも同じものを出し、
+            切り替えでタブの位置が動かないようにする（同日「タブ切り替えでガタガタする」） */}
+        <ScenarioAbout scenario={scenario} stores={stores} part="intro" />
+
+        {!privateView && <div className="px-4 pt-4 empty:hidden">
           <PrivateBookingStatusNote
             status={privateStatus}
             hasEvents={events.length > 0}
@@ -498,7 +516,7 @@ export function ScenarioDetailPage({ scenarioId, onClose, organizationSlug }: Sc
         </div>}
 
         {/* 公演に参加する / 貸切で遊ぶ */}
-        <div ref={tabsRef} className={`scroll-mt-14 px-4 ${privateView ? 'pb-1' : 'pt-3'}`}>
+        <div ref={tabsRef} className="scroll-mt-28 border-t border-gray-200 px-4 pb-1 pt-4">
           <div role="tablist" className="flex rounded-full p-1" style={{ backgroundColor: '#e9e9e6' }}>
             <button
               type="button"
@@ -599,7 +617,7 @@ export function ScenarioDetailPage({ scenarioId, onClose, organizationSlug }: Sc
           <p className="mt-3 text-2xs text-muted-foreground" data-testid="scenario-price-note">{PRICE_NOTE}</p>
         </section>}
 
-        {!privateView && <ScenarioAbout scenario={scenario} stores={stores} />}
+        {!privateView && <ScenarioAbout scenario={scenario} stores={stores} part="details" />}
 
         <section className={privateView ? 'org-rules border-y border-gray-200 bg-white px-4' : 'border-t border-gray-200 px-4 py-5'}>
           <p className="text-sm font-bold">この作品ページは {organizationName || 'この組織'} の予約ページです</p>

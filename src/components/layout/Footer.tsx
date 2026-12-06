@@ -32,10 +32,11 @@ interface FooterProps {
 export function Footer({ organizationSlug, organizationName, stores = [], minimal = false }: FooterProps) {
   const currentYear = new Date().getFullYear()
   
+  // 中身の幅はお客様画面の本文（max-w-4xl）にそろえる。広い画面でフッターだけ端まで広がっていた（2026-12-07 えいきち）
   if (minimal) {
     return (
       <footer className="border-t border-gray-200 bg-gray-50 text-muted-foreground py-6">
-        <div className="max-w-7xl mx-auto px-4">
+        <div className="max-w-4xl mx-auto px-4">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
             <p className="text-sm">© {currentYear} MMQ. All rights reserved.</p>
             <div className="flex items-center gap-4 text-sm">
@@ -59,7 +60,7 @@ export function Footer({ organizationSlug, organizationName, stores = [], minima
         {/* 店舗アクセス情報 */}
         {regularStores.length > 0 && (
           <div id="store-access" className="border-b border-gray-200">
-            <div className="max-w-7xl mx-auto px-4 py-10">
+            <div className="max-w-4xl mx-auto px-4 py-10">
               <h3 className="text-foreground font-semibold mb-6 text-sm uppercase tracking-wider flex items-center gap-2">
                 <MapPin className="w-4 h-4" style={{ color: THEME.accent }} />
                 アクセス
@@ -97,7 +98,7 @@ export function Footer({ organizationSlug, organizationName, stores = [], minima
           </div>
         )}
 
-        <div className="max-w-7xl mx-auto px-4 py-12">
+        <div className="max-w-4xl mx-auto px-4 py-12">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {/* 組織情報 */}
             <div>
@@ -174,7 +175,7 @@ export function Footer({ organizationSlug, organizationName, stores = [], minima
 
         {/* コピーライト行 + 法的情報 */}
         <div className="border-t border-gray-200">
-          <div className="max-w-7xl mx-auto px-4 py-6">
+          <div className="max-w-4xl mx-auto px-4 py-6">
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
               <p className="text-sm text-muted-foreground">
                 © {currentYear} MMQ. All rights reserved.
@@ -195,7 +196,7 @@ export function Footer({ organizationSlug, organizationName, stores = [], minima
   // プラットフォーム用フッター（シンプル版 - コピーライト行のみ）
   return (
     <footer className="border-t border-gray-200 bg-gray-50">
-      <div className="max-w-7xl mx-auto px-4 py-6">
+      <div className="max-w-4xl mx-auto px-4 py-6">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
           {/* ロゴ + コピーライト */}
           <div className="flex items-center gap-4">

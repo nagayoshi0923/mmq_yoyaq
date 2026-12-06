@@ -8,6 +8,8 @@ import { characterImageStyle } from '@/components/scenario/scenarioFacts'
 interface ScenarioAboutProps {
   scenario: ScenarioDetail
   stores?: { id: string; name: string; short_name?: string }[]
+  /** intro=あらすじ・特記事項（日程より上に出す）／details=キャラクター・センシティブ確認（下）。省略で全部 */
+  part?: 'intro' | 'details'
 }
 
 // 性別の表示ラベル
@@ -47,7 +49,9 @@ function CharacterCard({ character, withDescription }: { character: ScenarioChar
   )
 }
 
-export const ScenarioAbout = memo(function ScenarioAbout({ scenario }: ScenarioAboutProps) {
+export const ScenarioAbout = memo(function ScenarioAbout({ scenario, part }: ScenarioAboutProps) {
+  const showIntro = part !== 'details'
+  const showDetails = part !== 'intro'
   const [isExpanded, setIsExpanded] = useState(false)
   const [showAll, setShowAll] = useState(false)
   const shouldTruncate = (scenario.synopsis?.length || 0) > 200
@@ -55,10 +59,10 @@ export const ScenarioAbout = memo(function ScenarioAbout({ scenario }: ScenarioA
 
   return (
     <div>
-      {scenario.synopsis && (
+      {showIntro && scenario.synopsis && (
         <section className="border-t border-gray-200 px-4 py-6">
           <h2 className="text-lg font-bold">あらすじ</h2>
-          <p className={`mt-3 whitespace-pre-wrap text-sm leading-relaxed ${!isExpanded && shouldTruncate ? 'line-clamp-5' : ''}`}>
+          <p className={`mt-3 whitespace-pre-wrap text-sm leading-relaxed ${!isExpanded && shouldTruncate ? 'line-clamp-4' : ''}`}>
             {scenario.synopsis}
           </p>
           {shouldTruncate && (
@@ -69,7 +73,7 @@ export const ScenarioAbout = memo(function ScenarioAbout({ scenario }: ScenarioA
         </section>
       )}
 
-      {characters.length > 0 && (
+      {showDetails && characters.length > 0 && (
         <section className="border-t border-gray-200 px-4 py-6">
           <h2 className="text-lg font-bold">キャラクター</h2>
           <div className="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-4">
@@ -85,7 +89,7 @@ export const ScenarioAbout = memo(function ScenarioAbout({ scenario }: ScenarioA
         </section>
       )}
 
-      {scenario.caution && (
+      {showIntro && scenario.caution && (
         <section className="border-t border-gray-200 px-4 py-6">
           <h2 className="text-lg font-bold">この作品の特記事項</h2>
           <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-gray-700">{scenario.caution}</p>
@@ -93,9 +97,11 @@ export const ScenarioAbout = memo(function ScenarioAbout({ scenario }: ScenarioA
       )}
 
       {/* センシティブ内容セルフチェック（未申告作品では非表示） */}
-      <div className="px-4 empty:hidden">
-        <SensitivityCheck sensitiveTags={scenario.sensitive_tags || []} />
-      </div>
+      {showDetails && (
+        <div className="px-4 empty:hidden">
+          <SensitivityCheck sensitiveTags={scenario.sensitive_tags || []} />
+        </div>
+      )}
     </div>
   )
 })

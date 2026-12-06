@@ -1,5 +1,5 @@
-import { useMemo, useState, type MouseEvent } from 'react'
-import { Heart } from 'lucide-react'
+import { useEffect, useMemo, useState, type MouseEvent } from 'react'
+import { Heart, Search, X } from 'lucide-react'
 import { ScenarioCardImage } from '@/components/public-top/ScenarioCardImage'
 import { NEW_ARRIVAL_CHIP, isBeginnerChip } from '@/components/public-top/newArrivals'
 import { cn } from '@/lib/utils'
@@ -16,6 +16,8 @@ export interface CatalogItem {
   duration?: number | null
   /** 並び順「公演開始が新しい順」の日付（YYYY-MM-DD…） */
   sortDate?: string | null
+  /** 1人あたりの参加費の最安（「4,500円〜」）。不明なら出さない */
+  minFee?: number | null
 }
 
 interface CatalogViewProps {
@@ -30,6 +32,8 @@ interface CatalogViewProps {
   onCategoriesChange: (list: string[]) => void
   searchTerm: string
   onClearSearch: () => void
+  /** 作品名・作者で探す入力欄（渡したときだけ出す。入力のたびに呼ぶ） */
+  onSearchChange?: (value: string) => void
   /** ログイン中か（「遊んでいない作品」を出す） */
   loggedIn: boolean
   isNew: (id: string) => boolean
@@ -62,16 +66,24 @@ const chipClass = (on: boolean) => cn(
 
 /**
  * 作品一覧（刷新版。QW-20261114-001、Figma プロトタイプ「作品一覧（MMQ全国）」）。全体カタログ・組織カタログで共通。
- * 上の白い枠: 新作／すべての作品／初心者向け／遊んでいない作品、テーマのチップ、件数、2 列のカード。
- * その下に「人数で絞る」「並び順」の枠。新作・初心者向け・テーマは URL の genre= に持つ（トップの「すべて見る」と同じ）。
+ * 白い枠: 作品名・作者で探す、新作／すべての作品／初心者向け／遊んでいない作品、テーマのチップ、人数、件数と並び順、2 列のカード。
+ * 人数・並び順は一覧の上に置く（2026-12-07 本番との見比べ: 一覧の下だと 190 作品をスクロールしないと届かなかった）。新作・初心者向け・テーマは URL の genre= に持つ（トップの「すべて見る」と同じ）。
  */
 export function CatalogView({
-  scopeLabel, items, isPending, genres, selectedCategories, onCategoriesChange, searchTerm, onClearSearch, loggedIn,
+  scopeLabel, items, isPending, genres, selectedCategories, onCategoriesChange, searchTerm, onClearSearch, onSearchChange, loggedIn,
   isNew, isPlayed, isFavorite, onToggleFavorite, onOpen, onBack,
 }: CatalogViewProps) {
   const [playerBand, setPlayerBand] = useState<PlayerBand>('all')
   const [sortOrder, setSortOrder] = useState<'release' | 'name'>('release')
   const [unplayedOnly, setUnplayedOnly] = useState(false)
+  // 日本語入力の変換中は親へ渡さない（変換前の文字で絞り込まない）
+  const [draft, setDraft] = useState(searchTerm)
+  const [composing, setComposing] = useState(false)
+  useEffect(() => { if (!composing) setDraft(searchTerm) }, [searchTerm, composing])
+  const changeSearch = (value: string) => {
+    setDraft(value)
+    if (!composing) onSearchChange?.(value)
+  }
 
   const isNewMode = selectedCategories.includes(NEW_ARRIVAL_CHIP)
   const beginnerGenre = genres.find(isBeginnerChip) ?? null
@@ -101,7 +113,7 @@ export function CatalogView({
 
   return (
     <>
-      <div className="sticky top-0 z-10 border-b border-gray-200 bg-white">
+      <div className="below-site-header sticky z-10 border-b border-gray-200 bg-white">
         <div className="mx-auto flex h-12 max-w-4xl items-center gap-2 px-2">
           <button type="button" onClick={onBack} aria-label="戻る" data-testid="back" className="flex h-10 w-10 items-center justify-center text-xl">‹</button>
           <h1 className="text-base font-bold">作品一覧</h1>
@@ -110,6 +122,27 @@ export function CatalogView({
 
       <div className="mx-auto max-w-4xl space-y-3 px-3 py-3">
         <section className="rounded-lg bg-white p-4">
+          {onSearchChange && (
+            <div className="relative mb-3">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+              <input
+                type="search"
+                value={draft}
+                onChange={(e) => changeSearch(e.target.value)}
+                onCompositionStart={() => setComposing(true)}
+                onCompositionEnd={(e) => { setComposing(false); onSearchChange(e.currentTarget.value) }}
+                placeholder="作品名・作者で探す"
+                aria-label="作品名・作者で探す"
+                data-testid="catalog-search"
+                className="h-11 w-full rounded-md border border-gray-300 bg-white pl-9 pr-10 text-base outline-none focus:border-[#111]"
+              />
+              {draft && (
+                <button type="button" aria-label="検索の言葉を消す" onClick={() => { setDraft(''); onClearSearch() }} className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center text-muted-foreground">
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+          )}
           <div className="flex flex-wrap gap-2" role="group" aria-label="表示する作品" data-testid="category-chips">
             <button type="button" data-chip={NEW_ARRIVAL_CHIP} data-selected={mode === 'new' || undefined} aria-pressed={mode === 'new'} className={chipClass(mode === 'new')} onClick={() => setMode(mode === 'new' ? 'all' : 'new')}>新作</button>
             <button type="button" data-chip="すべて" aria-pressed={mode === 'all'} className={chipClass(mode === 'all')} onClick={() => setMode('all')}>すべての作品</button>
@@ -132,13 +165,25 @@ export function CatalogView({
               })}
             </div>
           )}
-          {searchTerm && (
+          <div className="mt-3 flex items-center gap-2 overflow-x-auto scroll-row" role="group" aria-label="人数">
+            <span className="shrink-0 text-xs font-bold">人数</span>
+            {PLAYER_FILTERS.map((f) => (
+              <button key={f.value} type="button" aria-pressed={playerBand === f.value} className={cn(chipClass(playerBand === f.value), 'h-8 px-3 text-xs')} onClick={() => setPlayerBand(f.value)}>{f.label}</button>
+            ))}
+          </div>
+          {searchTerm && !onSearchChange && (
             <p className="mt-3 text-sm">
               「{searchTerm}」で探しています
               <button type="button" className="ml-2 underline underline-offset-4" onClick={onClearSearch}>外す</button>
             </p>
           )}
-          <p className="mt-3 text-xs text-muted-foreground">{isPending ? '読み込み中…' : countLabel}</p>
+          <div className="mt-3 flex items-center justify-between gap-2">
+            <p className="text-xs text-muted-foreground">{isPending ? '読み込み中…' : countLabel}</p>
+            <div className="flex shrink-0 gap-3 text-xs" role="group" aria-label="並び順">
+              <button type="button" aria-pressed={sortOrder === 'release'} className={sortOrder === 'release' ? 'font-bold underline underline-offset-4' : 'text-muted-foreground'} onClick={() => setSortOrder('release')}>新しい順</button>
+              <button type="button" aria-pressed={sortOrder === 'name'} className={sortOrder === 'name' ? 'font-bold underline underline-offset-4' : 'text-muted-foreground'} onClick={() => setSortOrder('name')}>名前順</button>
+            </div>
+          </div>
 
           {isPending ? (
             <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3">
@@ -173,7 +218,7 @@ export function CatalogView({
                   {isNew(it.id) && <span className="mt-2 inline-block border border-[#003437] px-1.5 text-2xs font-bold text-[#003437]">新作</span>}
                   <h3 className="mt-1.5 line-clamp-2 text-sm font-bold leading-snug">{it.title}</h3>
                   <p className="mt-0.5 text-xs text-muted-foreground">
-                    {[playersLabel(it.player_count_min, it.player_count_max), durationLabel(it.duration), isPlayed(it.id) ? '遊んだ' : null].filter(Boolean).join('・')}
+                    {[playersLabel(it.player_count_min, it.player_count_max), durationLabel(it.duration), it.minFee != null && it.minFee > 0 ? `${it.minFee.toLocaleString()}円〜` : null, isPlayed(it.id) ? '遊んだ' : null].filter(Boolean).join('・')}
                   </p>
                 </div>
               ))}
@@ -181,22 +226,6 @@ export function CatalogView({
           )}
         </section>
 
-        <section className="rounded-lg bg-white p-4">
-          <h2 className="text-base font-bold">人数で絞る</h2>
-          <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="人数">
-            {PLAYER_FILTERS.map((f) => (
-              <button key={f.value} type="button" aria-pressed={playerBand === f.value} className={chipClass(playerBand === f.value)} onClick={() => setPlayerBand(f.value)}>{f.label}</button>
-            ))}
-          </div>
-        </section>
-
-        <section className="rounded-lg bg-white p-4">
-          <h2 className="text-base font-bold">並び順</h2>
-          <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="並び順">
-            <button type="button" aria-pressed={sortOrder === 'release'} className={chipClass(sortOrder === 'release')} onClick={() => setSortOrder('release')}>公演開始が新しい順</button>
-            <button type="button" aria-pressed={sortOrder === 'name'} className={chipClass(sortOrder === 'name')} onClick={() => setSortOrder('name')}>名前順</button>
-          </div>
-        </section>
       </div>
     </>
   )

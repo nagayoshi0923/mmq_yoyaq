@@ -8,7 +8,7 @@
  * 以前は「店舗を選ぶ → 作品を選ぶ」だったが、見本は作品が先。店舗と日にちは次の作品ページ（貸切タブ）で選ぶ。
  * 「日程が未定なら、先にグループを作る」は置かない（2026-11-18 えいきち指示で作品ページからもなくした）。
  */
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Header } from '@/components/layout/Header'
@@ -57,6 +57,15 @@ export interface PrivateWork {
 
 /** 何も検索していないときに出す作品の数（見本は人気の作品を数件） */
 export const FEATURED_WORK_COUNT = 8
+/** 「遊ぶ人数」の選択肢。最後は「◯人以上」 */
+export const PEOPLE_CHOICES = [4, 5, 6, 7, 8] as const
+
+/** その人数で遊べる作品か（最後の選択肢は「その人数以上」で、最大人数がそれ以上の作品） */
+export function fitsPeople(w: { player_count_min: number; player_count_max: number }, people: number | null): boolean {
+  if (people == null) return true
+  if (people === PEOPLE_CHOICES[PEOPLE_CHOICES.length - 1]) return w.player_count_max >= people
+  return w.player_count_min <= people && people <= w.player_count_max
+}
 
 function todayJst(): string {
   return new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10)
@@ -130,6 +139,9 @@ export function PrivateBookingStart({ organizationSlug }: PrivateBookingStartPro
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const [query, setQuery] = useState('')
+  // 名前を知らなくても選べるように: 人数で絞る・すべて見る（2026-12-07 本番との見比べ）
+  const [people, setPeople] = useState<number | null>(null)
+  const [showAll, setShowAll] = useState(false)
   const workId = params.get('work')
   const area = params.get('area')
 
@@ -160,11 +172,22 @@ export function PrivateBookingStart({ organizationSlug }: PrivateBookingStartPro
   useReportRouteScrollRestoration('private-booking-start', { isLoading: loading })
 
   const selected = works.find((w) => w.id === workId) ?? null
+  // 作品を選んだら、長い一覧の下にある「2. 店舗」へ送る（選んだのに何も起きないように見えないように）。
+  // URL を書き換えた後に送る（先に送ると、URL の変更に合わせた位置の戻しで上へ戻される）
+  const scrollToOffers = useRef(false)
+  useEffect(() => {
+    if (!selected || !scrollToOffers.current) return
+    scrollToOffers.current = false
+    const timer = window.setTimeout(() => document.querySelector('[data-testid="private-start-orgs"]')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }), 150)
+    return () => window.clearTimeout(timer)
+  }, [selected])
   const shown = useMemo(() => {
-    const hits = query.trim() ? works.filter((w) => matchesWorkQuery(w.title, query)) : works.slice(0, FEATURED_WORK_COUNT)
+    const matched = works.filter((w) => (!query.trim() || matchesWorkQuery(w.title, query)) && fitsPeople(w, people))
+    const hits = query.trim() || people != null || showAll ? matched : matched.slice(0, FEATURED_WORK_COUNT)
     // 選んだ作品は一覧から外れても上に残す（選択中が見えなくならないように）
     return selected && !hits.some((w) => w.id === selected.id) ? [selected, ...hits] : hits
-  }, [works, query, selected])
+  }, [works, query, people, showAll, selected])
+  const hiddenCount = !query.trim() && people == null && !showAll ? Math.max(0, works.length - FEATURED_WORK_COUNT) : 0
 
   const areas = useMemo(() => {
     if (!selected) return []
@@ -194,7 +217,9 @@ export function PrivateBookingStart({ organizationSlug }: PrivateBookingStartPro
       <main className="mx-auto w-full max-w-2xl space-y-3 px-3 py-3">
         <section className="border border-gray-200 bg-white p-4" data-testid="private-start-works">
           <h2 className="text-lg font-bold">1. 遊びたい作品を選ぶ</h2>
-          <p className="mt-1 text-sm text-muted-foreground">貸切できる作品です（おすすめが先、あとは名前順）。名前でも探せます。</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {loading ? '貸切できる作品です。' : `貸切できる作品は${works.length}作品です（おすすめが先、あとは名前順）。名前や人数でも探せます。`}
+          </p>
           <input
             type="search"
             value={query}
@@ -203,6 +228,13 @@ export function PrivateBookingStart({ organizationSlug }: PrivateBookingStartPro
             aria-label="作品名で探す"
             className="mt-3 h-12 w-full border border-gray-300 px-3 text-base outline-none focus:border-gray-500"
           />
+          <div className="mt-3 flex items-center gap-2 overflow-x-auto" role="group" aria-label="遊ぶ人数" data-testid="private-start-people">
+            <span className="shrink-0 text-xs font-bold">遊ぶ人数</span>
+            <RenewalChip selected={people == null} onClick={() => setPeople(null)}>指定なし</RenewalChip>
+            {PEOPLE_CHOICES.map((n) => (
+              <RenewalChip key={n} selected={people === n} onClick={() => setPeople(people === n ? null : n)}>{n === PEOPLE_CHOICES[PEOPLE_CHOICES.length - 1] ? `${n}人以上` : `${n}人`}</RenewalChip>
+            ))}
+          </div>
           <div className="mt-3 space-y-3">
             {loading ? (
               <p className="py-6 text-center text-sm text-muted-foreground">読み込み中...</p>
@@ -210,7 +242,7 @@ export function PrivateBookingStart({ organizationSlug }: PrivateBookingStartPro
               <p className="py-6 text-center text-sm text-muted-foreground">作品を読み込めませんでした。時間をおいて開き直してください。</p>
             ) : shown.length === 0 ? (
               <p className="py-6 text-center text-sm text-muted-foreground">
-                {query.trim() ? '貸切できる作品が見つかりませんでした。名前を変えて探してください。' : 'いま貸切できる作品はありません。'}
+                {query.trim() || people != null ? '貸切できる作品が見つかりませんでした。名前や人数を変えて探してください。' : 'いま貸切できる作品はありません。'}
               </p>
             ) : (
               shown.map((w) => {
@@ -219,7 +251,10 @@ export function PrivateBookingStart({ organizationSlug }: PrivateBookingStartPro
                   <button
                     key={w.id}
                     type="button"
-                    onClick={() => setParam('work', isSelected ? null : w.id)}
+                    onClick={() => {
+                      setParam('work', isSelected ? null : w.id)
+                      if (!isSelected) scrollToOffers.current = true
+                    }}
                     aria-pressed={isSelected}
                     data-testid="private-start-work"
                     className={cn('flex w-full items-center gap-3 border bg-white p-3 text-left transition-colors', isSelected ? 'border-2' : 'border-gray-200 hover:bg-gray-50')}
@@ -242,9 +277,20 @@ export function PrivateBookingStart({ organizationSlug }: PrivateBookingStartPro
               })
             )}
           </div>
+          {hiddenCount > 0 && !loading && (
+            <button
+              type="button"
+              onClick={() => setShowAll(true)}
+              data-testid="private-start-show-all"
+              className="mt-3 h-12 w-full border text-sm font-bold"
+              style={{ borderColor: PRIVATE_PURPLE, color: PRIVATE_PURPLE }}
+            >
+              ほかの{hiddenCount}作品も見る
+            </button>
+          )}
         </section>
 
-        <section className="border border-gray-200 bg-white p-4" data-testid="private-start-orgs">
+        <section className="border border-gray-200 bg-white p-4 scroll-mt-28" data-testid="private-start-orgs">
           <h2 className="text-lg font-bold">2. この作品を貸切できる店舗</h2>
           {selected ? (
             <>

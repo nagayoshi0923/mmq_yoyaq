@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils'
 /** 白い箱（見出し 17px 太字 → 中身） */
 export function GuideBox({ title, children, id, className, testId }: { title?: ReactNode; children: ReactNode; id?: string; className?: string; testId?: string }) {
   return (
-    <section id={id} className={cn('scroll-mt-14 border border-gray-200 bg-white px-4 py-5', className)} data-testid={testId}>
+    <section id={id} className={cn('scroll-mt-28 border border-gray-200 bg-white px-4 py-5', className)} data-testid={testId}>
       {title && <h2 className="mb-3 text-lg font-bold">{title}</h2>}
       {children}
     </section>
@@ -50,7 +50,7 @@ export function StepHeading({ n, title, lead }: { n: number | string; title: str
 /** くわしい説明の1節（白い箱） */
 export function Section({ children, id, tinted: _tinted = false }: { children: ReactNode; id?: string; tinted?: boolean }) {
   return (
-    <section id={id} className="scroll-mt-14 border border-gray-200 bg-white px-4 py-5">
+    <section id={id} className="scroll-mt-28 border border-gray-200 bg-white px-4 py-5">
       <div className="space-y-4">{children}</div>
     </section>
   )

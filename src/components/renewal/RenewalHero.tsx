@@ -29,25 +29,26 @@ interface RenewalHeroProps {
 export function RenewalHero({ headline, lead, where, when, onSearch, links, accentColor = MMQ_RED, backgroundColor = '#0d0d0d' }: RenewalHeroProps) {
   return (
     <section className="text-white" style={{ backgroundColor }}>
-      <div className="mx-auto max-w-4xl px-4 pb-6 pt-8">
-        <h1 className={cn(SERIF_HEADING, 'text-[32px] font-bold leading-[1.35] tracking-wide')}>
+      {/* スマホでは上下を詰め、開いた最初の画面で下の作品が見え始めるようにする（2026-12-07 本番との見比べ） */}
+      <div className="mx-auto max-w-4xl px-4 pb-4 pt-5 sm:pb-6 sm:pt-8">
+        <h1 className={cn(SERIF_HEADING, 'text-3xl font-bold leading-[1.3] tracking-wide sm:text-[32px] sm:leading-[1.35]')}>
           {headline[0]}<br />{headline[1]}
         </h1>
-        <p className="mt-4 text-sm leading-relaxed text-white/75">{lead}</p>
+        <p className="mt-2 text-sm leading-relaxed text-white/75 sm:mt-4">{lead}</p>
 
-        <div className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-[2px] bg-gray-300">
+        <div className="mt-4 sm:mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-[2px] bg-gray-300">
           <HeroSelect label="どこで" {...where} />
           <HeroSelect label="いつ" {...when} />
         </div>
         <button
           type="button"
           onClick={onSearch}
-          className="mt-4 flex h-14 w-full items-center justify-center rounded-[2px] text-base font-bold text-white hover:opacity-90"
+          className="mt-3 flex h-12 w-full sm:mt-4 sm:h-14 items-center justify-center rounded-[2px] text-base font-bold text-white hover:opacity-90"
           style={{ backgroundColor: accentColor }}
         >
           空いている公演を見る
         </button>
-        <nav className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/80" aria-label="案内">
+        <nav className="mt-4 flex sm:mt-5 flex-wrap gap-x-6 gap-y-2 text-sm text-white/80" aria-label="案内">
           {links.map((l) => l.to
             ? <Link key={l.label} to={l.to} className="hover:text-white">{l.label}</Link>
             : <button key={l.label} type="button" onClick={l.onClick} className="hover:text-white">{l.label}</button>)}

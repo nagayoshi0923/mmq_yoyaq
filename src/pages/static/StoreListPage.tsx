@@ -139,12 +139,13 @@ export function StoreListPage({ areaPrefecture = null, areaCity = null }: { area
                 <ul className="mt-1 divide-y divide-gray-200 border-b border-gray-200">
                   {group.items.map(item => (
                     <li key={item.id} className="flex items-center gap-3 py-4" data-testid="store-list-item">
-                      {item.logoUrl
-                        ? <img src={item.logoUrl} alt="" className="h-16 w-[86px] shrink-0 bg-[#d9d9d4] object-contain" />
-                        : <span className="flex h-16 w-[86px] shrink-0 items-center justify-center bg-[#d9d9d4] px-1.5 text-center text-xs font-bold leading-tight text-gray-600" aria-hidden="true"><span className="line-clamp-2">{item.organizationName}</span></span>}
+                      {/* ロゴが無い店は箱を出さない（灰色の箱に文字だけだと作りかけに見える。2026-12-07 本番との見比べ） */}
+                      {item.logoUrl && <img src={item.logoUrl} alt="" className="h-16 w-[86px] shrink-0 bg-[#d9d9d4] object-contain" />}
                       <div className="min-w-0 flex-1">
                         <Link to={storePagePath(item.organizationSlug, item.id)} className="block truncate text-base font-bold hover:underline" data-testid="store-list-detail">{item.name}</Link>
-                        <p className="truncate text-sm text-muted-foreground">{item.organizationName}{item.address ? `・${item.address}` : ''}</p>
+                        {item.organizationName !== item.name && <p className="truncate text-sm text-muted-foreground">{item.organizationName}</p>}
+                        {/* 住所は途中で切らない（お客様が場所を確かめるため） */}
+                        {item.address && <p className="text-sm text-muted-foreground">{item.prefecture && item.prefecture !== 'その他' ? item.prefecture : ''}{item.address}</p>}
                         <div className="mt-0.5 flex gap-4 text-sm">
                           <Link to={`/${item.organizationSlug}#results`} className="underline underline-offset-4">公演を見る ›</Link>
                           {/* 店舗への連絡は問い合わせフォーム（電話番号は出さない。点検 2） */}
