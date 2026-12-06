@@ -3,7 +3,7 @@
 import { useState, useCallback, useMemo } from 'react'
 import { showToast } from '@/utils/toast'
 import { usePrivateBookingStorePreference, useStoreFilterPreference } from '@/hooks/useUserPreference'
-import { useCandidateSlotAvailability } from '@/hooks/useCandidateSlotAvailability'
+import { useCandidateSlotAvailability, useCandidateSlotStores } from '@/hooks/useCandidateSlotAvailability'
 import { availableSlotsForDate } from '@/lib/candidateSlotAvailability'
 import { isStorePlayableForScenario } from '@/lib/scenarioStoreHint'
 import type { TimeSlot } from '../utils/types'
@@ -101,6 +101,10 @@ export function usePrivateBooking({ stores, scenarioId, scenario, organizationId
     error: availabilityError,
     reload: reloadAvailability,
   } = useCandidateSlotAvailability(availabilityTarget, monthDates)
+  // 枠ごとに空いている店舗（表のマスに店舗名を出す。2026-12-07 えいきち「その枠がどの店舗が可能かの表示したい」）。
+  // 店舗が1つなら読まない（その店舗だけ）
+  const multiStoreTarget = availabilityTarget && availabilityTarget.storeIds.length > 1 ? availabilityTarget : null
+  const slotStoreIds = useCandidateSlotStores(multiStoreTarget, monthDates)
 
   const getTimeSlotsForDate = useCallback((date: string): TimeSlot[] => (
     availableSlotsForDate(slotAvailability, date).map(s => ({ label: s.label, startTime: s.startTime, endTime: s.endTime }))
@@ -166,6 +170,8 @@ export function usePrivateBooking({ stores, scenarioId, scenario, organizationId
   }, [currentMonth, horizonMaxYmd])
 
   return {
+    /** `${date}-${label}` → その枠が空いている店舗 id（店舗が2つ以上のときだけ） */
+    slotStoreIds,
     currentMonth,
     selectedStoreIds,
     selectedTimeSlots,
