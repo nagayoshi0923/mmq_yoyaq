@@ -78,3 +78,21 @@ it('料金パネルの「まずはメンバーを招待して貸切グループ�
   await act(async () => button.click())
   expect(path).toBe('/group/create?scenarioId=m1&org=queens-waltz&mode=no-dates&stores=s1,s2')
 })
+
+it('「土日祝だけ」で土日祝の日だけ、「朝・昼・夜」で選んだ時間帯の列だけを表に渡す（全部は外せない）', async () => {
+  // 2030-01-19 は土曜、2030-01-21 は月曜
+  await act(async () => root.render(<PrivateBookingForm {...formProps} availableDates={['2030-01-19', '2030-01-21']} />))
+  expect(seen.grid.availableDates).toEqual(['2030-01-19', '2030-01-21'])
+  expect(seen.grid.columns).toEqual(['午前', '午後', '夜'])
+  const buttons = () => [...host.querySelectorAll<HTMLButtonElement>('[data-testid="private-booking-filters"] button')]
+  const press = async (text: string) => act(async () => buttons().find((b) => b.textContent === text)!.click())
+  await press('土日祝だけ')
+  expect(seen.grid.availableDates).toEqual(['2030-01-19'])
+  await press('朝')
+  await press('昼')
+  expect(seen.grid.columns).toEqual(['夜'])
+  await press('夜')
+  expect(seen.grid.columns).toEqual(['夜'])
+  await press('朝')
+  expect(seen.grid.columns).toEqual(['午前', '夜'])
+})
