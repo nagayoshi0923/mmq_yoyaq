@@ -388,6 +388,8 @@ export function PerformanceModal({
     setInitializationError(false)
     setParticipationReservations([])
     setIsScenarioDialogOpen(false)
+    // 強制的に閉じるときは編集中の作品IDも消す（残すと次の「シナリオを作成」で前の作品の編集画面が開く。#1217）
+    setEditingScenarioId(null)
     setIsStaffModalOpen(false)
     setPendingScenarioTitle(null)
     setDeleteConfirming(false)
@@ -412,7 +414,13 @@ export function PerformanceModal({
       let participation = { entries: [], reservations: [], assignment: {gms:event.gms ?? [],gm_roles:event.gm_roles ?? {}} } as Awaited<ReturnType<typeof reservationApi.getStaffParticipation>>
       if (!event.is_private_request) {
         try { participation = await reservationApi.getStaffParticipation(event.id) }
-        catch (error) { if (generation !== initializationGeneration.current) return; setParticipationLoadError(true); throw error }
+        catch (error) {
+          if (generation !== initializationGeneration.current) return
+          // 削除済み公演の履歴（読み取り専用）は schedule_events の行が無く必ず失敗するため、
+          // 履歴に残った担当情報で表示を続ける（#1217）
+          if (readOnly) logger.warn('参加情報を取得できないため履歴の担当情報で表示します:', error)
+          else { setParticipationLoadError(true); throw error }
+        }
       }
       if (generation !== initializationGeneration.current) return
       setParticipationReservations(participation.reservations)
@@ -892,7 +900,7 @@ export function PerformanceModal({
         <header className="scenario-edit-dialog__header">
           <div className="scenario-edit-dialog__header-left">
             <span className="scenario-edit-dialog__title">{modalTitle}</span>
-            {formData.scenario ? (
+            {formData.scenario && !isFormBlocked ? (
               <span className="scenario-edit-dialog__scenario">{formData.scenario}</span>
             ) : null}
           </div>
@@ -936,7 +944,8 @@ export function PerformanceModal({
 
         <footer className="scenario-edit-dialog__footer">
           <div className="scenario-edit-dialog__meta">
-            <PerformanceSummary
+            {/* 読み込み中・失敗中は前に開いた公演の内容を出さない（#1217） */}
+            {!isFormBlocked && <PerformanceSummary
               formData={formData}
               scenarios={scenarios}
               staffParticipantsFromDB={confirmedStaffParticipants}
@@ -944,7 +953,7 @@ export function PerformanceModal({
               mode={mode}
               event={event}
               localCurrentParticipants={localCurrentParticipants}
-            />
+            />}
           </div>
           <PerformanceFooter
             readOnly={readOnly}
