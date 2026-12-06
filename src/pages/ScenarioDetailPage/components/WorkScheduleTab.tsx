@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import type { EventSchedule } from '../utils/types'
 import { isWeekendOrHoliday } from '../utils/pricingUtils'
 import { formatJstMonthDay } from '@/utils/jstDate'
-import { RenewalChip } from '@/components/renewal/RenewalChip'
+import './WorkPrivateTab.css'
 import { seatsLabel } from '@/components/renewal/labels'
 import { cn } from '@/lib/utils'
 
@@ -98,9 +98,10 @@ export function WorkScheduleTab({
       <p className="mt-0.5 text-xs text-muted-foreground">近い順に並んでいます。参加したい回を選んでください</p>
 
       {stores.length > 1 && (
-        <div className="mt-4">
-          <p className="text-sm font-bold">店舗</p>
-          <div className="mt-2 flex flex-wrap gap-2">
+        <div className="wpt__stores">
+          <p className="wpt__title">店舗</p>
+          <p className="wpt__hint">押すと外せます。外した店舗の回は下に出ません</p>
+          <div className="wpt__chips">
             {stores.map((s) => {
               const on = isStoreOn(s.id)
               return (
@@ -109,7 +110,7 @@ export function WorkScheduleTab({
                   type="button"
                   aria-pressed={on}
                   onClick={() => toggleStore(s.id)}
-                  className={cn('h-9 rounded-full border px-4 text-sm font-bold', on ? 'text-white' : 'border-gray-300 bg-white text-gray-500')}
+                  className={cn('wpt__chip', on && 'is-on')}
                   style={on ? { backgroundColor: accent, borderColor: accent } : undefined}
                 >
                   {on && '✓ '}{s.short_name || s.name}
@@ -117,23 +118,22 @@ export function WorkScheduleTab({
               )
             })}
           </div>
-          <p className="mt-1.5 text-2xs text-muted-foreground">押すと外せます。外した店舗の回は下に出ません</p>
         </div>
       )}
 
-      <div className="mt-4">
-        <p className="text-sm font-bold">日にちと時間</p>
-        <div className="mt-2 flex flex-wrap gap-2">
-          <RenewalChip selected={weekendOnly} onClick={() => setWeekendOnly((v) => !v)}>土日祝だけ</RenewalChip>
-          <RenewalChip selected={time === 'all'} onClick={() => setTime('all')}>すべての時間</RenewalChip>
-          <RenewalChip selected={time === 'day'} onClick={() => setTime('day')}>昼</RenewalChip>
-          <RenewalChip selected={time === 'night'} onClick={() => setTime('night')}>夜</RenewalChip>
-        </div>
-        <label className="mt-2 flex items-center gap-1.5 text-xs">
-          <input type="checkbox" checked={showFull} onChange={(e) => setShowFull(e.target.checked)} className="h-4 w-4" />
-          満席の回も表示する
-        </label>
+      {/* 見出し・チップ・チェックの大きさは「貸切で遊ぶ」と同じ部品（WorkPrivateTab.css）。タブを切り替えても形が変わらないように */}
+      <div className="wpt__dates-head">
+        <p className="wpt__title">日にちと時間</p>
       </div>
+      <div className="wpt__chips wpt__filters">
+        {([[weekendOnly, () => setWeekendOnly((v) => !v), '土日祝だけ'], [time === 'all', () => setTime('all'), 'すべての時間'], [time === 'day', () => setTime('day'), '昼'], [time === 'night', () => setTime('night'), '夜']] as const).map(([on, onClick, label]) => (
+          <button key={label} type="button" aria-pressed={on} onClick={onClick} className={cn('wpt__chip', on && 'is-on')} style={on ? { backgroundColor: '#111', borderColor: '#111' } : undefined}>{label}</button>
+        ))}
+      </div>
+      <label className="wpt__full">
+        <input type="checkbox" checked={showFull} onChange={(e) => setShowFull(e.target.checked)} style={{ accentColor: accent }} />
+        満席の回も表示する
+      </label>
 
       {shownDates.length === 0 ? (
         <p className="mt-5 border border-gray-200 bg-gray-50 p-4 text-center text-sm text-muted-foreground">

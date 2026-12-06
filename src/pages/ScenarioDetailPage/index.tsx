@@ -486,7 +486,11 @@ export function ScenarioDetailPage({ scenarioId, onClose, organizationSlug }: Sc
 
 
       <div className="mx-auto max-w-4xl">
-        {!privateView && <div className="px-4 pt-4">
+        {/* あらすじ・特記事項は日程より上（2026-12-07 えいきち「あらすじがそんな下なんて」）。どちらのタブでも同じものを出し、
+            切り替えでタブの位置が動かないようにする（同日「タブ切り替えでガタガタする」） */}
+        <ScenarioAbout scenario={scenario} stores={stores} part="intro" />
+
+        {!privateView && <div className="px-4 pt-4 empty:hidden">
           <PrivateBookingStatusNote
             status={privateStatus}
             hasEvents={events.length > 0}
@@ -498,7 +502,7 @@ export function ScenarioDetailPage({ scenarioId, onClose, organizationSlug }: Sc
         </div>}
 
         {/* 公演に参加する / 貸切で遊ぶ */}
-        <div ref={tabsRef} className={`scroll-mt-14 px-4 ${privateView ? 'pb-1' : 'pt-3'}`}>
+        <div ref={tabsRef} className="scroll-mt-14 border-t border-gray-200 px-4 pb-1 pt-4">
           <div role="tablist" className="flex rounded-full p-1" style={{ backgroundColor: '#e9e9e6' }}>
             <button
               type="button"
@@ -599,7 +603,7 @@ export function ScenarioDetailPage({ scenarioId, onClose, organizationSlug }: Sc
           <p className="mt-3 text-2xs text-muted-foreground" data-testid="scenario-price-note">{PRICE_NOTE}</p>
         </section>}
 
-        {!privateView && <ScenarioAbout scenario={scenario} stores={stores} />}
+        {!privateView && <ScenarioAbout scenario={scenario} stores={stores} part="details" />}
 
         <section className={privateView ? 'org-rules border-y border-gray-200 bg-white px-4' : 'border-t border-gray-200 px-4 py-5'}>
           <p className="text-sm font-bold">この作品ページは {organizationName || 'この組織'} の予約ページです</p>
