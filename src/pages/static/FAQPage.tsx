@@ -276,7 +276,7 @@ export function FAQPage({ organizationSlug: propSlug }: FAQPageProps = {}) {
         <div className="mb-8 border border-amber-300 bg-amber-50 p-4">
           <p className="ts-label text-amber-900">キャンセル条件を確認する</p>
           <p className="ts-body text-amber-900 mb-2">
-            料率や受付期限はFAQへ重複掲載せず、店舗別の最新ポリシーにまとめています。
+            キャンセル料や受付期限は店舗ごとに違います。予約先の店舗のキャンセル規定をご確認ください。
           </p>
           <CancellationPolicyLink organizationSlug={slug} className="inline-flex items-center gap-1 underline text-amber-900" />
         </div>
