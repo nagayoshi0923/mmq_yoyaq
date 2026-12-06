@@ -38,6 +38,7 @@ staging開発 → db:push:staging → 動作確認
 
 - AI が `db:push:staging` / `db:push:prod` を実行してよい（実行前に変更内容を提示、実行後に確認を報告）
 - **`supabase db push --linked` 禁止**（本番に繋がる）。必ず npm scripts を使う
+- Claude Code では `.claude/hooks/guard-prod.mjs` が本番操作を機械的に止める（`db:push:prod`・`deploy:prod`・本番 Supabase への書き込み・`--linked`・main への push / マージ・staging への force push・Vercel 本番デプロイ）。明示指示で本番作業をするときだけ、社長自身が `YOYAQ_ALLOW_PROD=1 claude` で起動する（コマンドに変数を付けても通らない）
 
 ## 環境
 
