@@ -43,6 +43,18 @@ export interface PrivateBookingSlotGridProps {
   conflictAsFull?: boolean
   /** 出す時間帯の列（作品ページで「朝・昼・夜」を絞ったとき）。省略時は 3 列すべて */
   columns?: readonly ('午前' | '午後' | '夜')[]
+  /** `${date}-${label}` → その枠が空いている店舗名。空いている枠のマスに小さく出す（作品ページ） */
+  storeNamesByKey?: Record<string, string[]>
+  /** マスの「午前・午後・夜」の文字を出さない（時刻があるので。作品ページ。2026-12-07 えいきち「時間表記あるし」） */
+  hideSlotLabel?: boolean
+}
+
+/**
+ * マスに出す短い理由。作品の開始時刻が決まっていて前後の公演と重なる枠は、狭いマスでは途中で切れるので短くする
+ * （押すと上に全文が出る。2026-12-07 えいきち「これってずらせばいけるの？」）
+ */
+function shortReason(reason: string): string {
+  return reason.startsWith('この作品の開始時刻') ? '前後の公演と重なる' : reason
 }
 
 /** 満席と出す理由か（DB の conflict の文面。「（空き X・必要 Y）」の補足付きも含む） */
@@ -73,6 +85,8 @@ export const PrivateBookingSlotGrid = memo(function PrivateBookingSlotGrid({
   compact = false,
   conflictAsFull = false,
   columns = COLUMN_LABELS,
+  storeNamesByKey,
+  hideSlotLabel = false,
 }: PrivateBookingSlotGridProps) {
   const [notice, setNotice] = useState<string | null>(null)
   const selectedCount = selectedSlots.length
@@ -217,7 +231,7 @@ export const PrivateBookingSlotGrid = memo(function PrivateBookingSlotGrid({
                           key={label}
                           className={`flex min-w-16 flex-1 cursor-not-allowed flex-col items-center justify-center border border-gray-200 bg-gray-50 px-1 text-center leading-tight text-muted-foreground ${compact ? 'min-h-14 rounded-lg' : 'min-h-12 rounded-sm'}`}
                         >
-                          <div className="text-xs">{label}</div>
+                          {!hideSlotLabel && <div className="text-xs">{label}</div>}
                           <div className="text-xs">–</div>
                         </div>
                       )
@@ -246,10 +260,12 @@ export const PrivateBookingSlotGrid = memo(function PrivateBookingSlotGrid({
     const explain = !isExisting && !isAvailable && !isFull ? (reason ?? (tooSoon ? '受付締切を過ぎています' : '選択できません')) : null
     // 前後の公演から逆算して標準からずらした時刻は「に調整」と添える
     const adjusted = !isExisting && isAvailable && slot.adjusted === true
+    // 空いている枠だけ、空いている店舗名を出す
+    const storeNames = isAvailable ? storeNamesByKey?.[key] : undefined
     const timeText = slot.startTime ? `${slot.startTime}〜${slot.endTime}` : '—'
     // 2 行目: 追加済み／選べない理由（1 行）／時刻（調整したときは「に調整」）
     // 時刻の途中では折り返さない（折り返すなら「に調整」の前で）
-    const subText = isExisting ? '追加済み' : isFull ? '満席' : explain ?? (
+    const subText = isExisting ? '追加済み' : isFull ? '満席' : explain ? shortReason(explain) : (
       <>
         <span className="whitespace-nowrap">{timeText}</span>
         {adjusted && <> <span className="whitespace-nowrap">に調整</span></>}
@@ -276,7 +292,8 @@ export const PrivateBookingSlotGrid = memo(function PrivateBookingSlotGrid({
       : canSelect
       ? hoverBg
       : 'cursor-not-allowed border-gray-100 bg-gray-50 opacity-50'
-    const subColor = isSelected ? 'font-normal' : isExisting ? '' : adjusted ? 'text-amber-700' : 'text-muted-foreground'
+    // 「午前・午後・夜」を出さないときは、選べる枠の時刻をはっきり出す
+    const subColor = isSelected ? (hideSlotLabel ? 'font-bold' : 'font-normal') : isExisting ? '' : adjusted ? 'text-amber-700' : hideSlotLabel && isAvailable ? 'text-foreground font-medium' : 'text-muted-foreground'
     const ariaLabel = `${date} ${slot.label}${isExisting ? ' 追加済み' : isFull ? ' 満席' : explain ? ` 選択不可（${explain}）` : adjusted ? ` ${timeText} に調整` : ''}`
 
     return (
@@ -289,8 +306,13 @@ export const PrivateBookingSlotGrid = memo(function PrivateBookingSlotGrid({
         disabled={isExisting || isFull || (!explain && !canSelect)}
         onClick={handleClick}
       >
-        <span className="text-xs">{slot.label}</span>
+        {!hideSlotLabel && <span className="text-xs">{slot.label}</span>}
         <span className={`mt-0.5 text-xs ${explain ? 'line-clamp-1' : ''} ${subColor}`}>{subText}</span>
+        {storeNames && storeNames.length > 0 && (
+          <span className={`mt-0.5 text-2xs ${isSelected ? 'font-normal' : purple ? 'text-purple-700' : 'text-red-600'}`} data-testid="slot-store-names">
+            {storeNames.join('・')}
+          </span>
+        )}
       </button>
     )
   }

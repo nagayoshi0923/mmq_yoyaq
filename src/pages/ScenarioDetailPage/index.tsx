@@ -168,6 +168,7 @@ export function ScenarioDetailPage({ scenarioId, onClose, organizationSlug }: Sc
     reloadAvailability,
     horizon: privateBookingHorizon,
     slotAvailability,
+    slotStoreIds,
     monthDates: privateDates,
     showMonthOf,
     setSelectedStoreIds,
@@ -737,6 +738,7 @@ export function ScenarioDetailPage({ scenarioId, onClose, organizationSlug }: Sc
                     availabilityError={availabilityError}
                     onRetryAvailability={reloadAvailability}
                     horizon={privateBookingHorizon}
+                    slotStoreIds={slotStoreIds}
                   />
                   
                   {/* 選択された時間枠の表示 */}
