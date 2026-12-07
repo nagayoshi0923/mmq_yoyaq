@@ -8,6 +8,7 @@ import { getDiscordSettings, getNotificationSettings } from '../_shared/organiza
 import { errorResponse, getCorsHeaders, sanitizeErrorMessage, timingSafeEqualString, verifyAuth, getServiceRoleKey, isCronOrServiceRoleCall } from '../_shared/security.ts'
 import { loadPrivateBookingNotificationContext, loadPrivateBookingAssignedStaff } from '../_shared/private-booking-notification-context.ts'
 import { buildDiscordUserMentions } from '../_shared/discord-mentions.ts'
+import { deleteRequestMessages } from '../_shared/gm-request-notices.ts'
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
 const SUPABASE_SERVICE_ROLE_KEY = getServiceRoleKey()
@@ -236,9 +237,22 @@ async function sendNotificationToGMChannels(booking: any, targetStaffId?: string
   }
 
   // 個別再通知の場合は対象の1人だけに絞る（担当に含まれない場合は何もしない）
-  const sendStaffIds = targetStaffId
+  let sendStaffIds = targetStaffId
     ? assignedStaffIds.filter((id: string) => id === targetStaffId)
     : assignedStaffIds
+  // 全員への再通知は、まだ回答していない人にだけ送る（回答済みの人に同じ打診を重ねない）
+  if (isResend && !targetStaffId && booking.id && sendStaffIds.length > 0) {
+    const { data: answered, error: answeredErr } = await supabase
+      .from('gm_availability_responses')
+      .select('staff_id')
+      .eq('reservation_id', booking.id)
+      .eq('organization_id', orgIdForBooking)
+      .not('responded_at', 'is', null)
+    if (answeredErr) throw answeredErr
+    const answeredIds = new Set((answered || []).map((r: any) => r.staff_id))
+    sendStaffIds = sendStaffIds.filter((id: string) => !answeredIds.has(id))
+    console.log(`📋 再通知: 回答済み ${answeredIds.size} 人を除き ${sendStaffIds.length} 人へ`)
+  }
   if (sendStaffIds.length === 0) {
     console.log('⚠️ 送信対象GMなし（個別指定が担当外、または担当0）')
     return
@@ -285,6 +299,19 @@ async function sendNotificationToGMChannels(booking: any, targetStaffId?: string
       .eq('notification_type', 'private_booking_request')
       .in('webhook_url', [...uniqueChannels.keys()].map(id => `https://discord.com/api/v10/channels/${id}/messages`))
     if (error) throw error
+
+    // 同じ申込の古い打診を消してから送り直す（同じ申込の打診が2つ並ばないように）
+    const discordForCleanup = await getDiscordSettings(supabase, orgIdForBooking)
+    if (discordForCleanup.botToken) {
+      for (const channelId of uniqueChannels.keys()) {
+        try {
+          const removed = await deleteRequestMessages(fetch, discordForCleanup.botToken, channelId, booking.id)
+          if (removed > 0) console.log(`🧹 古い打診を ${removed} 件削除 (channel=${channelId})`)
+        } catch (cleanupErr) {
+          console.warn('⚠️ 古い打診の削除に失敗（送信は続ける）:', channelId, cleanupErr instanceof Error ? cleanupErr.message : cleanupErr)
+        }
+      }
+    }
   }
 
   // 各ユニークなチャンネルに通知をキューへ積む（送信は retry-discord-notifications が担当）

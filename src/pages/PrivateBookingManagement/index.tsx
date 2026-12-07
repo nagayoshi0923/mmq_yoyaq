@@ -217,7 +217,7 @@ export function PrivateBookingManagement() {
     })
     
     if (result.success) {
-      showToast.success('Discord通知を再送信しました')
+      showToast.success('未回答のGMにDiscord通知を送り直しました')
     } else {
       showToast.error(result.error || 'Discord通知の再送信に失敗しました')
     }
