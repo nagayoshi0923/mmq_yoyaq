@@ -45,6 +45,8 @@ export interface PrivateBookingSlotGridProps {
   columns?: readonly ('午前' | '午後' | '夜')[]
   /** `${date}-${label}` → その枠が空いている店舗名。空いている枠のマスに小さく出す（作品ページ） */
   storeNamesByKey?: Record<string, string[]>
+  /** マスの「午前・午後・夜」の文字を出さない（時刻があるので。作品ページ。2026-12-07 えいきち「時間表記あるし」） */
+  hideSlotLabel?: boolean
 }
 
 /**
@@ -84,6 +86,7 @@ export const PrivateBookingSlotGrid = memo(function PrivateBookingSlotGrid({
   conflictAsFull = false,
   columns = COLUMN_LABELS,
   storeNamesByKey,
+  hideSlotLabel = false,
 }: PrivateBookingSlotGridProps) {
   const [notice, setNotice] = useState<string | null>(null)
   const selectedCount = selectedSlots.length
@@ -228,7 +231,7 @@ export const PrivateBookingSlotGrid = memo(function PrivateBookingSlotGrid({
                           key={label}
                           className={`flex min-w-16 flex-1 cursor-not-allowed flex-col items-center justify-center border border-gray-200 bg-gray-50 px-1 text-center leading-tight text-muted-foreground ${compact ? 'min-h-14 rounded-lg' : 'min-h-12 rounded-sm'}`}
                         >
-                          <div className="text-xs">{label}</div>
+                          {!hideSlotLabel && <div className="text-xs">{label}</div>}
                           <div className="text-xs">–</div>
                         </div>
                       )
@@ -289,7 +292,8 @@ export const PrivateBookingSlotGrid = memo(function PrivateBookingSlotGrid({
       : canSelect
       ? hoverBg
       : 'cursor-not-allowed border-gray-100 bg-gray-50 opacity-50'
-    const subColor = isSelected ? 'font-normal' : isExisting ? '' : adjusted ? 'text-amber-700' : 'text-muted-foreground'
+    // 「午前・午後・夜」を出さないときは、選べる枠の時刻をはっきり出す
+    const subColor = isSelected ? (hideSlotLabel ? 'font-bold' : 'font-normal') : isExisting ? '' : adjusted ? 'text-amber-700' : hideSlotLabel && isAvailable ? 'text-foreground font-medium' : 'text-muted-foreground'
     const ariaLabel = `${date} ${slot.label}${isExisting ? ' 追加済み' : isFull ? ' 満席' : explain ? ` 選択不可（${explain}）` : adjusted ? ` ${timeText} に調整` : ''}`
 
     return (
@@ -302,7 +306,7 @@ export const PrivateBookingSlotGrid = memo(function PrivateBookingSlotGrid({
         disabled={isExisting || isFull || (!explain && !canSelect)}
         onClick={handleClick}
       >
-        <span className="text-xs">{slot.label}</span>
+        {!hideSlotLabel && <span className="text-xs">{slot.label}</span>}
         <span className={`mt-0.5 text-xs ${explain ? 'line-clamp-1' : ''} ${subColor}`}>{subText}</span>
         {storeNames && storeNames.length > 0 && (
           <span className={`mt-0.5 text-xs leading-snug ${isSelected ? 'font-normal' : purple ? 'text-purple-700' : 'text-red-600'}`} data-testid="slot-store-names">

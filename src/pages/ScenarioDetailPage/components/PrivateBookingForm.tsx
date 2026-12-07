@@ -225,6 +225,7 @@ export const PrivateBookingForm = memo(function PrivateBookingForm({
         availableDates={shownDates}
         columns={times}
         storeNamesByKey={storeNamesByKey}
+        hideSlotLabel
         slotsByDate={slotAvailability.slotsByDate}
         selectedSlots={gridSelectedSlots}
         onSlotToggle={handleSlotToggle}
