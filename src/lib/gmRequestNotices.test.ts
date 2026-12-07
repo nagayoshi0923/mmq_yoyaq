@@ -152,7 +152,7 @@ describe('buildDigestContent', () => {
 describe('sendGmRequestDigests', () => {
   const tables = () => ({
     reservations: [
-      { id: REQ, organization_id: 'org', status: 'pending_gm', title: '赤の導線', candidate_datetimes: { candidates: [{ date: '2027-03-06', timeSlot: 'afternoon', startTime: '14:30' }] } },
+      { id: REQ, organization_id: 'org', status: 'pending_gm', title: '【貸切希望】赤の導線', candidate_datetimes: { candidates: [{ date: '2027-03-06', timeSlot: 'afternoon', startTime: '14:30' }] } },
       { id: OTHER, organization_id: 'org', status: 'pending_gm', title: '過去の申込', candidate_datetimes: { candidates: [{ date: '2026-11-01' }] } },
     ],
     gm_availability_responses: [
@@ -186,6 +186,7 @@ describe('sendGmRequestDigests', () => {
     expect(posts[0].url).toBe('https://discord.com/api/v10/channels/100000000000000001/messages')
     expect(posts[0].body.content).toContain('<@948177811393363988>')
     expect(posts[0].body.content).toContain('【赤の導線】')
+    expect(posts[0].body.content).not.toContain('【【')
     expect(posts[0].body.content).toContain('https://discord.com/channels/999000000000000001/100000000000000001/m1')
     expect(posts[0].body.content).not.toContain('過去の申込')
     expect(posts[0].body.allowed_mentions).toEqual({ parse: [], users: ['948177811393363988'] })
