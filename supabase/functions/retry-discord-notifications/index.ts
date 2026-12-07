@@ -11,6 +11,7 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { getCorsHeaders, errorResponse, sanitizeErrorMessage, timingSafeEqualString, getServiceRoleKey, isCronOrServiceRoleCall } from '../_shared/security.ts'
 import { getDiscordSettings, getNotificationSettings } from '../_shared/organization-settings.ts'
+import { closeSettledGmRequests, sendGmRequestDigests } from '../_shared/gm-request-notices.ts'
 
 interface QueuedNotification {
   id: string
@@ -118,6 +119,27 @@ serve(async (req) => {
       serviceClient, async (orgId) => (await getDiscordSettings(serviceClient, orgId)).botToken || null
     )
     console.log('貸切取消通知処理結果', privateResult)
+
+    // 貸切のGM打診の後始末（決まった申込の打診を閉じる）と、12時台のまとめ通知。
+    // 失敗してもほかの通知の再送は止めない。
+    if (requestBody.only_recruitment !== true) {
+      const getToken = async (orgId: string) => (await getDiscordSettings(serviceClient, orgId)).botToken || null
+      try {
+        const closeResult = await closeSettledGmRequests({ client: serviceClient, getToken, fetchFn: fetch })
+        if (closeResult.requests > 0) console.log('貸切打診の後始末', closeResult)
+      } catch (e) {
+        console.warn('⚠️ 貸切打診の後始末に失敗:', sanitizeErrorMessage(e?.message || String(e)))
+      }
+      try {
+        const digestResult = await sendGmRequestDigests({
+          client: serviceClient, getToken, fetchFn: fetch,
+          isEnabled: async (orgId: string) => (await getNotificationSettings(serviceClient, orgId)).privateBookingDiscord,
+        })
+        if (!digestResult.skipped) console.log('貸切打診のまとめ通知', digestResult)
+      } catch (e) {
+        console.warn('⚠️ 貸切打診のまとめ通知に失敗:', sanitizeErrorMessage(e?.message || String(e)))
+      }
+    }
 
     const { error: recoveryError } = await serviceClient.rpc('recover_recruitment_mail_alerts')
     if (recoveryError) throw recoveryError
