@@ -59,6 +59,9 @@ export function useShiftData(
     enabled: scope !== null,
     staleTime: 5 * 60 * 1000,  // 5分間は再フェッチしない
     gcTime: 60 * 60 * 1000,
+    // 全体の既定は refetchOnMount:false。先読みが古くなった・失敗した月を開いたときは
+    // 取り直す（新しいうちは取り直さない）。#1215
+    refetchOnMount: true,
     // sessionStorage から初期値を復元 → 即表示（同じ利用者・組織の値だけ）
     initialData: () => {
       if (!storageKey) return undefined
