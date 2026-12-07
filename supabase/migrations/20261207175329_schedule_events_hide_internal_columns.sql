@@ -11,7 +11,7 @@
 --   2. ログインしたお客様（スタッフ以外）が表から読める行を「公開中の公演（公開・受付中・中止でない・貸切でも仮でもない）」と
 --      「自分が予約した公演」に絞る（既存の追加制限を置き換え。スタッフの条件は変えない）。
 --   3. スタッフ用ビューにも表と同じ組織の条件を付ける（自分の組織、本部の管理者は全組織）。
--- 戻し方: supabase/rollbacks/20261207100000_schedule_events_hide_internal_columns.sql
+-- 戻し方: supabase/rollbacks/20261207175329_schedule_events_hide_internal_columns.sql
 
 -- 1. 未ログイン: 公開してよい列だけ
 REVOKE SELECT ON public.schedule_events FROM anon;

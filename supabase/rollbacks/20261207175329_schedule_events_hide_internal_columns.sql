@@ -1,4 +1,4 @@
--- 20261207100000_schedule_events_hide_internal_columns.sql を元に戻す（2026-12-07 直前の本番の状態）。
+-- 20261207175329_schedule_events_hide_internal_columns.sql を元に戻す（2026-12-07 直前の本番の状態）。
 GRANT SELECT ON public.schedule_events TO anon;
 
 ALTER POLICY schedule_events_select_restrict ON public.schedule_events
