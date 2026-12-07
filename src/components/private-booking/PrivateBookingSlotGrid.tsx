@@ -309,7 +309,7 @@ export const PrivateBookingSlotGrid = memo(function PrivateBookingSlotGrid({
         {!hideSlotLabel && <span className="text-xs">{slot.label}</span>}
         <span className={`mt-0.5 text-xs ${explain ? 'line-clamp-1' : ''} ${subColor}`}>{subText}</span>
         {storeNames && storeNames.length > 0 && (
-          <span className={`mt-0.5 text-xs leading-snug ${isSelected ? 'font-normal' : purple ? 'text-purple-700' : 'text-red-600'}`} data-testid="slot-store-names">
+          <span className={`mt-0.5 text-2xs ${isSelected ? 'font-normal' : purple ? 'text-purple-700' : 'text-red-600'}`} data-testid="slot-store-names">
             {storeNames.join('・')}
           </span>
         )}

@@ -24,6 +24,7 @@ export default {
       },
       fontSize: {
         // 文字サイズ定義（レスポンシブ拡大なしで運用）
+        '2xs': ['10px', { lineHeight: '1.3' }], // マス内の補足（店舗名など）
         'xs': ['12px', { lineHeight: '1.4' }],
         'sm': ['14px', { lineHeight: '1.5' }],
         'base': ['16px', { lineHeight: '1.6' }],
