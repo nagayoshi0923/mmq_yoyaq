@@ -1,6 +1,6 @@
 /**
  * 参加店舗一覧ページ（店舗ごと・地域ごと）
- * @path /stores
+ * @path /stores（エリアページ /area/{都道府県}/{区市町村} も同じ画面で絞り込む。#1361）
  */
 import { logger } from '@/utils/logger'
 import { useMemo, useState } from 'react'
@@ -12,11 +12,14 @@ import { Link } from 'react-router-dom'
 import { publicPageReadApi } from '@/lib/api/publicPageReadApi'
 import { publicBookingListReadApi } from '@/lib/api/publicBookingReadApi'
 import { isPublicRegularStore, shortPrefecture, storeDisplayName, storePrefecture } from '@/lib/publicStoreName'
+import { areaPath, cityOfAddress, storePagePath } from '@/lib/storeArea'
+import { usePageMeta } from '@/hooks/usePageMeta'
 
 type OrganizationRow = { id: string; slug: string; name: string; logo_url?: string | null }
 type StoreRow = Parameters<typeof isPublicRegularStore>[0] & Parameters<typeof storePrefecture>[0] & Parameters<typeof storeDisplayName>[0] & {
   id: string
   organization_id?: string | null
+  access_info?: string | null
 }
 
 export interface StoreListItem {
@@ -26,6 +29,9 @@ export interface StoreListItem {
   organizationSlug: string
   address: string | null
   prefecture: string | null
+  /** 区市町村（エリアページの絞り込み。#1361） */
+  city: string | null
+  accessInfo: string | null
 }
 
 /**
@@ -45,6 +51,8 @@ export function buildStoreList(orgs: readonly OrganizationRow[], stores: readonl
       organizationSlug: org.slug,
       address: store.address?.trim() || null,
       prefecture: storePrefecture(store),
+      city: cityOfAddress(store.address, storePrefecture(store)),
+      accessInfo: store.access_info?.trim() || null,
     })
   }
   const count = new Map<string, number>()
@@ -57,7 +65,9 @@ export function buildStoreList(orgs: readonly OrganizationRow[], stores: readonl
   return { items, prefectures }
 }
 
-async function fetchStoreList() {
+export const STORE_LIST_QUERY_KEY = ['public-store-list'] as const
+
+export async function fetchStoreList() {
   const [orgResult, storeResult] = await Promise.all([
     publicPageReadApi.listActiveOrganizations(),
     publicBookingListReadApi.listPublicStores(null),
@@ -70,13 +80,20 @@ async function fetchStoreList() {
   return buildStoreList((orgResult.data ?? []) as OrganizationRow[], (storeResult.data ?? []) as StoreRow[])
 }
 
-export function StoreListPage() {
-  const [area, setArea] = useState<string | null>(null)
-  const { data, isLoading: loading, isError } = useQuery({ queryKey: ['public-store-list'], queryFn: fetchStoreList, staleTime: 5 * 60_000 })
+/** エリアページ（/area/{都道府県}/{区市町村}）では、そのエリアの店舗だけを出す（#1361） */
+export function StoreListPage({ areaPrefecture = null, areaCity = null }: { areaPrefecture?: string | null; areaCity?: string | null } = {}) {
+  const [area, setArea] = useState<string | null>(areaPrefecture)
+  const { data, isLoading: loading, isError } = useQuery({ queryKey: STORE_LIST_QUERY_KEY, queryFn: fetchStoreList, staleTime: 5 * 60_000 })
   const groups = useMemo(() => (data?.prefectures ?? [])
     .filter(p => !area || p === area)
-    .map(p => ({ prefecture: p, items: (data?.items ?? []).filter(i => (i.prefecture ?? 'その他') === p) }))
-    .filter(g => g.items.length > 0), [data, area])
+    .map(p => ({ prefecture: p, items: (data?.items ?? []).filter(i => (i.prefecture ?? 'その他') === p && (!areaCity || i.city === areaCity)) }))
+    .filter(g => g.items.length > 0), [data, area, areaCity])
+  const areaName = areaPrefecture ? `${areaPrefecture}${areaCity ?? ''}` : null
+  usePageMeta({
+    title: areaName ? `${areaName}のマーダーミステリー店舗 | MMQ` : '参加店舗一覧 | MMQ',
+    description: areaName ? `${areaName}でマーダーミステリーを遊べる店舗と公演の日程。MMQで予約できます。` : undefined,
+    canonicalPath: areaPrefecture ? areaPath(areaPrefecture, areaCity) : '/stores',
+  })
 
   return (
     <PublicLayout>
@@ -96,11 +113,12 @@ export function StoreListPage() {
           <div className="flex items-center gap-2 text-white/80 text-sm mb-2">
             <Link to="/" className="hover:text-white transition-colors">ホーム</Link>
             <ChevronRight className="w-4 h-4" />
-            <span>参加店舗一覧</span>
+            {areaName ? <Link to="/stores" className="hover:text-white transition-colors">参加店舗一覧</Link> : <span>参加店舗一覧</span>}
+            {areaName && <><ChevronRight className="w-4 h-4" /><span>{areaName}</span></>}
           </div>
           <h1 className="text-2xl md:text-3xl font-bold text-white flex items-center gap-3">
             <Store className="w-8 h-8" />
-            参加店舗一覧
+            {areaName ? `${areaName}のマーダーミステリー店舗` : '参加店舗一覧'}
           </h1>
           <p className="text-white/80 mt-2">
             MMQで予約できるマーダーミステリー店舗
@@ -110,7 +128,7 @@ export function StoreListPage() {
 
       {/* 店舗リスト（地域ごと） */}
       <section className="max-w-6xl mx-auto px-4 py-8" data-testid="store-list">
-        {(data?.prefectures.length ?? 0) > 1 && (
+        {!areaCity && (data?.prefectures.length ?? 0) > 1 && (
           <div className="mb-6 flex flex-wrap gap-2" role="group" aria-label="地域で絞る">
             {[null, ...data!.prefectures].map(p => {
               const on = area === p
@@ -153,11 +171,18 @@ export function StoreListPage() {
                   {group.items.map(item => (
                     <div key={item.id} className="bg-white border border-gray-200" data-testid="store-list-item">
                       <div className="p-5">
-                        <h3 className="text-lg font-bold text-foreground">{item.name}</h3>
+                        <h3 className="text-lg font-bold text-foreground">
+                          <Link to={storePagePath(item.organizationSlug, item.id)} className="hover:underline underline-offset-4">{item.name}</Link>
+                        </h3>
                         {item.organizationName !== item.name && (
                           <p className="text-sm text-muted-foreground">{item.organizationName}</p>
                         )}
                         {item.address && <p className="mt-2 text-sm text-foreground">{item.address}</p>}
+                        {item.prefecture && item.city && (
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            エリア: <Link to={areaPath(item.prefecture, item.city)} className="underline underline-offset-4 hover:text-foreground">{item.city}</Link>
+                          </p>
+                        )}
                         <div className="flex gap-3 pt-4 mt-4 border-t">
                           <Link
                             to={`/${item.organizationSlug}`}

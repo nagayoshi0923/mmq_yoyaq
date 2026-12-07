@@ -73,6 +73,7 @@ export const GuidePage = lazyWithRetry(() => import('./static').then(m => ({ def
 export const PrivateGuidePage = lazyWithRetry(() => import('./static').then(m => ({ default: m.PrivateGuidePage })))
 export const CancelPolicyPage = lazyWithRetry(() => import('./static').then(m => ({ default: m.CancelPolicyPage })))
 export const StoreListPage = lazyWithRetry(() => import('./static').then(m => ({ default: m.StoreListPage })))
+export const StoreDetailPage = lazyWithRetry(() => import('./static').then(m => ({ default: m.StoreDetailPage })))
 export const AboutPage = lazyWithRetry(() => import('./static').then(m => ({ default: m.AboutPage })))
 export const PricingPage = lazyWithRetry(() => import('./static').then(m => ({ default: m.PricingPage })))
 export const GettingStartedPage = lazyWithRetry(() => import('./static').then(m => ({ default: m.GettingStartedPage })))
