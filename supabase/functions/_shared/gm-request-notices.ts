@@ -266,6 +266,8 @@ export async function sendGmRequestDigests(opts: {
   let errors = 0
   const enabledCache = new Map<string, boolean>()
   for (const [channelId, entry] of byChannel) {
+    let claimId: string | null = null
+    let posted = false
     try {
       if (!enabledCache.has(entry.organizationId)) enabledCache.set(entry.organizationId, await opts.isEnabled(entry.organizationId))
       if (!enabledCache.get(entry.organizationId)) continue
@@ -279,8 +281,15 @@ export async function sendGmRequestDigests(opts: {
       }, { onConflict: 'organization_id,notification_type,dedupe_key', ignoreDuplicates: true }).select('id').maybeSingle()
       if (claimError) throw claimError
       if (!claim?.id) continue // きょうはもう送った
+      claimId = claim.id
 
-      const messages = await listChannelMessages(opts.fetchFn, token, channelId)
+      // 過去のメッセージが読めなくても、まとめ自体は送る（元の打診へのリンクと古いまとめの削除だけあきらめる）
+      let messages: DiscordMessage[] = []
+      try {
+        messages = await listChannelMessages(opts.fetchFn, token, channelId)
+      } catch (e) {
+        console.warn('⚠️ まとめ通知: 過去のメッセージを読めないためリンクなしで送ります:', channelId, e instanceof Error ? e.message : e)
+      }
       let guildId: string | null = null
       const channelResponse = await opts.fetchFn(`${DISCORD_API}/channels/${channelId}`, { headers: { Authorization: `Bot ${token}` } })
       if (channelResponse.ok) guildId = (await channelResponse.json())?.guild_id ?? null
@@ -306,19 +315,29 @@ export async function sendGmRequestDigests(opts: {
         content: users.length > 0 ? `${users.map(id => `<@${id}>`).join(' ')}\n${body}`.slice(0, 2000) : body,
         allowed_mentions: { parse: [], users },
       }
+      posted = true
       const response = await opts.fetchFn(webhookUrl, {
         method: 'POST', headers: { Authorization: `Bot ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
       })
       const ok = response.ok
-      await opts.client.from('discord_notification_queue').update({
+      const { error: markError } = await opts.client.from('discord_notification_queue').update({
         status: ok ? 'completed' : 'failed', message_payload: payload,
         last_error: ok ? null : `HTTP ${response.status}`, updated_at: new Date().toISOString(),
       }).eq('id', claim.id)
+      if (markError) console.warn('⚠️ まとめ通知の記録に失敗:', channelId, markError.message)
       if (ok) sent++
       else errors++
     } catch (e) {
       errors++
       console.warn('⚠️ まとめ通知に失敗:', channelId, e instanceof Error ? e.message : e)
+      if (claimId) {
+        // 送る前に失敗したときは「きょう送った」印を外して次の実行でやり直す。送った後の失敗は二重送信を避けて失敗のまま残す。
+        const release = posted
+          ? opts.client.from('discord_notification_queue').update({ status: 'failed', last_error: e instanceof Error ? e.message.slice(0, 500) : 'error', updated_at: new Date().toISOString() }).eq('id', claimId)
+          : opts.client.from('discord_notification_queue').delete().eq('id', claimId).eq('status', 'sending')
+        const { error: releaseError } = await release
+        if (releaseError) console.warn('⚠️ まとめ通知の後始末に失敗:', channelId, releaseError.message)
+      }
     }
   }
   return { channels: byChannel.size, sent, errors }
