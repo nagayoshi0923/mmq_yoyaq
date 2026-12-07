@@ -125,7 +125,13 @@ serve(async (req) => {
     if (requestBody.only_recruitment !== true) {
       const getToken = async (orgId: string) => (await getDiscordSettings(serviceClient, orgId)).botToken || null
       try {
-        const closeResult = await closeSettledGmRequests({ client: serviceClient, getToken, fetchFn: fetch })
+        // 手動実行で gm_close_lookback_minutes を渡すと、さかのぼって閉じる（導入直後の後片付け用、最大7日）
+        const lookback = Number(requestBody.gm_close_lookback_minutes)
+        const closeResult = await closeSettledGmRequests({
+          client: serviceClient, getToken, fetchFn: fetch,
+          lookbackMinutes: Number.isFinite(lookback) && lookback > 0 ? Math.min(lookback, 7 * 24 * 60) : 30,
+          limit: Number.isFinite(lookback) && lookback > 30 ? 500 : 50,
+        })
         if (closeResult.requests > 0) console.log('貸切打診の後始末', closeResult)
       } catch (e) {
         console.warn('⚠️ 貸切打診の後始末に失敗:', sanitizeErrorMessage(e?.message || String(e)))
@@ -133,6 +139,7 @@ serve(async (req) => {
       try {
         const digestResult = await sendGmRequestDigests({
           client: serviceClient, getToken, fetchFn: fetch,
+          force: requestBody.force_gm_digest === true, // 動作確認用（12時台以外でも1回送る。同じ日の2回目は送らない）
           isEnabled: async (orgId: string) => (await getNotificationSettings(serviceClient, orgId)).privateBookingDiscord,
         })
         if (!digestResult.skipped) console.log('貸切打診のまとめ通知', digestResult)
