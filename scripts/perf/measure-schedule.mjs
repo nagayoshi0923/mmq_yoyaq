@@ -13,6 +13,7 @@ const OUT = arg('out', '')
 const ONLY = arg('only', '')
 const STOP_AFTER = arg('stop-after', '') // この名前を含む操作を測ったら、その回を打ち切る（必要な操作だけ測るとき）
 class StopRun extends Error {}
+class QuietTimeout extends Error {}
 const WATCH_RENDERS = process.argv.includes('--renders') // コンポーネントごとの描画回数も数える（木を毎回たどるので時間は少し伸びる）
 const EMAIL = 'perf-admin@perf.test'
 const PASSWORD = process.env.PERF_PASSWORD || 'repro-local-2026' // local-repro/README.md の共通値（手元専用）
@@ -107,13 +108,23 @@ async function main() {
         if (inflight.size === 0 && Date.now() - lastNetAt >= ms) return
         await page.waitForTimeout(50)
       }
+      // 上限まで待っても通信が終わらないときは計測失敗にする。黙って進むと「裏の取得が終わるまで」が
+      // 短く記録され、残った通信が次の計測にも混ざる（#1214）
+      throw new QuietTimeout(`通信が ${max} ms 以内に終わりませんでした（未完了 ${inflight.size} 件）`)
     }
     const reactStats = () => page.evaluate(() => ({ ...window.__perfReact, names: { ...window.__perfReact.names } }))
     const resetReact = (watch) => page.evaluate((w) => { Object.assign(window.__perfReact, { commits: 0, renderMs: 0, maxCommitMs: 0, names: {} }); window.__perfWatch = w }, watch)
 
     async function measure(name, action, ready, watch = null) {
       if (ONLY && !name.includes(ONLY)) { await action(); await ready(); return }
-      await quiet(400)
+      try {
+        await quiet(400)
+      } catch (e) {
+        if (!(e instanceof QuietTimeout)) throw e
+        console.error(`失敗: ${name}: 前の通信が終わらないため、この回の残りの計測を止めます（${e.message}）`)
+        results.push({ run, name, error: e.message })
+        throw new StopRun()
+      }
       reqs = []
       await resetReact(WATCH_RENDERS ? watch : null)
       const t0 = Date.now()
@@ -128,7 +139,14 @@ async function main() {
         return
       }
       const tReady = Date.now() - t0
-      await quiet()
+      try {
+        await quiet()
+      } catch (e) {
+        if (!(e instanceof QuietTimeout)) throw e
+        console.error(`失敗: ${name}: ${e.message}。この回の残りの計測を止めます`)
+        results.push({ run, name, readyMs: tReady, error: e.message })
+        throw new StopRun()
+      }
       const tIdle = Math.max(tReady, (Math.max(0, ...reqs.map(r => r.end || 0)) || t0) - t0)
       const rs = await reactStats()
       const byKind = {}
@@ -137,7 +155,7 @@ async function main() {
       // 直列の深さ: 前の通信の終了後に始まった通信の段数（おおよそ）
       const sorted = [...reqs].sort((a, b) => a.start - b.start)
       let depth = 0; let frontierEnd = -1
-      for (const r of sorted) { if (r.start >= frontierEnd) { depth++; frontierEnd = r.end || r.start } else frontierEnd = Math.max(frontierEnd, Math.min(frontierEnd, r.end || r.start)) }
+      for (const r of sorted) { if (r.start >= frontierEnd) { depth++; frontierEnd = r.end || r.start } else frontierEnd = Math.max(frontierEnd, r.end || r.start) }
       const timeline = process.argv.includes('--timeline') ? [...reqs].sort((a, b) => a.start - b.start).map(r => `${String(r.start - t0).padStart(5)}-${String((r.end || r.start) - t0).padStart(5)} ${r.c} ${decodeURIComponent(r.url.replace(/^https?:\/\/[^/]+/, '')).slice(0, 150)}`) : undefined
       const row = { run, name, timeline, readyMs: tReady, idleMs: tIdle, requests: reqs.length, waves: depth, byKind, dupes, commits: rs.commits, renderMs: Math.round(rs.renderMs), maxCommitMs: Math.round(rs.maxCommitMs), renders: rs.names }
       results.push(row)
@@ -223,7 +241,13 @@ async function main() {
     for (const [label, path] of pages) {
       await measure(`${label}: 初期表示`, () => page.goto(`${BASE}/${ORG}/${path}`), async () => { await page.waitForLoadState('domcontentloaded') })
     }
-    } catch (e) { if (!(e instanceof StopRun)) throw e }
+    } catch (e) {
+      if (e instanceof QuietTimeout) {
+        // 計測の合間の待ちで通信が終わらなかった。この回の残りは汚れるので止める（#1214）
+        console.error(`失敗: 計測の合間: ${e.message}。この回の残りの計測を止めます`)
+        results.push({ run, name: '計測の合間', error: e.message })
+      } else if (!(e instanceof StopRun)) throw e
+    }
     await context.close()
   }
   await browser.close()
