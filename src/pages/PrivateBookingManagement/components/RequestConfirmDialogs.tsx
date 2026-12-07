@@ -21,7 +21,7 @@ export function RequestConfirmDialogs({ resendDiscordTarget, setResendDiscordTar
       open={resendDiscordTarget !== null}
       onOpenChange={(open) => { if (!open) setResendDiscordTarget(null) }}
       title={`「${resendDiscordTarget?.scenario_title ?? ''}」のDiscord通知を再送信しますか？`}
-      description="担当GMに新しいボタン付きメッセージが送信されます。"
+      description="まだ回答していない担当GMにだけ、ボタン付きの打診を送り直します（前の打診は消して差し替えます）。回答済みのGMには送りません。"
       confirmLabel="再送信する"
       variant="default"
       onConfirm={runResendDiscordNotification}
