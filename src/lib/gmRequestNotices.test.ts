@@ -61,6 +61,11 @@ function fakeClient(tables: Record<string, any[]>, opts: { claimOk?: boolean } =
       writes.push({ table, op: 'update', values })
       return { eq: async () => ({ error: null }) }
     }
+    chain.delete = () => {
+      writes.push({ table, op: 'delete', values: null })
+      const done: any = { eq: () => done, then: (resolve: any) => resolve({ error: null }) }
+      return done
+    }
     return chain
   }
   return { client: { from }, writes }
@@ -194,6 +199,47 @@ describe('sendGmRequestDigests', () => {
     const result = await sendGmRequestDigests({ client, getToken: async () => 't', fetchFn, isEnabled: async () => true, now: new Date('2026-12-07T03:30:00Z') })
     expect(result.sent).toBe(0)
     expect(calls.filter(c => c.method === 'POST')).toHaveLength(0)
+  })
+
+  it('過去のメッセージを読めないチャンネルでも、リンクなしでまとめは送る', async () => {
+    const { client, writes } = fakeClient(tables())
+    const base = fakeDiscord({})
+    const fetchFn = vi.fn(async (url: string, init?: RequestInit) => {
+      if (/messages\?/.test(url)) return new Response('{"message":"Missing Access"}', { status: 403 })
+      return base.fetchFn(url, init)
+    })
+    const result = await sendGmRequestDigests({ client, getToken: async () => 't', fetchFn, isEnabled: async () => true, now: new Date('2026-12-07T03:00:00Z') })
+    expect(result).toEqual({ channels: 1, sent: 1, errors: 0 })
+    const post = base.calls.find(c => c.method === 'POST')
+    expect(post?.body.content).toContain('【赤の導線】')
+    expect(post?.body.content).not.toContain('https://discord.com/channels/')
+    expect(base.calls.filter(c => c.method === 'DELETE')).toHaveLength(0)
+    expect(writes.find(w => w.op === 'update')?.values.status).toBe('completed')
+  })
+
+  it('送る前に失敗したら「きょう送った」印を外して次の実行でやり直せるようにする', async () => {
+    const { client, writes } = fakeClient(tables())
+    const fetchFn = vi.fn(async (url: string, _init?: RequestInit) => {
+      if (/channels\/\d+$/.test(url)) throw new Error('network down')
+      return new Response('[]', { status: 200 })
+    })
+    const result = await sendGmRequestDigests({ client, getToken: async () => 't', fetchFn, isEnabled: async () => true, now: new Date('2026-12-07T03:00:00Z') })
+    expect(result).toEqual({ channels: 1, sent: 0, errors: 1 })
+    expect(writes.map(w => w.op)).toEqual(['upsert', 'delete'])
+    expect(fetchFn.mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === 'POST')).toBe(false)
+  })
+
+  it('送った後に失敗したら二重に送らないよう失敗として残す', async () => {
+    const { client, writes } = fakeClient(tables())
+    const base = fakeDiscord({})
+    const fetchFn = vi.fn(async (url: string, init?: RequestInit) => {
+      if ((init?.method || 'GET').toUpperCase() === 'POST') throw new Error('timeout')
+      return base.fetchFn(url, init)
+    })
+    const result = await sendGmRequestDigests({ client, getToken: async () => 't', fetchFn, isEnabled: async () => true, now: new Date('2026-12-07T03:00:00Z') })
+    expect(result.errors).toBe(1)
+    expect(writes.map(w => w.op)).toEqual(['upsert', 'update'])
+    expect(writes[1].values.status).toBe('failed')
   })
 
   it('組織の貸切Discord通知が止まっていれば送らない', async () => {
