@@ -299,7 +299,7 @@ export async function sendGmRequestDigests(opts: {
         const original = messages.find(m => messageReferencesRequest(m, id))
         return {
           reservationId: id,
-          title: req.title || '貸切',
+          title: (String(req.title || '').replace(/^【貸切希望】\s*/, '').trim()) || '貸切',
           candidates: futureCandidates(req.candidate_datetimes?.candidates, today),
           link: original && guildId ? `https://discord.com/channels/${guildId}/${channelId}/${original.id}` : null,
         }
