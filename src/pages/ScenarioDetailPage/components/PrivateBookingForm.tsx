@@ -1,6 +1,6 @@
 // 貸切の候補日時の選択（空き判定は DB の private_booking_candidate_slot_availability 系）。
 // 仕様の正本: docs/product-spec/貸切受付ルール.md。変更時は同じ PR で更新。
-import { memo, useEffect, useMemo, useCallback } from 'react'
+import { memo, useEffect, useMemo, useCallback, useState } from 'react'
 import type { TimeSlot } from '../utils/types'
 import { StoreSelector } from './StoreSelector'
 import { PrivateBookingSlotGrid } from '@/components/private-booking/PrivateBookingSlotGrid'
@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { AlertTriangle, RefreshCw } from 'lucide-react'
 import { PrivateBookingHorizonNotice } from '@/components/private-booking/PrivateBookingHorizonNotice'
 import type { PrivateBookingHorizonState } from '@/lib/privateBookingHorizon'
+import { isWeekendOrHoliday } from '../utils/pricingUtils'
 
 interface Store {
   id: string
@@ -18,6 +19,13 @@ interface Store {
   short_name: string
   region?: string
 }
+
+/** 時間帯の切り替え（2026-12-07 えいきち「土日や時間帯が選べるようにしたい 朝、昼、夜」） */
+const TIME_FILTERS: Array<{ label: '午前' | '午後' | '夜'; text: string }> = [
+  { label: '午前', text: '朝' },
+  { label: '午後', text: '昼' },
+  { label: '夜', text: '夜' },
+]
 
 const LABEL_TO_KEY: Record<string, PrivateBookingSlot['key']> = {
   '午前': 'morning',
@@ -77,6 +85,19 @@ export const PrivateBookingForm = memo(function PrivateBookingForm({
   onRetryAvailability,
   horizon,
 }: PrivateBookingFormProps) {
+  const [weekendOnly, setWeekendOnly] = useState(false)
+  const [times, setTimes] = useState<Array<'午前' | '午後' | '夜'>>(['午前', '午後', '夜'])
+  const toggleTime = (label: '午前' | '午後' | '夜') => {
+    setTimes((prev) => {
+      if (prev.includes(label)) return prev.length === 1 ? prev : prev.filter((t) => t !== label) // 全部は外さない
+      return TIME_FILTERS.map((t) => t.label).filter((t) => t === label || prev.includes(t))
+    })
+  }
+  const shownDates = useMemo(
+    () => (weekendOnly ? availableDates.filter((d) => isWeekendOrHoliday(d, isCustomHoliday)) : availableDates),
+    [availableDates, weekendOnly, isCustomHoliday],
+  )
+
   const gridSelectedSlots = useMemo(() =>
     selectedSlots.map(s => ({
       date: s.date,
@@ -126,6 +147,36 @@ export const PrivateBookingForm = memo(function PrivateBookingForm({
         </p>
       )}
 
+      <div className="mb-2 mt-1 flex flex-wrap items-center gap-1.5" role="group" aria-label="日にちと時間帯で絞る" data-testid="private-booking-filters">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          aria-pressed={weekendOnly}
+          onClick={() => setWeekendOnly((v) => !v)}
+          className={`h-8 px-3 text-xs ${weekendOnly ? 'border-purple-600 bg-purple-600 text-white hover:bg-purple-700 hover:text-white' : ''}`}
+        >
+          土日祝だけ
+        </Button>
+        <span className="mx-0.5 h-5 w-px bg-border" aria-hidden="true" />
+        {TIME_FILTERS.map(({ label, text }) => {
+          const on = times.includes(label)
+          return (
+            <Button
+              key={label}
+              type="button"
+              variant="outline"
+              size="sm"
+              aria-pressed={on}
+              onClick={() => toggleTime(label)}
+              className={`h-8 px-3 text-xs ${on ? 'border-purple-600 bg-purple-600 text-white hover:bg-purple-700 hover:text-white' : ''}`}
+            >
+              {text}
+            </Button>
+          )
+        })}
+      </div>
+
       {horizon && horizon.days === null ? (
         <PrivateBookingHorizonNotice horizon={horizon} className="mt-2" />
       ) : availabilityError ? (
@@ -157,7 +208,8 @@ export const PrivateBookingForm = memo(function PrivateBookingForm({
         onMonthChange={onMonthChange}
         isPrevMonthDisabled={isPrevMonthDisabled}
         isNextMonthDisabled={isNextMonthDisabled}
-        availableDates={availableDates}
+        availableDates={shownDates}
+        columns={times}
         slotsByDate={slotAvailability.slotsByDate}
         selectedSlots={gridSelectedSlots}
         onSlotToggle={handleSlotToggle}

@@ -41,6 +41,8 @@ export interface PrivateBookingSlotGridProps {
    * 選べない判定は変えない（表示と操作だけ）。他の理由は従来どおり灰色・押すと理由を出す
    */
   conflictAsFull?: boolean
+  /** 出す時間帯の列（作品ページで「朝・昼・夜」を絞ったとき）。省略時は 3 列すべて */
+  columns?: readonly ('午前' | '午後' | '夜')[]
 }
 
 /** 満席と出す理由か（DB の conflict の文面。「（空き X・必要 Y）」の補足付きも含む） */
@@ -70,6 +72,7 @@ export const PrivateBookingSlotGrid = memo(function PrivateBookingSlotGrid({
   insetClassName = '',
   compact = false,
   conflictAsFull = false,
+  columns = COLUMN_LABELS,
 }: PrivateBookingSlotGridProps) {
   const [notice, setNotice] = useState<string | null>(null)
   const selectedCount = selectedSlots.length
@@ -176,7 +179,7 @@ export const PrivateBookingSlotGrid = memo(function PrivateBookingSlotGrid({
             {compact && (
               <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 <div className="sticky left-0 z-[1] w-11 shrink-0 bg-background">日付</div>
-                {COLUMN_LABELS.map(label => (
+                {columns.map(label => (
                   <div key={label} className="flex-1 text-center">{label}</div>
                 ))}
               </div>
@@ -206,7 +209,7 @@ export const PrivateBookingSlotGrid = memo(function PrivateBookingSlotGrid({
                     <div className={`text-xs ${weekdayColor}`}>({WEEKDAYS[dayOfWeek]})</div>
                   </div>
 
-                  {COLUMN_LABELS.map(label => {
+                  {columns.map(label => {
                     const slot = daySlots.find(s => s.label === label)
                     if (!slot) {
                       return (
