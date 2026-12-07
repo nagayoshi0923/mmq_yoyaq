@@ -64,6 +64,8 @@ interface PrivateBookingFormProps {
   onRetryAvailability?: () => void
   /** 受付範囲。days が null（読み込み中・読めなかった）の間は日付・枠を出さず、確認中・再試行を出す（Codex 点検 不具合 5） */
   horizon?: PrivateBookingHorizonState
+  /** `${date}-${label}` → その枠が空いている店舗 id（店舗が2つ以上のとき）。表のマスに店舗名を出す */
+  slotStoreIds?: Record<string, string[]>
 }
 
 export const PrivateBookingForm = memo(function PrivateBookingForm({
@@ -84,6 +86,7 @@ export const PrivateBookingForm = memo(function PrivateBookingForm({
   availabilityError = null,
   onRetryAvailability,
   horizon,
+  slotStoreIds,
 }: PrivateBookingFormProps) {
   const [weekendOnly, setWeekendOnly] = useState(false)
   const [times, setTimes] = useState<Array<'午前' | '午後' | '夜'>>(['午前', '午後', '夜'])
@@ -97,6 +100,17 @@ export const PrivateBookingForm = memo(function PrivateBookingForm({
     () => (weekendOnly ? availableDates.filter((d) => isWeekendOrHoliday(d, isCustomHoliday)) : availableDates),
     [availableDates, weekendOnly, isCustomHoliday],
   )
+
+  // 枠ごとの空いている店舗名（選んでいる店舗の並び順。略称があれば略称）
+  const storeNamesByKey = useMemo(() => {
+    if (!slotStoreIds) return undefined
+    const nameOf = new Map(stores.map((s) => [s.id, s.short_name || s.name]))
+    const out: Record<string, string[]> = {}
+    for (const [key, ids] of Object.entries(slotStoreIds)) {
+      out[key] = selectedStoreIds.filter((id) => ids.includes(id)).map((id) => nameOf.get(id) ?? '').filter(Boolean)
+    }
+    return out
+  }, [slotStoreIds, stores, selectedStoreIds])
 
   const gridSelectedSlots = useMemo(() =>
     selectedSlots.map(s => ({
@@ -210,6 +224,8 @@ export const PrivateBookingForm = memo(function PrivateBookingForm({
         isNextMonthDisabled={isNextMonthDisabled}
         availableDates={shownDates}
         columns={times}
+        storeNamesByKey={storeNamesByKey}
+        hideSlotLabel
         slotsByDate={slotAvailability.slotsByDate}
         selectedSlots={gridSelectedSlots}
         onSlotToggle={handleSlotToggle}
