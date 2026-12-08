@@ -1,6 +1,6 @@
 // 公演を読む期間の計算（2026-10-25 社長報告「カレンダーが 12 月以降に切り替えられない」・「もっと見る」）
 import { describe, expect, it } from 'vitest'
-import { browseLimits, defaultBookingRangeEnd, extraMonthsToLoad, monthEnd, monthLoadStatus, monthsBetween, requiredUntil, uniqueById } from './bookingRange'
+import { browseLimits, defaultBookingRangeEnd, extraMonthsToLoad, monthEnd, monthLoadStatus, monthsBetween, platformMaxPickDate, platformNeededUntil, requiredUntil, uniqueById } from './bookingRange'
 
 describe('最初に読む期間と読み足す月', () => {
   it('最初は今月を含む 3 か月（10/25 なら 12/31、12 月なら翌年 2 月末、うるう年）', () => {
@@ -67,5 +67,22 @@ describe('カレンダー・リストの月の状態', () => {
     expect(monthLoadStatus('2027-02', '2026-12-31', '2026-12', extra, 'pending')).toBe('loading')
     // 今回の取得に失敗したら、古い上限で空と見せず失敗にする（再読み込みできる）
     expect(monthLoadStatus('2027-02', '2026-12-31', '2026-12', extra, 'error')).toBe('error')
+  })
+})
+
+describe('全体トップで読み足す期間（issue #1207）', () => {
+  it('「今月」は来月末まで読む（1/1 に開くと 2/26 以降が抜けていた）', () => {
+    expect(platformNeededUntil('month', '2027-01-01', '2027-01-30', null)).toBe('2027-02-28')
+    expect(extraMonthsToLoad('2027-02-25', platformNeededUntil('month', '2027-01-01', '2027-01-30', null))).toEqual(['2027-02'])
+  })
+  it('既定は範囲の終わり、日付指定は選んだ日、それ以外は読み足さない', () => {
+    expect(platformNeededUntil('upcoming', '2026-12-09', '2027-01-07', null)).toBe('2027-01-07')
+    expect(platformNeededUntil('date', '2026-12-09', '2027-01-07', '2027-02-10')).toBe('2027-02-10')
+    expect(platformNeededUntil('date', '2026-12-09', '2027-01-07', '2026-12-01')).toBeNull()
+    expect(platformNeededUntil('week', '2026-12-09', '2027-01-07', null)).toBeNull()
+  })
+  it('日付ピッカーは来月末まで選べる（最初に読む期間のほうが先ならそちら）', () => {
+    expect(platformMaxPickDate('2027-01-01', '2027-02-25')).toBe('2027-02-28')
+    expect(platformMaxPickDate('2026-12-20', '2027-02-13')).toBe('2027-02-13')
   })
 })
