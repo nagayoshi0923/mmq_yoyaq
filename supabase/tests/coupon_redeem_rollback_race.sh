@@ -12,7 +12,10 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
 DB_URL="${DB_URL:-$(npx --no-install supabase status --output json 2>/dev/null | jq -r '.DB_URL' 2>/dev/null || true)}"
 DB_URL="${DB_URL:-postgresql://postgres:postgres@127.0.0.1:54322/postgres}"
-case "$DB_URL" in *127.0.0.1*|*localhost*) ;; *) echo "手元の DB 以外では流さない: $DB_URL" >&2; exit 2 ;; esac
+# 接続先は URL を解析したホスト名の完全一致で判定する（文字列の部分一致だと、パスワードや別ホスト名に localhost を含むリモート DB も通る。
+# ?host= / ?hostaddr= は libpq がホストより優先するので拒む）。拒むときも URL（資格情報を含む）は出さない（issue #1198）
+DB_HOST="$(node -e 'try { const u = new URL(process.argv[1]); if (u.searchParams.has("host") || u.searchParams.has("hostaddr")) process.exit(1); process.stdout.write(u.hostname) } catch { process.exit(1) }' "$DB_URL" 2>/dev/null || true)"
+case "$DB_HOST" in 127.0.0.1|localhost|'[::1]') ;; *) echo "手元の DB（127.0.0.1 / localhost）以外では流さない（接続先のホスト: ${DB_HOST:-読み取れない}）" >&2; exit 2 ;; esac
 ROLLBACK_FILE="${ROLLBACK_FILE:-supabase/rollbacks/20261020130000_coupon_usage_redeem.sql}"
 WORK="$(mktemp -d)"
 P=(psql "$DB_URL" -X -q -v ON_ERROR_STOP=1)
