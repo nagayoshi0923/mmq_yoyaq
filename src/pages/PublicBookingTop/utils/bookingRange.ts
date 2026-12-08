@@ -15,6 +15,26 @@ export function defaultBookingRangeEnd(today: string): string {
   return endOfJstMonthAfter(today, 2)
 }
 
+/**
+ * 全体トップで公演を読んでおく必要がある期間の終わり（issue #1207）。
+ * - 既定（今日から N 日）: その範囲の終わり
+ * - 「今月」: 0 件なら来月（1 日〜月末）に切り替えるので、来月末まで
+ * - 日付指定: 最初に読む期間より先の日を選んだら、その日まで
+ * それ以外のチップは最初に読む期間に収まるので null（読み足さない）。
+ */
+export function platformNeededUntil(preset: string, today: string, upcomingTo: string, pickedDate: string | null | undefined): string | null {
+  if (preset === 'upcoming') return upcomingTo
+  if (preset === 'month') return endOfJstMonthAfter(today, 1)
+  if (preset === 'date' && pickedDate && /^\d{4}-\d{2}-\d{2}$/.test(pickedDate) && pickedDate >= today) return pickedDate
+  return null
+}
+
+/** 全体トップの日付ピッカーで選べる最後の日: 最初に読む期間の終わりと来月末の遅いほう（issue #1207） */
+export function platformMaxPickDate(today: string, initialEnd: string): string {
+  const nextMonthEnd = endOfJstMonthAfter(today, 1)
+  return initialEnd > nextMonthEnd ? initialEnd : nextMonthEnd
+}
+
 /** YYYY-MM の月末（YYYY-MM-DD） */
 export function monthEnd(month: string): string {
   const [y, m] = month.split('-').map(Number)

@@ -46,7 +46,7 @@ import {
   upcomingRange,
   type DateRange,
 } from '@/lib/publicPerformanceSearch'
-import { extraMonthsToLoad, uniqueById } from '@/pages/PublicBookingTop/utils/bookingRange'
+import { extraMonthsToLoad, platformMaxPickDate, platformNeededUntil, uniqueById } from '@/pages/PublicBookingTop/utils/bookingRange'
 import { useExtraPlatformMonths } from './hooks/useExtraPlatformMonths'
 import { usePlatformNewArrivalNext } from './hooks/usePlatformNewArrivalNext'
 import { newArrivalPerformances } from '@/components/public-top/newArrivalNextEvents'
@@ -69,7 +69,8 @@ export function PlatformTop() {
     return () => window.clearInterval(t)
   }, [])
   const today = todayJst(new Date(nowMs))
-  const maxDate = addJstDays(today, PLATFORM_RANGE_DAYS)
+  // 「今月」が来月に切り替わったときも来月末まで選べるように（issue #1207）
+  const maxDate = platformMaxPickDate(today, addJstDays(today, PLATFORM_RANGE_DAYS))
 
   const { data, isLoading, isFetching, isFetchedAfterMount, isError } = useQuery({
     queryKey: ['platform-top-v2', today],
@@ -86,7 +87,8 @@ export function PlatformTop() {
   // 最初に読む 55 日より先は、「もっと見る」で要る月だけ月ごとに読む。上限は予約を受け付けている公開の公演のいちばん先の日
   // （読めなかったときは今日から 1 年。月ごとに読むので取りすぎない）
   const moreUntil = data ? (data.latestPublicDateError ? addJstDays(today, 365) : data.latestPublicDate) : null
-  const cardsUntilRaw = search.preset === DEFAULT_DATE_PRESET ? upcomingRange(today, cardWindows).to : null
+  // 既定の範囲・「今月」から切り替わる来月・先の日付指定のどれでも、最初に読む 55 日より先は月ごとに読み足す（issue #1207）
+  const cardsUntilRaw = platformNeededUntil(search.preset, today, upcomingRange(today, cardWindows).to, search.date)
   const cardsUntil = cardsUntilRaw && moreUntil && cardsUntilRaw > moreUntil ? moreUntil : cardsUntilRaw
   const loadedUntil = data?.loadedUntil ?? addJstDays(today, PLATFORM_RANGE_DAYS)
   const extraMonths = useMemo(() => (data?.context ? extraMonthsToLoad(loadedUntil, cardsUntil) : []), [data, loadedUntil, cardsUntil])
@@ -233,7 +235,7 @@ export function PlatformTop() {
           onOpen={openCard}
           canShowMore={search.preset === DEFAULT_DATE_PRESET && !!moreUntil && range.to < moreUntil}
           onMore={() => updateSearch({ windows: cardWindows + 1 })}
-          extraState={search.preset === DEFAULT_DATE_PRESET ? extra.state : 'ready'}
+          extraState={extraMonths.length > 0 ? extra.state : 'ready'}
           onRetryExtra={extra.retry}
         />
 
@@ -275,4 +277,3 @@ export function PlatformTop() {
     </div>
   )
 }
-
