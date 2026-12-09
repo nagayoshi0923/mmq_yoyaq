@@ -555,7 +555,7 @@ export function ScenarioDetailPage({ scenarioId, onClose, organizationSlug }: Sc
       </div>
 
       {/* スティッキーヘッダー */}
-      <div className="bg-background border-b sticky top-0 z-10">
+      <div className="bg-background border-b sticky below-site-header z-10">
         <div className="container mx-auto max-w-7xl px-4">
           
           {/* 2行目: モバイル用シナリオ概要（スクロール時にアニメーション表示） */}
@@ -625,7 +625,7 @@ export function ScenarioDetailPage({ scenarioId, onClose, organizationSlug }: Sc
 
           {/* 右サイドバー - チケット購入 */}
           <div className="md:col-span-5">
-            <div className="md:sticky md:top-[50px] space-y-3">
+            <div className="md:sticky md:top-[98px] space-y-3">
               <PrivateBookingStatusNote
                 status={privateStatus}
                 hasEvents={events.length > 0}
@@ -635,7 +635,7 @@ export function ScenarioDetailPage({ scenarioId, onClose, organizationSlug }: Sc
                 }}
               />
               {/* タブ: 公演日程 / 貸切リクエスト */}
-              <div ref={tabsRef} className="scroll-mt-16">
+              <div ref={tabsRef} className="scroll-mt-28">
               <Tabs 
                 value={activeTab}
                 className="w-full" 

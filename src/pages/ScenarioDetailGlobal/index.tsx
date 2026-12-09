@@ -462,7 +462,7 @@ export function ScenarioDetailGlobal({ scenarioSlug, onClose }: ScenarioDetailGl
       <div className="flex-1 max-w-6xl mx-auto px-4 py-6 md:py-8">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
           <div className="lg:col-span-1">
-            <div className="sticky top-4 space-y-4">
+            <div className="sticky top-16 space-y-4">
               <div className="relative">
                 {scenario.key_visual_url ? (
                   <img src={scenario.key_visual_url} alt={scenario.title} className="w-full shadow-lg" style={{ borderRadius: 0 }} />
