@@ -1,4 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+
+vi.mock('@/lib/api', () => ({ scenarioApi: { getPublic: vi.fn() } }))
+
 import { featuredPrivateIds, sortForPicker, type PrivateScenarioRow } from './orgPrivateScenarios'
 import { filterPrivateScenarios } from '@/components/private-booking/PrivateScenarioGrid'
 
