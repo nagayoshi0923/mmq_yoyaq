@@ -38,10 +38,10 @@ const PLANS = [
   },
   {
     name: '予約サイト公開',
-    price: '¥30',
-    period: '/公演1回',
-    note: '月の上限は¥4,980。それ以上はかかりません',
-    description: '予約が入った公演の分だけのお支払い',
+    price: '¥0',
+    period: '2029年末まで',
+    note: '2030年からは公演1回¥30（月の上限¥4,980）',
+    description: '今なら予約サイトも無料',
     features: [
       { text: '管理サイトの全機能', included: true },
       { text: '24時間オンライン予約受付', included: true },
@@ -65,14 +65,18 @@ const FAQ_ITEMS = [
   },
   {
     q: '予約サイトを公開しなくても使えますか？',
-    a: 'はい、予約サイトを公開せずに管理機能だけを無料でお使いいただけます。予約受付が必要になったタイミングで有料プランをご検討ください。',
+    a: 'はい、予約サイトを公開せずに管理機能だけを無料でお使いいただけます。予約受付が必要になったら、予約サイトを公開してください（2029年末まで無料）。',
   },
   {
-    q: '予約サイト公開の料金はどう数えますか？',
+    q: '予約サイト公開はいつまで無料ですか？',
+    a: '2029年12月31日まで無料です。2030年1月からは、予約が入った公演1回ごとに30円（月の上限4,980円）になります。',
+  },
+  {
+    q: '2030年からの料金はどう数えますか？',
     a: '予約サイトから予約が入り、実際に開催した公演1回ごとに30円です。参加人数や予約の件数に関係なく、1回の公演を1回と数えます（貸切も1回）。予約が0件の公演や、中止になった公演は数えません。1か月の合計が4,980円に達したら、その月はそれ以上かかりません。',
   },
   {
-    q: '予約が入らなかった月も料金はかかりますか？',
+    q: '2030年以降、予約が入らなかった月も料金はかかりますか？',
     a: 'かかりません。予約が入った公演が0回の月は0円です。',
   },
   {
@@ -112,8 +116,8 @@ export function PricingPage() {
           </h1>
           <p className="text-xl text-white/90 max-w-2xl mx-auto">
             管理機能はずっと無料。<br />
-            予約サイトは公演1回30円、月4,980円が上限です。<br />
-            まずは無料プランからお試しください。
+            予約サイトも2029年末まで無料です。<br />
+            まずは無料でお試しください。
           </p>
         </div>
       </section>
@@ -199,7 +203,7 @@ export function PricingPage() {
                 <tr className="border-b">
                   <th className="px-6 py-4 text-left text-sm font-semibold text-gray-900">機能</th>
                   <th className="px-6 py-4 text-center text-sm font-semibold text-gray-900">管理サイト<br /><span className="text-xs font-normal text-gray-500">無料</span></th>
-                  <th className="px-6 py-4 text-center text-sm font-semibold" style={{ color: THEME.primary }}>予約サイト公開<br /><span className="text-xs font-normal">公演1回¥30（月の上限¥4,980）</span></th>
+                  <th className="px-6 py-4 text-center text-sm font-semibold" style={{ color: THEME.primary }}>予約サイト公開<br /><span className="text-xs font-normal">2029年末まで無料<br />（2030年〜 公演1回¥30・月の上限¥4,980）</span></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200">

@@ -224,7 +224,7 @@ export function ForBusinessPage() {
             <div>
               <div className="inline-flex items-center gap-2 bg-white/10 border border-white/20 rounded-full px-4 py-1.5 mb-6 text-sm text-white/70">
                 <Zap className="w-3.5 h-3.5" style={{ color: PRIMARY }} />
-                オプション / 公演1回¥30（月の上限¥4,980）
+                オプション / 2029年末まで無料
               </div>
               <p className="text-sm font-bold tracking-widest mb-3" style={{ color: PRIMARY }}>BOOKING SITE</p>
               <h2 className="text-3xl md:text-4xl font-black text-white leading-tight mb-6">
@@ -233,7 +233,7 @@ export function ForBusinessPage() {
               <p className="text-white/60 text-sm leading-relaxed mb-8">
                 管理機能に加えて、お客様向けの予約サイトを公開できます。
                 24時間自動受付・自動メール送信で、予約対応の手間をゼロに。
-                料金は予約が入った公演の分だけ（1回30円）。月4,980円を超えた分はかかりません。
+                2029年末まで無料。2030年からは予約が入った公演1回30円（月4,980円が上限）です。
               </p>
               <ul className="space-y-3 mb-8">
                 {BOOKING_FEATURES.map(text => (

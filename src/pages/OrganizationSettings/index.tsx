@@ -305,7 +305,7 @@ export default function OrganizationSettings() {
             {/* 予約サイト公開の申請ステータス */}
             {organization.plan === 'free' && (
               <div className="border rounded-lg p-4 space-y-3">
-                <p className="text-sm font-medium">予約サイト公開（公演1回 ¥30・月の上限 ¥4,980）</p>
+                <p className="text-sm font-medium">予約サイト公開（2029年末まで無料。2030年から公演1回 ¥30・月の上限 ¥4,980）</p>
                 <p className="text-xs text-muted-foreground leading-relaxed">
                   24時間オンライン予約受付・自動メール送信・予約サイトのカスタマイズが利用できます。
                 </p>
