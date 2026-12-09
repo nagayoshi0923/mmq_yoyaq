@@ -69,6 +69,18 @@ const BOOKING_FEATURES = [
   '貸切グループ予約対応',
 ]
 
+const HERO_POINTS = [
+  { label: '管理機能', value: '0円', sub: 'ずっと無料' },
+  { label: '予約サイト', value: '0円', sub: '2029年末まで' },
+  { label: '店舗・スタッフ', value: '無制限', sub: '数の制限なし' },
+]
+
+const PRICE_ROWS = [
+  { name: '管理機能', detail: 'スケジュール・スタッフ・売上・シナリオ管理など', price: 'ずっと0円' },
+  { name: '予約サイト', detail: 'お客様がネットで予約できるページ', price: '2029年12月31日まで0円' },
+  { name: '予約サイト（2030年から）', detail: '予約が入って開催した公演1回ごと。人数は関係なし', price: '1回30円（月の上限4,980円）' },
+]
+
 const STEPS = [
   {
     number: '01',
@@ -87,6 +99,12 @@ const STEPS = [
     title: 'すぐに使い始める',
     desc: 'スケジュール管理・売上管理・スタッフ管理をすぐに開始できます。',
     time: '即日',
+  },
+  {
+    number: '04',
+    title: '予約サイトを公開する',
+    desc: '予約を受けたいときは、組織設定から申請。MMQ運営の確認後に公開されます。',
+    time: '任意',
   },
 ]
 
@@ -114,7 +132,7 @@ export function ForBusinessPage() {
         <div className="relative z-10 text-center px-4 max-w-4xl mx-auto">
           <div className="inline-flex items-center gap-2 bg-white/10 border border-white/20 rounded-full px-4 py-1.5 mb-8 text-sm text-white/70">
             <Building2 className="w-3.5 h-3.5" style={{ color: PRIMARY }} />
-            マーダーミステリー店舗向け管理プラットフォーム
+            マーダーミステリー店舗向け
           </div>
 
           <h1 className="text-4xl md:text-6xl font-black text-white leading-tight tracking-tight mb-6">
@@ -122,11 +140,19 @@ export function ForBusinessPage() {
             <span style={{ color: PRIMARY }}>まるごと解消。</span>
           </h1>
 
-          <p className="text-base md:text-lg text-white/60 max-w-2xl mx-auto mb-10 leading-relaxed">
-            MMQは、マーダーミステリー店舗のスケジュール・スタッフ・売上管理をひとつにまとめた
-            プラットフォームです。<br />
-            <span className="text-white/80 font-semibold">管理機能はずっと無料</span>でご利用いただけます。
+          <p className="text-base md:text-lg text-white/60 max-w-2xl mx-auto mb-8 leading-relaxed">
+            公演スケジュール・スタッフ・売上の管理と、お客様向けの予約サイトをひとつにまとめたマーダーミステリー店舗向けのサービスです。
           </p>
+
+          <div className="grid grid-cols-3 max-w-2xl mx-auto mb-10 border border-white/15 divide-x divide-white/15 text-left">
+            {HERO_POINTS.map(({ label, value, sub }) => (
+              <div key={label} className="px-3 py-3 md:px-5 md:py-4">
+                <p className="text-white/50 text-xs mb-1">{label}</p>
+                <p className="text-white text-lg md:text-2xl font-black leading-tight">{value}</p>
+                <p className="text-white/50 text-xs mt-1">{sub}</p>
+              </div>
+            ))}
+          </div>
 
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Button
@@ -224,16 +250,14 @@ export function ForBusinessPage() {
             <div>
               <div className="inline-flex items-center gap-2 bg-white/10 border border-white/20 rounded-full px-4 py-1.5 mb-6 text-sm text-white/70">
                 <Zap className="w-3.5 h-3.5" style={{ color: PRIMARY }} />
-                オプション / 2029年末まで無料
+                2029年末まで無料
               </div>
               <p className="text-sm font-bold tracking-widest mb-3" style={{ color: PRIMARY }}>BOOKING SITE</p>
               <h2 className="text-3xl md:text-4xl font-black text-white leading-tight mb-6">
                 予約サイトも<br />公開できます
               </h2>
               <p className="text-white/60 text-sm leading-relaxed mb-8">
-                管理機能に加えて、お客様向けの予約サイトを公開できます。
-                24時間自動受付・自動メール送信で、予約対応の手間をゼロに。
-                2029年末まで無料。2030年からは予約が入った公演1回30円（月4,980円が上限）です。
+                お客様がネットで公演を予約できるページを公開できます。予約の受付から確認メールの送信まで自動なので、電話やDMでのやりとりが減ります。
               </p>
               <ul className="space-y-3 mb-8">
                 {BOOKING_FEATURES.map(text => (
@@ -295,14 +319,39 @@ export function ForBusinessPage() {
         </div>
       </section>
 
+      {/* ═══ 料金 ═══ */}
+      <section className="py-20 px-4 bg-muted">
+        <div className="max-w-3xl mx-auto">
+          <div className="text-center mb-10">
+            <p className="text-sm font-bold tracking-widest mb-3 text-muted-foreground">PRICE</p>
+            <h2 className="text-3xl md:text-4xl font-black text-foreground">料金</h2>
+            <p className="text-muted-foreground mt-3 text-sm">初期費用・契約期間の縛りはありません。</p>
+          </div>
+          <div className="bg-white border border-border divide-y divide-border">
+            {PRICE_ROWS.map(({ name, detail, price }) => (
+              <div key={name} className="flex flex-col md:flex-row md:items-center gap-1 md:gap-6 px-5 py-4">
+                <div className="flex-1 min-w-0">
+                  <p className="font-bold text-foreground">{name}</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">{detail}</p>
+                </div>
+                <p className="font-bold md:text-right" style={{ color: PRIMARY }}>{price}</p>
+              </div>
+            ))}
+          </div>
+          <p className="text-center mt-6 text-sm">
+            <Link to="/pricing" className="underline text-muted-foreground hover:text-foreground">料金の数え方・よくある質問を見る</Link>
+          </p>
+        </div>
+      </section>
+
       {/* ═══ 始め方 ═══ */}
       <section className="py-20 px-4 bg-white">
         <div className="max-w-4xl mx-auto text-center">
           <p className="text-sm font-bold tracking-widest mb-3 text-gray-400">HOW TO START</p>
           <h2 className="text-3xl md:text-4xl font-black text-gray-900 mb-14">
-            3ステップで始められます
+            4ステップで始められます
           </h2>
-          <div className="grid md:grid-cols-3 gap-8">
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
             {STEPS.map(({ number, title, desc, time }) => (
               <div key={number} className="text-left">
                 <div
@@ -313,7 +362,7 @@ export function ForBusinessPage() {
                 </div>
                 <div className="flex items-center gap-2 mb-2">
                   <h3 className="font-bold text-gray-900">{title}</h3>
-                  <span className="text-xs text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full">
+                  <span className="text-xs text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">
                     <Clock className="w-3 h-3 inline mr-1" />{time}
                   </span>
                 </div>
@@ -329,9 +378,9 @@ export function ForBusinessPage() {
         <div className="max-w-4xl mx-auto">
           <div className="grid md:grid-cols-3 gap-6 text-center">
             {[
-              { icon: Shield, title: 'セキュリティ', desc: 'Supabase による認証・データ暗号化。安心してご利用いただけます。' },
+              { icon: Shield, title: 'セキュリティ', desc: 'ログインと保存データは暗号化して守っています。' },
               { icon: Star, title: 'クインズワルツ採用実績', desc: '国内最大級のマーダーミステリー専門店が実際に使用しています。' },
-              { icon: Globe, title: 'いつでも解約可能', desc: '契約期間の縛りはありません。いつでも無料プランに戻せます。' },
+              { icon: Globe, title: 'いつでも解約可能', desc: '契約期間の縛りはありません。いつでもやめられます。' },
             ].map(({ icon: Icon, title, desc }) => (
               <div key={title} className="p-6">
                 <div className="w-12 h-12 mx-auto mb-4 rounded-full bg-white border border-gray-200 flex items-center justify-center">
@@ -355,7 +404,8 @@ export function ForBusinessPage() {
             まずは<span style={{ color: PRIMARY }}>無料</span>で<br />試してみてください。
           </h2>
           <p className="text-white/50 mb-10 text-sm leading-relaxed">
-            管理機能はずっと無料。店舗数・スタッフ数の制限もありません。
+            管理機能はずっと無料、予約サイトも2029年末まで無料。<br />
+            店舗数・スタッフ数の制限もありません。
           </p>
           <Button
             size="lg"
