@@ -12,6 +12,7 @@ import { AlertTriangle, RefreshCw } from 'lucide-react'
 import { PrivateBookingHorizonNotice } from '@/components/private-booking/PrivateBookingHorizonNotice'
 import type { PrivateBookingHorizonState } from '@/lib/privateBookingHorizon'
 import { isWeekendOrHoliday } from '../utils/pricingUtils'
+import { addJstDays } from '@/utils/jstDate'
 
 interface Store {
   id: string
@@ -66,6 +67,11 @@ interface PrivateBookingFormProps {
   horizon?: PrivateBookingHorizonState
   /** `${date}-${label}` → その枠が空いている店舗 id（店舗が2つ以上のとき）。表のマスに店舗名を出す */
   slotStoreIds?: Record<string, string[]>
+  /**
+   * 何日分ずつ出すか（組織トップの「貸切で遊ぶ」で 14。えいきち 2026-12-09）。
+   * 指定すると受付締切を過ぎた日は出さず、申し込める最初の日から N 日分だけ出し、「次の2週間を見る」で広げる。未指定なら月の全日
+   */
+  windowDays?: number
 }
 
 export const PrivateBookingForm = memo(function PrivateBookingForm({
@@ -87,6 +93,7 @@ export const PrivateBookingForm = memo(function PrivateBookingForm({
   onRetryAvailability,
   horizon,
   slotStoreIds,
+  windowDays,
 }: PrivateBookingFormProps) {
   const [weekendOnly, setWeekendOnly] = useState(false)
   const [times, setTimes] = useState<Array<'午前' | '午後' | '夜'>>(['午前', '午後', '夜'])
@@ -100,6 +107,11 @@ export const PrivateBookingForm = memo(function PrivateBookingForm({
     () => (weekendOnly ? availableDates.filter((d) => isWeekendOrHoliday(d, isCustomHoliday)) : availableDates),
     [availableDates, weekendOnly, isCustomHoliday],
   )
+
+  // 何日分ずつ出すとき: 月が変わったら最初の N 日に戻す
+  const [windowCount, setWindowCount] = useState(1)
+  const monthKey = `${currentMonth.getFullYear()}-${currentMonth.getMonth()}`
+  useEffect(() => { setWindowCount(1) }, [monthKey])
 
   // 枠ごとの空いている店舗名（選んでいる店舗の並び順。略称があれば略称）
   const storeNamesByKey = useMemo(() => {
@@ -135,6 +147,15 @@ export const PrivateBookingForm = memo(function PrivateBookingForm({
     deadline.setDate(today.getDate() + deadlineDays)
     return dateObj < deadline
   }, [deadlineDays])
+
+  const { gridDates, hasMoreInMonth } = useMemo(() => {
+    if (!windowDays) return { gridDates: shownDates, hasMoreInMonth: false }
+    const open = shownDates.filter((d) => !isTooSoon(d))
+    if (open.length === 0) return { gridDates: open, hasMoreInMonth: false }
+    const until = addJstDays(open[0], windowDays * windowCount - 1)
+    const inWindow = open.filter((d) => d <= until)
+    return { gridDates: inWindow, hasMoreInMonth: inWindow.length < open.length }
+  }, [windowDays, windowCount, shownDates, isTooSoon])
 
   // Auto-select when only one store
   useEffect(() => {
@@ -222,7 +243,7 @@ export const PrivateBookingForm = memo(function PrivateBookingForm({
         onMonthChange={onMonthChange}
         isPrevMonthDisabled={isPrevMonthDisabled}
         isNextMonthDisabled={isNextMonthDisabled}
-        availableDates={shownDates}
+        availableDates={gridDates}
         columns={times}
         storeNamesByKey={storeNamesByKey}
         hideSlotLabel
@@ -237,6 +258,17 @@ export const PrivateBookingForm = memo(function PrivateBookingForm({
         isTooSoon={isTooSoon}
         loading={loading}
       />
+      )}
+      {windowDays && hasMoreInMonth && !availabilityError && !(horizon && horizon.days === null) && (
+        <Button
+          type="button"
+          variant="outline"
+          className="mt-2 w-full border-purple-300 text-purple-700 hover:bg-purple-50"
+          onClick={() => setWindowCount((n) => n + 1)}
+          data-testid="private-booking-next-window"
+        >
+          次の2週間を見る
+        </Button>
       )}
     </div>
   )

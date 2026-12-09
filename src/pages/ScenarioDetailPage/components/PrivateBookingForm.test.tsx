@@ -96,3 +96,22 @@ it('「土日祝だけ」で土日祝の日だけ、「朝・昼・夜」で選�
   await press('朝')
   expect(seen.grid.columns).toEqual(['午前', '夜'])
 })
+
+it('windowDays を渡すと申し込める最初の日から 2 週間ずつ出し、「次の2週間を見る」で広げる（組織トップの貸切タブ。えいきち 2026-12-09）', async () => {
+  const days = Array.from({ length: 31 }, (_, i) => `2030-01-${String(i + 1).padStart(2, '0')}`)
+  await act(async () => root.render(<PrivateBookingForm {...formProps} availableDates={days} deadlineDays={0} windowDays={14} />))
+  expect(seen.grid.availableDates).toEqual(days.slice(0, 14))
+  const next = () => host.querySelector<HTMLButtonElement>('[data-testid="private-booking-next-window"]')
+  await act(async () => next()!.click())
+  expect(seen.grid.availableDates).toEqual(days.slice(0, 28))
+  await act(async () => next()!.click())
+  expect(seen.grid.availableDates).toEqual(days)
+  expect(next()).toBeNull()
+})
+
+it('windowDays なし（作品ページ）は月の全日を出し、「次の2週間を見る」は出さない', async () => {
+  const days = ['2030-01-01', '2030-01-20', '2030-01-31']
+  await act(async () => root.render(<PrivateBookingForm {...formProps} availableDates={days} />))
+  expect(seen.grid.availableDates).toEqual(days)
+  expect(host.querySelector('[data-testid="private-booking-next-window"]')).toBeNull()
+})

@@ -12,7 +12,7 @@
  * （残りわずか → 新作 → 公演スケジュール（公演に参加する／貸切で遊ぶ、日付順。カレンダー・リストは置かない） → 貸切 → はじめての方へ）。
  * 作品から探すの枠は置かない（作品は上の帯の「カタログ」から）。旧 ?view=calendar・list と /calendar・/list は公演スケジュールで開く。
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { logger } from '@/utils/logger'
@@ -30,6 +30,7 @@ import { nearlyFullPerformances, todayJst } from '@/lib/publicPerformanceSearch'
 import { FirstTimeSection, PrivateBookingSection } from '@/components/public-top/InfoSections'
 import { privateGuidePath } from '@/pages/static/guide/privateGuidePath'
 import { OrgPrivatePicker } from './components/top/OrgPrivatePicker'
+import { PRIVATE_WORK_PARAM } from './components/top/privateWorkParam'
 import { usePerformanceSearchParams } from '@/components/public-top/usePerformanceSearchParams'
 import { NearlyFullStrip } from '@/components/public-top/NearlyFullStrip'
 import { NewArrivalsSection, type NewArrivalItem } from '@/components/public-top/NewArrivalsSection'
@@ -164,7 +165,19 @@ export function PublicBookingTop({ organizationSlug }: PublicBookingTopProps) {
   }, [])
 
   // 公演スケジュールの「公演に参加する／貸切で遊ぶ」（貸切の区画と同じ案内を 2 回出さないため親で持つ）
-  const [scheduleTab, setScheduleTab] = useState<ScheduleTab>('public')
+  // ?work=（貸切で遊ぶで選んだ作品）や ?tab=private（ログインの入口から戻った）なら貸切のタブで開く
+  const privateFromUrl = (() => { const q = new URLSearchParams(location.search); return !!q.get(PRIVATE_WORK_PARAM) || q.get('tab') === 'private' })()
+  const [scheduleTab, setScheduleTab] = useState<ScheduleTab>(privateFromUrl ? 'private' : 'public')
+  useEffect(() => {
+    if (privateFromUrl) setScheduleTab('private')
+  }, [privateFromUrl])
+  // アドレスで作品が決まった状態で開いたときは、公演スケジュールの欄まで送る
+  const openedWithWorkRef = useRef(privateFromUrl)
+  useEffect(() => {
+    if (!openedWithWorkRef.current || isLoading) return
+    openedWithWorkRef.current = false
+    window.setTimeout(() => document.getElementById('search')?.scrollIntoView({ block: 'start' }), 300)
+  }, [isLoading])
   // 公演スケジュールは満席の回も薄く残す（既定は全部。空席ありで絞れる）
   const [onlyAvailable, setOnlyAvailable] = useState(false)
   const openPath = useCallback((path: string) => {
