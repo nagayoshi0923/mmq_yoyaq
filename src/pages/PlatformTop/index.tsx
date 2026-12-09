@@ -31,7 +31,7 @@ import { NewArrivalsSection, type NewArrivalItem } from '@/components/public-top
 import { buildPlatformBrowseScenarios, platformNewArrivalPicks } from '@/components/public-top/newArrivalsSource'
 import { newArrivalsPath } from '@/pages/NewArrivals/paths'
 import { fetchPrivateBookingData, fetchPrivateBookingDays, isPrivateBookingCandidate, platformPrivateBookingPath } from '@/components/public-top/privateBookingStatus'
-import { ScenarioBrowseSection, type BrowseScenario } from '@/components/public-top/ScenarioBrowseSection'
+import type { BrowseScenario } from '@/components/public-top/ScenarioBrowseSection'
 import { useScenarioMarks } from '@/components/public-top/useScenarioMarks'
 import { indexUpcoming, withFirstEventPath, type ScenarioCardData, type ScenarioCardMeta, type ScenarioCardSource } from '@/components/public-top/scenarioCards'
 import { TopHero } from '@/components/public-top/TopHero'
@@ -211,6 +211,7 @@ export function PlatformTop() {
         onAccess={() => scrollTo('organizations')}
         onPrivate={() => scrollTo('private-booking')}
         catalogPath="/scenario"
+        scenarioSearchPath={(q) => `/scenario?q=${encodeURIComponent(q)}`}
         area={{
           value: search.area ?? null,
           options: prefectures.map((p) => ({ value: p, label: shortPrefecture(p) })),
@@ -220,22 +221,6 @@ export function PlatformTop() {
 
       <main className="mx-auto max-w-4xl space-y-3 px-3.5 py-3 sm:px-4 md:py-5">
         <NewArrivalsSection items={newArrivals} lead="全国の公開作品から、新しい物語を見つけよう" allPath={newArrivalsPath()} marks={marks} onOpen={openCard} />
-
-        {/* 作品から探す（名前の検索・タグ）は上のほうに置く（2026-12-09 えいきち） */}
-        {browseScenarios.length > 0 && (
-          <ScenarioBrowseSection
-            compact
-            scenarios={browseScenarios}
-            catalogPath="/scenario"
-            allLabel={(n) => `すべての作品（全国 ${n}）›`}
-            footnote="作品を押すと、上演している店舗と次の公演が見られます。"
-            searchPath={(q) => `/scenario?q=${encodeURIComponent(q)}`}
-            marks={marks}
-            primaryColor={primaryColor}
-            allButtonLabel="カタログを見る"
-            onOpen={openCard}
-          />
-        )}
 
         <NearlyFullStrip performances={nearlyFull} source={cardSource} marks={marks} aside={`${search.area ? shortPrefecture(search.area) : "全店舗"}・日付順`} onOpen={openCard} />
 
