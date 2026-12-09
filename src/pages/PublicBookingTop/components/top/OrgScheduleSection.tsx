@@ -7,10 +7,19 @@ import { SeatChips } from '@/components/public-top/SeatChips'
 import { StorePicker, type StoreOption } from '@/components/public-top/StorePicker'
 import { TopSection } from '@/components/public-top/TopSection'
 import { comparePerformances, describeDateRange, isBookableNow, performanceDetailPath, type DateRange, type PublicPerformance } from '@/lib/publicPerformanceSearch'
-import { formatJstMonthDay } from '@/utils/jstDate'
+import { formatJstWeekday } from '@/utils/jstDate'
+import { isJapaneseHoliday } from '@/utils/japaneseHolidays'
 import { cn } from '@/lib/utils'
 
 export type ScheduleTab = 'public' | 'private'
+
+/** 日付の帯の文字（「12月10日（木）」。時刻「14:00」と形を変えて見分けやすくする） */
+function dateBandLabel(date: string): { day: string; weekday: string; tone: 'sat' | 'sun' | 'plain' } {
+  const [, m, d] = date.split('-').map(Number)
+  const weekday = formatJstWeekday(date)
+  const tone = weekday === '日' || isJapaneseHoliday(date) ? 'sun' : weekday === '土' ? 'sat' : 'plain'
+  return { day: `${m}月${d}日`, weekday, tone }
+}
 
 /** 貸切の色（本番の貸切の区画 TopSection tone="accent" と同じ紫） */
 const PRIVATE_VIOLET = '#7c3aed'
@@ -119,8 +128,16 @@ export function OrgScheduleSection({
           ) : (
             <div className="mt-1" data-testid="schedule-list">
               {byDate.map(([date, list]) => (
-                <div key={date} className="mt-2">
-                  <h3 className="border-b border-border pb-1 text-sm font-bold">{formatJstMonthDay(date, true)}</h3>
+                <div key={date} className="mt-3">
+                  {(() => {
+                    const band = dateBandLabel(date)
+                    return (
+                      <h3 className="flex items-baseline gap-1 rounded-sm bg-muted px-2.5 py-1.5 text-sm font-bold" data-testid="schedule-date">
+                        <span>{band.day}</span>
+                        <span className={cn(band.tone === 'sun' && 'text-red-600', band.tone === 'sat' && 'text-blue-600')}>（{band.weekday}）</span>
+                      </h3>
+                    )
+                  })()}
                   <ul className="divide-y divide-border">
                     {list.map((p) => {
                       const full = p.available_seats <= 0
@@ -129,9 +146,9 @@ export function OrgScheduleSection({
                           <button
                             type="button"
                             onClick={() => onOpen(performanceDetailPath(p))}
-                            className={cn('flex w-full items-center gap-2.5 py-2 text-left hover:bg-muted/50', full && 'text-muted-foreground')}
+                            className={cn('flex w-full items-center gap-2.5 py-2 text-left hover:bg-muted/50 sm:gap-3', full && 'text-muted-foreground')}
                           >
-                            <span className="w-11 shrink-0 text-sm font-bold tabular-nums">{p.start_time.slice(0, 5)}</span>
+                            <span className="w-11 shrink-0 pl-1 text-sm tabular-nums text-foreground/75">{p.start_time.slice(0, 5)}</span>
                             <KeyVisualThumb src={p.key_visual_url} alt="" seed={p.scenario_id} width={64} className={cn('h-10 w-[30px] shrink-0 rounded-sm', full && 'opacity-50')} />
                             <span className="min-w-0 flex-1">
                               <span className="block truncate text-sm font-bold">{p.title}</span>
