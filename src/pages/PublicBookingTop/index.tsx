@@ -29,6 +29,7 @@ import { autoOrganizationTagline } from '@/lib/publicStoreName'
 import { nearlyFullPerformances, todayJst } from '@/lib/publicPerformanceSearch'
 import { FirstTimeSection, PrivateBookingSection } from '@/components/public-top/InfoSections'
 import { privateGuidePath } from '@/pages/static/guide/privateGuidePath'
+import { OrgPrivatePicker } from './components/top/OrgPrivatePicker'
 import { usePerformanceSearchParams } from '@/components/public-top/usePerformanceSearchParams'
 import { NearlyFullStrip } from '@/components/public-top/NearlyFullStrip'
 import { NewArrivalsSection, type NewArrivalItem } from '@/components/public-top/NewArrivalsSection'
@@ -252,7 +253,7 @@ export function PublicBookingTop({ organizationSlug }: PublicBookingTopProps) {
         headerImageUrl={organizationHeaderImageUrl}
         onFirstTime={() => navigate('/guide')}
         onAccess={() => scrollTo('store-access')}
-        onPrivate={() => scrollTo(scheduleTab === 'private' ? 'search' : 'private-booking')}
+        onPrivate={() => { setScheduleTab('private'); scrollTo('search') }}
         catalogPath={slug ? `/${slug}/catalog` : '/scenario'}
       />
 
@@ -283,7 +284,7 @@ export function PublicBookingTop({ organizationSlug }: PublicBookingTopProps) {
           tab={scheduleTab}
           onTabChange={setScheduleTab}
           privateText="4〜8 人集まれば、好きな作品を好きな日に。候補日を出して、メンバーの都合を聞いて、店舗に申し込むまでサイトで完結します。"
-          privatePath={`/${slug}/private-booking-select`}
+          privatePicker={scheduleTab === 'private' ? <OrgPrivatePicker organizationId={organizationId ?? null} slug={slug} /> : null}
           privateGuidePath={privateGuidePath(slug)}
           onOpen={openPath}
         />

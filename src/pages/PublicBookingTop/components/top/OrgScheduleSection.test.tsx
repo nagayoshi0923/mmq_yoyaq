@@ -35,7 +35,7 @@ function render(performances: PublicPerformance[], opts: { tab?: ScheduleTab; on
         tab={opts.tab ?? 'public'}
         onTabChange={() => {}}
         privateText="4〜8 人集まれば貸切で遊べます。"
-        privatePath="/queens-waltz/private-booking-select"
+        privatePicker={<div data-testid="picker-stub">作品選び</div>}
         privateGuidePath="/queens-waltz/guide/private"
         onOpen={() => {}}
       />
@@ -69,9 +69,10 @@ describe('組織トップの公演スケジュール（本番の見た目・新U
     expect(render(list)).not.toContain('締切済み')
   })
 
-  it('「貸切で遊ぶ」に切り替えると、公演の行の代わりに貸切できる作品と貸切の流れへの案内', () => {
+  it('「貸切で遊ぶ」に切り替えると、公演の行の代わりにタブの中で作品を選べる（別の画面へ飛ばさない）', () => {
     const html = render([perf({})], { tab: 'private' })
-    expect(html).toContain('href="/queens-waltz/private-booking-select"')
+    expect(html).toContain('data-testid="picker-stub"')
+    expect(html).not.toContain('private-booking-select')
     expect(html).toContain('href="/queens-waltz/guide/private"')
     expect(html).not.toContain('作品A')
   })

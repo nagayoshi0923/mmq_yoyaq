@@ -152,14 +152,13 @@ describe('強制スクロールしない（QW-20261022-013）', () => {
 })
 
 describe('組織トップから（/{org}/private-booking-select、日付なし）', () => {
-  it('組織を選んだ状態で開き、「別の店舗を選ぶ」は貸切を始めるページへ', async () => {
+  it('組織を選んだ状態で開き、別の組織には切り替えさせない（えいきち 2026-12-09「組織変えることができるじゃん」）', async () => {
     await render('/queens-waltz/private-booking-select', 'queens-waltz')
     expect(host.querySelector('[data-testid="selected-organization"]')?.textContent).toContain('クインズワルツ')
     await vi.waitFor(() => expect(titles()).toEqual(['ファクター', '馬場だけ']))
     await act(async () => buttons('高田馬場店')[0].click())
     expect(where()).toBe('/queens-waltz/private-booking-select?stores=s2')
-    await act(async () => (host.querySelector('[data-testid="choose-another-store"]') as HTMLButtonElement).click())
-    expect(where()).toBe('/private-booking/select-organization')
+    expect(host.querySelector('[data-testid="choose-another-store"]')).toBeNull()
   })
 })
 

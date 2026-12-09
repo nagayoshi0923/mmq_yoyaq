@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Check, ChevronRight } from 'lucide-react'
 import { ChipButton } from '@/components/public-top/ChipButton'
@@ -45,7 +45,8 @@ interface OrgScheduleSectionProps {
   onTabChange: (tab: ScheduleTab) => void
   /** 貸切の切り替えの中身 */
   privateText: string
-  privatePath: string
+  /** 「貸切で遊ぶ」タブの中の作品選び（OrgPrivatePicker） */
+  privatePicker: ReactNode
   privateGuidePath: string
   onOpen: (path: string) => void
 }
@@ -58,7 +59,7 @@ interface OrgScheduleSectionProps {
 export function OrgScheduleSection({
   organizationName, performances, isLoading, storeOptions, storeIds, onStoreIdsChange, onlyAvailable, onOnlyAvailableChange,
   range, nowMs, primaryColor, onMore, extraState = 'ready', onRetryExtra, tab, onTabChange,
-  privateText, privatePath, privateGuidePath, onOpen,
+  privateText, privatePicker, privateGuidePath, onOpen,
 }: OrgScheduleSectionProps) {
   const rows = useMemo(() => performances
     .filter((p) => p.date >= range.from && p.date <= range.to && isBookableNow(p, nowMs))
@@ -95,16 +96,15 @@ export function OrgScheduleSection({
       </div>
 
       {tab === 'private' ? (
-        <div className="mt-3 rounded-md border border-violet-200 bg-violet-50 p-3" data-testid="schedule-private">
-          <p className="text-sm">{privateText}</p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            <Link to={privatePath} className="inline-flex items-center justify-center rounded-md px-3 py-1.5 text-sm font-bold text-white hover:opacity-90" style={{ backgroundColor: PRIVATE_VIOLET }}>
-              貸切できる作品を見る
-            </Link>
-            <Link to={privateGuidePath} className="inline-flex items-center justify-center rounded-md border border-input bg-white px-3 py-1.5 text-sm font-medium hover:bg-muted">
-              貸切の流れ
-            </Link>
+        <div className="mt-3" data-testid="schedule-private">
+          <div className="rounded-md border border-violet-200 bg-violet-50 p-3">
+            <p className="text-sm">{privateText}</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              作品を選ぶと、その作品を貸切できる店舗と日付ごとの空きが開きます。
+              <Link to={privateGuidePath} className="ml-1 underline hover:text-foreground">貸切の流れ</Link>
+            </p>
           </div>
+          <div className="mt-3">{privatePicker}</div>
         </div>
       ) : (
         <>
