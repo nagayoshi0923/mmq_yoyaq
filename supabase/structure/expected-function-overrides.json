@@ -1421,5 +1421,17 @@
     "body_md5": "03ee56ad1f7081915394e663b17ef6a3",
     "language": "plpgsql",
     "security_definer": true
+  },
+  "schedule_event_organization_id(p_event_id uuid)": {
+    "acl": [
+      "anon=X/postgres",
+      "authenticated=X/postgres",
+      "postgres=X/postgres",
+      "service_role=X/postgres"
+    ],
+    "returns": "uuid",
+    "body_md5": "33c08fcf2f434566830e1cace74be325",
+    "language": "sql",
+    "security_definer": true
   }
 }
