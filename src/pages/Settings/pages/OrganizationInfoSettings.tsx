@@ -239,12 +239,12 @@ export function OrganizationInfoSettings() {
       <section className="bg-white rounded-xl border p-6">
         <SectionTitle icon={Globe} label="予約サイトの公開" description={`予約サイト（/${organization.slug}）は、MMQ運営が確認してからお客様に表示されます。確認が済むまでは、この組織のスタッフにだけ見えます。`} />
         {organization.booking_site_status === 'approved' ? (
-          <div className="flex items-center gap-2 text-green-700 bg-green-50 rounded px-3 py-2 text-sm">
+          <div className="flex items-center gap-2 text-green-700 bg-green-50 rounded-md px-3 py-2 text-sm">
             <CheckCircle className="w-4 h-4 flex-shrink-0" />
             <span>公開中です。お客様が予約できます。</span>
           </div>
         ) : organization.booking_site_status === 'pending' ? (
-          <div className="flex items-center gap-2 text-amber-700 bg-amber-50 rounded px-3 py-2 text-sm">
+          <div className="flex items-center gap-2 text-amber-700 bg-amber-50 rounded-md px-3 py-2 text-sm">
             <Clock className="w-4 h-4 flex-shrink-0" />
             <span>申請中です。MMQ運営の確認をお待ちください。</span>
           </div>
