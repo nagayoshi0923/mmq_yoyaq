@@ -43,11 +43,21 @@ export function useCustomerData({ userId, userEmail }: UseCustomerDataProps) {
   // 取得データでフォームを初期化するのは最初に読めたときだけ。それまでに利用者が入力した欄は残す。
   // 読み直し（キャッシュの更新など）では入力・変更した欄を上書きしない（2026-10-20 Codex staging 点検「再取得で入力内容が消える」）
   const initializedRef = useRef(false)
-  // 別のアカウントに切り替わったら、その人の登録情報で入れ直す
-  useEffect(() => { initializedRef.current = false }, [userId])
+  // 別のアカウントに切り替わったら（ログアウト・別アカウントへのログイン）、前の利用者の氏名・連絡先を残さず空にしてから、その人の登録情報で入れ直す（#1173）。
+  // 同じ利用者の読み直しでは消さない（上の「最初に読めたときだけ入れる」を保つ）
+  const lastUserIdRef = useRef(userId)
+  useEffect(() => {
+    if (lastUserIdRef.current === userId) return
+    lastUserIdRef.current = userId
+    initializedRef.current = false
+    setCustomerName('')
+    setCustomerNickname('')
+    setCustomerEmail('')
+    setCustomerPhone('')
+  }, [userId])
   useEffect(() => {
     if (!fetchedData) {
-      if (!customerEmail && userEmail) setCustomerEmail(userEmail)
+      if (userEmail) setCustomerEmail(prev => prev || userEmail)
       return
     }
     if (initializedRef.current) return
