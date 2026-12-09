@@ -10,6 +10,9 @@
  * 2026-10-15 社長指摘: 「友だちと貸切で遊ぶ」→「参加店舗から選ぶ」は、トップの中に枠を開かず、貸切を始めるページ
  * （/private-booking/select-organization。店舗を選ぶ → 作品を選ぶ）へ遷移する。通常の「参加店舗」は組織トップのまま。
  * 2026-10-23（QW-20261023-001）: 残りわずかの直後に「新作一覧」、上の帯に「カタログ」（全体カタログ /scenario）。
+ * 2026-12-09 えいきち「MMQトップと組織トップの情報の出しわけは新UIのがいい」: 見た目は本番のまま、並びを新UIの形に
+ * （新作 → もうすぐ成立・残りわずか → 参加店舗（地域から） → 空いている公演を探す → 貸切 → はじめての方へ → 店舗の方へ）。
+ * 作品から探すの枠は置かない（作品は上の帯の「カタログ」から）。
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -28,7 +31,7 @@ import { NewArrivalsSection, type NewArrivalItem } from '@/components/public-top
 import { buildPlatformBrowseScenarios, platformNewArrivalPicks } from '@/components/public-top/newArrivalsSource'
 import { newArrivalsPath } from '@/pages/NewArrivals/paths'
 import { fetchPrivateBookingData, fetchPrivateBookingDays, isPrivateBookingCandidate, platformPrivateBookingPath } from '@/components/public-top/privateBookingStatus'
-import { ScenarioBrowseSection, type BrowseScenario } from '@/components/public-top/ScenarioBrowseSection'
+import type { BrowseScenario } from '@/components/public-top/ScenarioBrowseSection'
 import { useScenarioMarks } from '@/components/public-top/useScenarioMarks'
 import { indexUpcoming, withFirstEventPath, type ScenarioCardData, type ScenarioCardMeta, type ScenarioCardSource } from '@/components/public-top/scenarioCards'
 import { TopHero } from '@/components/public-top/TopHero'
@@ -206,14 +209,17 @@ export function PlatformTop() {
       />
 
       <main className="mx-auto max-w-4xl space-y-3 px-3.5 py-3 sm:px-4 md:py-5">
-        <NearlyFullStrip performances={nearlyFull} source={cardSource} marks={marks} aside="全店舗・日付順" onOpen={openCard} />
-
         <NewArrivalsSection items={newArrivals} lead="全国の公開作品から、新しい物語を見つけよう" allPath={newArrivalsPath()} marks={marks} onOpen={openCard} />
 
-        <PrivateBookingSection
-          text="4〜8 人集まれば、好きな作品を好きな日に。候補日を出して、メンバーの都合を聞いて、店舗に申し込むまでサイトで完結します。貸切は店舗ごとなので、まず店舗を選び、その店舗で貸切できる作品から選びます。"
-          chooseStorePath={PRIVATE_BOOKING_START_PATH}
+        <NearlyFullStrip performances={nearlyFull} source={cardSource} marks={marks} aside="全店舗・日付順" onOpen={openCard} />
+
+        <OrganizationDirectory
+          organizations={organizations}
+          prefectures={prefectures}
+          area={search.area}
+          monthOpenings={monthOpenings}
           primaryColor={primaryColor}
+          onAreaChange={(area) => updateSearch({ area })}
         />
 
         <PlatformSearchSection
@@ -237,27 +243,10 @@ export function PlatformTop() {
           onRetryExtra={extra.retry}
         />
 
-        {browseScenarios.length > 0 && (
-          <ScenarioBrowseSection
-            scenarios={browseScenarios}
-            catalogPath="/scenario"
-            allLabel={(n) => `すべての作品（全国 ${n}）›`}
-            footnote="作品を押すと、上演している店舗と次の公演が見られます。"
-            searchPath={(q) => `/scenario?q=${encodeURIComponent(q)}`}
-            marks={marks}
-            primaryColor={primaryColor}
-            allButtonLabel="カタログを見る"
-            onOpen={openCard}
-          />
-        )}
-
-        <OrganizationDirectory
-          organizations={organizations}
-          prefectures={prefectures}
-          area={search.area}
-          monthOpenings={monthOpenings}
+        <PrivateBookingSection
+          text="4〜8 人集まれば、好きな作品を好きな日に。候補日を出して、メンバーの都合を聞いて、店舗に申し込むまでサイトで完結します。貸切は店舗ごとなので、まず店舗を選び、その店舗で貸切できる作品から選びます。"
+          chooseStorePath={PRIVATE_BOOKING_START_PATH}
           primaryColor={primaryColor}
-          onAreaChange={(area) => updateSearch({ area })}
         />
 
         <FirstTimeSection faqPath="/faq" extraText="予約から当日までの流れを 3 分で。" />
