@@ -323,7 +323,9 @@ export function useWithdrawPrivateRequestMutation(reservationId: string, onSucce
     },
     onSuccess: async (detail) => {
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['mypage-data'] }),
+        // マイページの一覧はこの画面では使っていない（非アクティブ）ため、既定の invalidate では読み直さない。
+        // 戻った先で取消前の一覧が出ないよう、非アクティブでも読み直す（#1165）
+        queryClient.invalidateQueries({ queryKey: ['mypage-data'], refetchType: 'all' }),
         queryClient.invalidateQueries({ queryKey: reservationDetailKeys.detail(reservationId) }),
       ])
       onSuccess(detail)

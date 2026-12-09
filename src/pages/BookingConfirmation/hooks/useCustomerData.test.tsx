@@ -34,3 +34,27 @@ it('読み直しで登録情報が変わっても、利用者が入力した電�
     expect(result.customerNickname).toBe('')
   } finally { await act(async () => root.unmount()) }
 })
+
+it('別のアカウントに切り替わったら、前の利用者の名前・電話番号を残さない（#1173）', async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+  let result!: ReturnType<typeof useCustomerData>
+  let props: { userId?: string; userEmail?: string } = { userId: 'u1', userEmail: 'ichi@x' }
+  function Harness() { result = useCustomerData(props); return null }
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const root = createRoot(document.createElement('div'))
+  const render = async () => { await act(async () => root.render(<QueryClientProvider client={client}><Harness /></QueryClientProvider>)); await act(async () => { await new Promise(r => setTimeout(r, 0)) }) }
+  try {
+    profile.current = { name: '試験 一子', nickname: 'いちこ', email: 'ichi@x', phone: '09000000011' }
+    await render()
+    expect(result.customerPhone).toBe('09000000011')
+    // ログアウト（ゲスト）: 前の利用者の情報は消える
+    props = {}
+    await render()
+    expect([result.customerName, result.customerNickname, result.customerEmail, result.customerPhone]).toEqual(['', '', '', ''])
+    // 別アカウント: その人の登録情報で入る
+    profile.current = { name: '試験 二子', nickname: 'にこ', email: 'ni@x', phone: '09000000022' }
+    props = { userId: 'u2', userEmail: 'ni@x' }
+    await render()
+    expect([result.customerName, result.customerPhone, result.customerEmail]).toEqual(['試験 二子', '09000000022', 'ni@x'])
+  } finally { await act(async () => root.unmount()) }
+})
