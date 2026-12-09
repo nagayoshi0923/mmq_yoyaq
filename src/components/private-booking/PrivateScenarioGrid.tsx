@@ -105,9 +105,9 @@ export function PrivateScenarioGrid({ scenarios, loading, pathFor, onOpen, selec
       </div>
       {choices.length > 1 && (
         <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 scroll-row" role="group" aria-label="人数で絞る">
-          <ChipButton selected={count === null} primaryColor={PRIVATE_CHIP_COLOR} onClick={() => setCount(null)}>人数すべて</ChipButton>
+          <ChipButton selected={count === null} primaryColor={PRIVATE_CHIP_COLOR} selectedStyle="fill" onClick={() => setCount(null)}>人数すべて</ChipButton>
           {choices.map((n) => (
-            <ChipButton key={n} selected={count === n} primaryColor={PRIVATE_CHIP_COLOR} onClick={() => setCount(count === n ? null : n)}>{n}人</ChipButton>
+            <ChipButton key={n} selected={count === n} primaryColor={PRIVATE_CHIP_COLOR} selectedStyle="fill" onClick={() => setCount(count === n ? null : n)}>{n}人</ChipButton>
           ))}
         </div>
       )}

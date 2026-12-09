@@ -183,7 +183,7 @@ export const PrivateBookingForm = memo(function PrivateBookingForm({
             {stores.length > 1 && (
               <ChipButton
                 selected={stores.every((st) => selectedStoreIds.includes(st.id))}
-                primaryColor={PRIVATE_CHIP_COLOR}
+                primaryColor={PRIVATE_CHIP_COLOR} selectedStyle="fill"
                 onClick={() => onStoreIdsChange(stores.map((st) => st.id))}
               >
                 すべて
@@ -195,7 +195,7 @@ export const PrivateBookingForm = memo(function PrivateBookingForm({
                 <ChipButton
                   key={st.id}
                   selected={on}
-                  primaryColor={PRIVATE_CHIP_COLOR}
+                  primaryColor={PRIVATE_CHIP_COLOR} selectedStyle="fill"
                   onClick={() => onStoreIdsChange(on ? selectedStoreIds.filter((id) => id !== st.id) : [...selectedStoreIds, st.id])}
                 >
                   {st.name}
@@ -224,31 +224,16 @@ export const PrivateBookingForm = memo(function PrivateBookingForm({
       )}
 
       <div className="mb-2 mt-1 flex flex-wrap items-center gap-1.5" role="group" aria-label="日にちと時間帯で絞る" data-testid="private-booking-filters">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          aria-pressed={weekendOnly}
-          onClick={() => setWeekendOnly((v) => !v)}
-          className={`h-8 px-3 text-xs ${weekendOnly ? 'border-purple-600 bg-purple-600 text-white hover:bg-purple-700 hover:text-white' : ''}`}
-        >
+        <ChipButton selected={weekendOnly} primaryColor={PRIVATE_CHIP_COLOR} selectedStyle="fill" onClick={() => setWeekendOnly((v) => !v)}>
           土日祝だけ
-        </Button>
+        </ChipButton>
         <span className="mx-0.5 h-5 w-px bg-border" aria-hidden="true" />
         {TIME_FILTERS.map(({ label, text }) => {
           const on = times.includes(label)
           return (
-            <Button
-              key={label}
-              type="button"
-              variant="outline"
-              size="sm"
-              aria-pressed={on}
-              onClick={() => toggleTime(label)}
-              className={`h-8 px-3 text-xs ${on ? 'border-purple-600 bg-purple-600 text-white hover:bg-purple-700 hover:text-white' : ''}`}
-            >
+            <ChipButton key={label} selected={on} primaryColor={PRIVATE_CHIP_COLOR} selectedStyle="fill" onClick={() => toggleTime(label)}>
               {text}
-            </Button>
+            </ChipButton>
           )
         })}
       </div>
