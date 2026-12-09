@@ -24,21 +24,31 @@ function insertBootHead(html: string): string {
   return html.replace('</head>', SEO_BOOT_HEAD + '\n</head>')
 }
 
+/** JSON-LD を <script> に入れても閉じタグなどで抜けないように、< > & と行区切りを \u 表記にする（#1362） */
+export function serializeJsonLd(data: unknown): string {
+  return JSON.stringify(data)
+    .replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026')
+    .replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029')
+}
+
 export function renderSeoShell(shell: string, page: {
   title: string; description: string; canonical: string; body: string; noindex?: boolean
+  /** 構造化データ（schema.org）。本文に書いてあることだけを入れる */
+  jsonLd?: unknown[]
 }): string {
+  const jsonLd = (page.jsonLd ?? []).map(data => `<script type="application/ld+json">${serializeJsonLd(data)}</script>`).join('\n')
   const head = `<title>${escapeHtml(page.title)}</title>
 <meta name="description" content="${escapeHtml(page.description)}">
 <link rel="canonical" href="${escapeHtml(page.canonical)}">
 <meta name="robots" content="${page.noindex ? 'noindex, follow' : 'index, follow'}">
 <meta property="og:title" content="${escapeHtml(page.title)}">
 <meta property="og:description" content="${escapeHtml(page.description)}">
-<meta property="og:url" content="${escapeHtml(page.canonical)}">`
+<meta property="og:url" content="${escapeHtml(page.canonical)}">${jsonLd ? '\n' + jsonLd : ''}`
   return insertBootHead(shell.replace(/<title[^>]*>[\s\S]*?<\/title>/gi, '')
     .replace(/<meta\b[^>]*(?:name=["'](?:description|robots)["']|property=["']og:(?:title|description|url)["'])[^>]*>/gi, '')
     .replace(/<link\b[^>]*rel=["']canonical["'][^>]*>/gi, '')
     .replace('</head>', head + '\n</head>')
-    .replace('<div id="root"></div>', () => `<div id="root"><div class="mmq-boot-loading" role="status" aria-live="polite">読み込み中…</div><main data-seo-shell style="max-width:64rem;margin:2rem auto;padding:1rem"><p class="mmq-boot-failed-msg" role="alert">画面を読み込めませんでした。<button type="button" onclick="location.reload()">再読み込み</button>してください。</p>${page.body}<nav aria-label="公開ページ"><a href="/">MMQ</a> · <a href="/scenario">作品を探す</a> · <a href="/stores">店舗を探す</a> · <a href="/guide">初めての方へ</a></nav></main></div>`))
+    .replace('<div id="root"></div>', () => `<div id="root"><div class="mmq-boot-loading" role="status" aria-live="polite">読み込み中…</div><main data-seo-shell style="max-width:64rem;margin:2rem auto;padding:1rem"><p class="mmq-boot-failed-msg" role="alert">画面を読み込めませんでした。<button type="button" onclick="location.reload()">再読み込み</button>してください。</p>${page.body}<nav aria-label="公開ページ"><a href="/">MMQ</a> · <a href="/scenario">作品を探す</a> · <a href="/stores">店舗を探す</a> · <a href="/guide">はじめての方へ</a> · <a href="/faq">よくある質問</a></nav></main></div>`))
 }
 
 export function hasPublicStore(stores: Array<{status?: string | null; ownership_type?: string | null}> | null | undefined): boolean {
