@@ -39,9 +39,9 @@ const PLANS = [
   {
     name: '予約サイト公開',
     price: '¥30',
-    period: '/予約1件',
+    period: '/公演1回',
     note: '月の上限は¥4,980。それ以上はかかりません',
-    description: '予約が入った分だけのお支払い',
+    description: '予約が入った公演の分だけのお支払い',
     features: [
       { text: '管理サイトの全機能', included: true },
       { text: '24時間オンライン予約受付', included: true },
@@ -69,11 +69,11 @@ const FAQ_ITEMS = [
   },
   {
     q: '予約サイト公開の料金はどう数えますか？',
-    a: '予約1件ごとに30円です。参加人数に関係なく、1回の予約を1件と数えます。キャンセルされた予約は数えません。1か月の合計が4,980円に達したら、その月はそれ以上かかりません。',
+    a: '予約サイトから予約が入り、実際に開催した公演1回ごとに30円です。参加人数や予約の件数に関係なく、1回の公演を1回と数えます（貸切も1回）。予約が0件の公演や、中止になった公演は数えません。1か月の合計が4,980円に達したら、その月はそれ以上かかりません。',
   },
   {
     q: '予約が入らなかった月も料金はかかりますか？',
-    a: 'かかりません。予約が0件の月は0円です。',
+    a: 'かかりません。予約が入った公演が0回の月は0円です。',
   },
   {
     q: '予約サイト公開はいつでも解約できますか？',
@@ -112,7 +112,7 @@ export function PricingPage() {
           </h1>
           <p className="text-xl text-white/90 max-w-2xl mx-auto">
             管理機能はずっと無料。<br />
-            予約サイトは予約1件30円、月4,980円が上限です。<br />
+            予約サイトは公演1回30円、月4,980円が上限です。<br />
             まずは無料プランからお試しください。
           </p>
         </div>
@@ -199,7 +199,7 @@ export function PricingPage() {
                 <tr className="border-b">
                   <th className="px-6 py-4 text-left text-sm font-semibold text-gray-900">機能</th>
                   <th className="px-6 py-4 text-center text-sm font-semibold text-gray-900">管理サイト<br /><span className="text-xs font-normal text-gray-500">無料</span></th>
-                  <th className="px-6 py-4 text-center text-sm font-semibold" style={{ color: THEME.primary }}>予約サイト公開<br /><span className="text-xs font-normal">予約1件¥30（月の上限¥4,980）</span></th>
+                  <th className="px-6 py-4 text-center text-sm font-semibold" style={{ color: THEME.primary }}>予約サイト公開<br /><span className="text-xs font-normal">公演1回¥30（月の上限¥4,980）</span></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200">

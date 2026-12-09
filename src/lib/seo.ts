@@ -190,7 +190,7 @@ export const STATIC_PUBLIC_META: Record<string, { title: string; description: st
   },
   pricing: {
     title: '料金 | MMQ',
-    description: 'MMQ の料金プランです。管理機能はずっと無料、予約サイトは予約1件30円（月の上限4,980円）。',
+    description: 'MMQ の料金プランです。管理機能はずっと無料、予約サイトは公演1回30円（月の上限4,980円）。',
     path: '/pricing',
   },
   'getting-started': {
