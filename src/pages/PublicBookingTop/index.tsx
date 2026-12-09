@@ -38,7 +38,7 @@ import { buildOrgBrowseScenarios, orgNewArrivalPicks } from '@/components/public
 import { newArrivalsPath } from '@/pages/NewArrivals/paths'
 import { fetchPrivateBookingData, fetchPrivateBookingDays, isPrivateBookingCandidate, orgPrivateBookingPath } from '@/components/public-top/privateBookingStatus'
 import { TopHero } from '@/components/public-top/TopHero'
-import type { BrowseScenario } from '@/components/public-top/ScenarioBrowseSection'
+import { ScenarioBrowseSection, type BrowseScenario } from '@/components/public-top/ScenarioBrowseSection'
 import { useScenarioMarks } from '@/components/public-top/useScenarioMarks'
 import { indexUpcoming, withFirstEventPath, type ScenarioCardData, type ScenarioCardMeta, type ScenarioCardSource } from '@/components/public-top/scenarioCards'
 import { useBookingData } from './hooks/useBookingData'
@@ -279,6 +279,17 @@ export function PublicBookingTop({ organizationSlug }: PublicBookingTopProps) {
           marks={marks}
           onOpen={openCard}
         />
+        {/* 作品から探す（名前の検索・タグ）は上のほうに置く（2026-12-09 えいきち） */}
+        {browseScenarios.length > 0 && (
+          <ScenarioBrowseSection
+            scenarios={browseScenarios}
+            catalogPath={`/${slug}/catalog`}
+            searchPath={(q) => `/${slug}/catalog?q=${encodeURIComponent(q)}`}
+            marks={marks}
+            primaryColor={primaryColor}
+            onOpen={openCard}
+          />
+        )}
         <OrgScheduleSection
           organizationName={organizationName ?? ''}
           performances={performances}

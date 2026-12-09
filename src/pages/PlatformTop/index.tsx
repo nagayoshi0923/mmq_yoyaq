@@ -31,7 +31,7 @@ import { NewArrivalsSection, type NewArrivalItem } from '@/components/public-top
 import { buildPlatformBrowseScenarios, platformNewArrivalPicks } from '@/components/public-top/newArrivalsSource'
 import { newArrivalsPath } from '@/pages/NewArrivals/paths'
 import { fetchPrivateBookingData, fetchPrivateBookingDays, isPrivateBookingCandidate, platformPrivateBookingPath } from '@/components/public-top/privateBookingStatus'
-import type { BrowseScenario } from '@/components/public-top/ScenarioBrowseSection'
+import { ScenarioBrowseSection, type BrowseScenario } from '@/components/public-top/ScenarioBrowseSection'
 import { useScenarioMarks } from '@/components/public-top/useScenarioMarks'
 import { indexUpcoming, withFirstEventPath, type ScenarioCardData, type ScenarioCardMeta, type ScenarioCardSource } from '@/components/public-top/scenarioCards'
 import { TopHero } from '@/components/public-top/TopHero'
@@ -211,16 +211,22 @@ export function PlatformTop() {
       <main className="mx-auto max-w-4xl space-y-3 px-3.5 py-3 sm:px-4 md:py-5">
         <NewArrivalsSection items={newArrivals} lead="全国の公開作品から、新しい物語を見つけよう" allPath={newArrivalsPath()} marks={marks} onOpen={openCard} />
 
-        <NearlyFullStrip performances={nearlyFull} source={cardSource} marks={marks} aside="全店舗・日付順" onOpen={openCard} />
+        {/* 作品から探す（名前の検索・タグ）は上のほうに置く（2026-12-09 えいきち） */}
+        {browseScenarios.length > 0 && (
+          <ScenarioBrowseSection
+            scenarios={browseScenarios}
+            catalogPath="/scenario"
+            allLabel={(n) => `すべての作品（全国 ${n}）›`}
+            footnote="作品を押すと、上演している店舗と次の公演が見られます。"
+            searchPath={(q) => `/scenario?q=${encodeURIComponent(q)}`}
+            marks={marks}
+            primaryColor={primaryColor}
+            allButtonLabel="カタログを見る"
+            onOpen={openCard}
+          />
+        )}
 
-        <OrganizationDirectory
-          organizations={organizations}
-          prefectures={prefectures}
-          area={search.area}
-          monthOpenings={monthOpenings}
-          primaryColor={primaryColor}
-          onAreaChange={(area) => updateSearch({ area })}
-        />
+        <NearlyFullStrip performances={nearlyFull} source={cardSource} marks={marks} aside="全店舗・日付順" onOpen={openCard} />
 
         <PlatformSearchSection
           performances={performances}
@@ -247,6 +253,16 @@ export function PlatformTop() {
           text="4〜8 人集まれば、好きな作品を好きな日に。候補日を出して、メンバーの都合を聞いて、店舗に申し込むまでサイトで完結します。貸切は店舗ごとなので、まず店舗を選び、その店舗で貸切できる作品から選びます。"
           chooseStorePath={PRIVATE_BOOKING_START_PATH}
           primaryColor={primaryColor}
+        />
+
+        {/* 参加店舗は下のほうでよい（2026-12-09 えいきち） */}
+        <OrganizationDirectory
+          organizations={organizations}
+          prefectures={prefectures}
+          area={search.area}
+          monthOpenings={monthOpenings}
+          primaryColor={primaryColor}
+          onAreaChange={(area) => updateSearch({ area })}
         />
 
         <FirstTimeSection faqPath="/faq" extraText="予約から当日までの流れを 3 分で。" />

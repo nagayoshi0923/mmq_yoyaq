@@ -116,11 +116,12 @@ describe('新作一覧とカタログ（QW-20261023-001）', () => {
     expect(section('new-arrivals')?.querySelector('a')?.getAttribute('href')).toBe('/scenario?genre=%E6%96%B0%E4%BD%9C')
     const catalog = [...host.querySelectorAll('section a')].find((a) => a.textContent === 'カタログ')
     expect(catalog?.getAttribute('href')).toBe('/scenario')
-    // 2026-12-09 新UIの出し分け: 新作 → 残りわずか → 参加店舗 → 探す → 貸切（作品から探すの枠は置かない）
+    // 2026-12-09: 新作 → 作品から探す → 残りわずか → 探す → 貸切 → 参加店舗（参加店舗は下のほう）
     const order = [...host.querySelectorAll('main > section')].map((s) => s.id).filter(Boolean)
     expect(order.indexOf('new-arrivals')).toBe(0)
-    expect(order.indexOf('organizations')).toBeLessThan(order.indexOf('private-booking'))
+    expect(order.indexOf('scenarios')).toBe(1)
     expect(order.indexOf('private-booking')).toBeGreaterThan(order.indexOf('new-arrivals'))
+    expect(order.indexOf('organizations')).toBeGreaterThan(order.indexOf('private-booking'))
   })
 })
 
