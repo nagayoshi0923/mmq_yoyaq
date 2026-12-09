@@ -18,6 +18,7 @@ const PLANS = [
     name: '管理サイト',
     price: '¥0',
     period: '',
+    note: '',
     description: '管理機能はずっと無料',
     features: [
       { text: 'スケジュール管理', included: true },
@@ -37,9 +38,10 @@ const PLANS = [
   },
   {
     name: '予約サイト公開',
-    price: '¥4,980',
-    period: '/月',
-    description: '予約受付を始めたい方に',
+    price: '¥30',
+    period: '/予約1件',
+    note: '月の上限は¥4,980。それ以上はかかりません',
+    description: '予約が入った分だけのお支払い',
     features: [
       { text: '管理サイトの全機能', included: true },
       { text: '24時間オンライン予約受付', included: true },
@@ -64,6 +66,14 @@ const FAQ_ITEMS = [
   {
     q: '予約サイトを公開しなくても使えますか？',
     a: 'はい、予約サイトを公開せずに管理機能だけを無料でお使いいただけます。予約受付が必要になったタイミングで有料プランをご検討ください。',
+  },
+  {
+    q: '予約サイト公開の料金はどう数えますか？',
+    a: '予約1件ごとに30円です。参加人数に関係なく、1回の予約を1件と数えます。キャンセルされた予約は数えません。1か月の合計が4,980円に達したら、その月はそれ以上かかりません。',
+  },
+  {
+    q: '予約が入らなかった月も料金はかかりますか？',
+    a: 'かかりません。予約が0件の月は0円です。',
   },
   {
     q: '予約サイト公開はいつでも解約できますか？',
@@ -101,7 +111,8 @@ export function PricingPage() {
             料金プラン
           </h1>
           <p className="text-xl text-white/90 max-w-2xl mx-auto">
-            シンプルで分かりやすい料金体系。<br />
+            管理機能はずっと無料。<br />
+            予約サイトは予約1件30円、月4,980円が上限です。<br />
             まずは無料プランからお試しください。
           </p>
         </div>
@@ -139,6 +150,9 @@ export function PricingPage() {
                     </span>
                     <span className="text-gray-500">{plan.period}</span>
                   </div>
+                  {plan.note && (
+                    <p className="text-xs text-gray-500 mt-2">{plan.note}</p>
+                  )}
                 </div>
 
                 <ul className="space-y-3 mb-6">
@@ -185,7 +199,7 @@ export function PricingPage() {
                 <tr className="border-b">
                   <th className="px-6 py-4 text-left text-sm font-semibold text-gray-900">機能</th>
                   <th className="px-6 py-4 text-center text-sm font-semibold text-gray-900">管理サイト<br /><span className="text-xs font-normal text-gray-500">無料</span></th>
-                  <th className="px-6 py-4 text-center text-sm font-semibold" style={{ color: THEME.primary }}>予約サイト公開<br /><span className="text-xs font-normal">¥4,980/月</span></th>
+                  <th className="px-6 py-4 text-center text-sm font-semibold" style={{ color: THEME.primary }}>予約サイト公開<br /><span className="text-xs font-normal">予約1件¥30（月の上限¥4,980）</span></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200">
