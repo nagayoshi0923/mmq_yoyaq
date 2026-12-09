@@ -115,3 +115,18 @@ it('windowDays なし（作品ページ）は月の全日を出し、「次の2�
   expect(seen.grid.availableDates).toEqual(days)
   expect(host.querySelector('[data-testid="private-booking-next-window"]')).toBeNull()
 })
+
+it('storeDisplay="pills" は希望店舗を全部チップで並べ、押すとその店舗を付け外し、「すべて」で全店舗（組織トップ。えいきち 2026-12-09）', async () => {
+  const onStoreIdsChange = vi.fn()
+  const stores = [{ id: 's1', name: '大塚店', short_name: '大塚' }, { id: 's2', name: '高田馬場店', short_name: '馬場' }]
+  await act(async () => root.render(<PrivateBookingForm {...formProps} stores={stores} selectedStoreIds={['s1']} onStoreIdsChange={onStoreIdsChange} storeDisplay="pills" />))
+  const pills = [...host.querySelectorAll<HTMLButtonElement>('[data-testid="private-store-pills"] button')]
+  expect(pills.map((b) => b.textContent)).toEqual(['すべて', '大塚店', '高田馬場店'])
+  expect(pills.map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'true', 'false'])
+  await act(async () => pills[2].click())
+  expect(onStoreIdsChange).toHaveBeenLastCalledWith(['s1', 's2'])
+  await act(async () => pills[1].click())
+  expect(onStoreIdsChange).toHaveBeenLastCalledWith([])
+  await act(async () => pills[0].click())
+  expect(onStoreIdsChange).toHaveBeenLastCalledWith(['s1', 's2'])
+})

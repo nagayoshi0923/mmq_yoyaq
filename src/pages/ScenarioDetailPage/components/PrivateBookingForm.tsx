@@ -13,6 +13,10 @@ import { PrivateBookingHorizonNotice } from '@/components/private-booking/Privat
 import type { PrivateBookingHorizonState } from '@/lib/privateBookingHorizon'
 import { isWeekendOrHoliday } from '../utils/pricingUtils'
 import { addJstDays } from '@/utils/jstDate'
+import { ChipButton } from '@/components/public-top/ChipButton'
+
+/** 貸切まわりの色は紫で固定（src/lib/themePresets.ts の注記） */
+const PRIVATE_CHIP_COLOR = '#7c3aed'
 
 interface Store {
   id: string
@@ -72,6 +76,11 @@ interface PrivateBookingFormProps {
    * 指定すると受付締切を過ぎた日は出さず、申し込める最初の日から N 日分だけ出し、「次の2週間を見る」で広げる。未指定なら月の全日
    */
   windowDays?: number
+  /**
+   * 希望店舗の見せ方。'select'（既定・作品ページ）は一覧を開く形＋バッジ。
+   * 'pills' は店舗を全部四角いチップで並べる（組織トップの「貸切で遊ぶ」。公演に参加するタブの店舗と同じ形。えいきち 2026-12-09）
+   */
+  storeDisplay?: 'select' | 'pills'
 }
 
 export const PrivateBookingForm = memo(function PrivateBookingForm({
@@ -94,6 +103,7 @@ export const PrivateBookingForm = memo(function PrivateBookingForm({
   horizon,
   slotStoreIds,
   windowDays,
+  storeDisplay = 'select',
 }: PrivateBookingFormProps) {
   const [weekendOnly, setWeekendOnly] = useState(false)
   const [times, setTimes] = useState<Array<'午前' | '午後' | '夜'>>(['午前', '午後', '夜'])
@@ -166,14 +176,45 @@ export const PrivateBookingForm = memo(function PrivateBookingForm({
 
   return (
     <div>
-      <StoreSelector
-        stores={stores}
-        selectedStoreIds={selectedStoreIds}
-        onStoreIdsChange={onStoreIdsChange}
-        label="希望店舗を選択"
-        placeholder="店舗を選択してください"
-        selectedDisplay="badges"
-      />
+      {storeDisplay === 'pills' ? (
+        <div>
+          <h3 className="ts-label">希望店舗を選択</h3>
+          <div className="mt-1 flex flex-wrap gap-1.5" role="group" aria-label="希望店舗" data-testid="private-store-pills">
+            {stores.length > 1 && (
+              <ChipButton
+                selected={stores.every((st) => selectedStoreIds.includes(st.id))}
+                primaryColor={PRIVATE_CHIP_COLOR}
+                onClick={() => onStoreIdsChange(stores.map((st) => st.id))}
+              >
+                すべて
+              </ChipButton>
+            )}
+            {stores.map((st) => {
+              const on = selectedStoreIds.includes(st.id)
+              return (
+                <ChipButton
+                  key={st.id}
+                  selected={on}
+                  primaryColor={PRIVATE_CHIP_COLOR}
+                  onClick={() => onStoreIdsChange(on ? selectedStoreIds.filter((id) => id !== st.id) : [...selectedStoreIds, st.id])}
+                >
+                  {st.name}
+                </ChipButton>
+              )
+            })}
+          </div>
+          {selectedStoreIds.length === 0 && <p className="mt-1 text-xs text-muted-foreground">店舗を1つ以上選ぶと、空いている日時が出ます。</p>}
+        </div>
+      ) : (
+        <StoreSelector
+          stores={stores}
+          selectedStoreIds={selectedStoreIds}
+          onStoreIdsChange={onStoreIdsChange}
+          label="希望店舗を選択"
+          placeholder="店舗を選択してください"
+          selectedDisplay="badges"
+        />
+      )}
 
       <h3 className="ts-label mt-4">希望日程を選択</h3>
       {deadlineDays > 0 && (

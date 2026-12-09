@@ -188,6 +188,7 @@ export function OrgPrivateWorkPanel({ workId, slug, onChangeWork }: { workId: st
             horizon={horizon}
             slotStoreIds={slotStoreIds}
             windowDays={WINDOW_DAYS}
+            storeDisplay="pills"
           />
 
           {selectedTimeSlots.length > 0 && (
