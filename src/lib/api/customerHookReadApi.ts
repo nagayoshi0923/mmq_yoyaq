@@ -86,7 +86,7 @@ export const notificationReadApi = {
       .select(`
           id, 
           created_at,
-          schedule_events(id, date, start_time, scenario)
+          schedule_events:schedule_events_customer_view!schedule_event_id(id, date, start_time, scenario)
         `)
       .eq('customer_id', customerId)
       .eq('status', 'notified')

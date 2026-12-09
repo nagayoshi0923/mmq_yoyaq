@@ -1,3 +1,21 @@
+## 2026-12-09 / 公演データが見えすぎる件の残り（#947 の次の段階）
+
+- 残っていたこと: 12/7 の直しのあとも、ログインしたお客様は「公開中の公演」と「自分の予約の公演」に限り、表 schedule_events から notes・gm_cost・license_cost・売上などの列を読めた。スタッフも同じ authenticated なので列で隠すとスタッフ画面と Realtime が止まる（2026-04-14 の事故）。
+- お客様が表を直接読んでいた所（画面側）: 人数変更（reservationApi.updateParticipantCount と update のメール用）、キャンセル待ちの空き通知（customerHookReadApi.listNotifiedWaitlist）、予約時の時間の重なり確認（bookingConfirmationReadApi.listSameEmailOtherEventReservations）、貸切の変更メール（privateBookingCustomerChangeEmail）の 5 か所。どれも予約・キャンセル待ちからの埋め込み。/api と Edge Function はサービス権限で読むので対象外。所有者権限のビュー（public / for_availability / staff_view ほか）も対象外。
+- 直し（2 本、rollback あり）: その1 `20261209100000_schedule_events_customer_view` で、公開してよい 32 列だけのお客様用ビュー schedule_events_customer_view（行は「公開中」「自分の予約」「スタッフは自組織」）と、予約の追加・キャンセル待ち更新の確認で公演の組織を調べる関数 schedule_event_organization_id を足す（確認の中身は同じ）。画面の 5 か所はこのビューを `schedule_events:schedule_events_customer_view!schedule_event_id(...)` で読む（返る形は同じ）。その2 `20261209100100_schedule_events_staff_only_base` で表の追加制限をスタッフ（自組織、本部の管理者は全組織）だけにする。
+- 本番の順番: その1 を DB へ → 画面の版を公開 → 公開を確かめてから その2 を DB へ（逆にするとお客様の 5 か所で公演の情報が空になる）。
+- 検証（staging に その1・その2 を適用）: 一時 QA 顧客で REST から 3 種の埋め込みがエラーなく返る、表は 0 件・ビューは 12,270 件。実在のお客様 2 人に成り代わった SQL で、自分の予約 40 件・37 件の公演がすべてビューで見え、表は 0 件、他人の非公開・中止の公演はビューに 0 件。スタッフ（本部でない）は表・staff_view とも自組織 15,796 件のまま、notes も読める。手元の staging ビルドで一時 QA 顧客のマイページ・作品ページを開き Supabase のエラー 0 件。予約の申し込みはメールが出るため実行していない（重なり確認は単体テストと REST の形の確認まで）。
+- 注意: staging の画面（staging 枝）はこの PR が入るまで 5 か所で公演の情報が空になる（検証環境のみ）。
+
+## 2026-12-07 / 公演データが見えすぎる件（#947、PR #946 の残り）
+
+- 本番で確認（読み取りのみ）: 未ログイン（anon）が schedule_events 表全体の読み取り権限を持ち、オープン・出張公演 6,894 件（中止 3,232・非公開 2,130 を含む）の全列（notes・gm_cost・license_cost・売上・確認文面など）を読めた。2026-03-30 の列ごとの REVOKE は表全体の GRANT が残っていて効いていなかった。ログインしたお客様は中止・非公開・仮のオープン公演まで読めた。schedule_events_staff_view は組織の条件が無く、スタッフなら全組織の行を返した。
+- 直し（migration 20261207175329、rollback あり）: (1) anon は表全体の SELECT を外し、schedule_events_public と同じ 32 列だけ GRANT。(2) 追加制限 schedule_events_select_restrict の公開の枝に「公開・受付中・中止でない・貸切でも仮でもない」を追加（スタッフと自分の予約の枝は変えない）。(3) staff_view に表と同じ組織の条件。
+- お客様画面は schedule_events_public / schedule_events_for_availability（所有者権限のビュー）を使い、anon が表を直接読む画面は無い（listUpcomingOpenEvents は未使用、scenarioMatcher はスタッフ画面）。
+- 検証（staging に適用）: anon で notes を読むと権限エラー、件数だけは可。未ログインでトップ・組織トップ・カタログ・作品ページ・貸切を始める・店舗一覧を手元ビルドで開き Supabase のエラー 0 件。ログインしたお客様（一時 QA 顧客）で同じ画面エラー 0 件。実在のお客様1人に成り代わった SQL で、自分の予約 40 件すべてで公演が見え、他人の中止・非公開・貸切は 0 件。スタッフは表とビューで自組織の行が読める。
+- 本番適用（2026-12-07、社長の承認後）: 適用前に本番の現物（追加制限・staff_view・anon の権限）が想定どおりと確認。適用後、anon で notes は権限エラー、公開ビューは 12,273 件のまま。実在のお客様1人に成り代わり自分の予約の公演 36 件すべて見え、他人の中止は 0 件。本部でないスタッフは staff_view で他組織 0 件。mmq.game のトップ・組織トップ・カタログ・作品ページ・貸切を始める・店舗一覧で Supabase のエラー 0 件、適用後の REST の 4xx も 0 件。migration の番号は本番に記録された 20261207175329 にそろえた（staging の記録も同じ番号に直した）。
+- 残り（次の段階）: ログインしたお客様は、公開中の公演と自分の予約の公演に限り、notes・gm_cost などの列をまだ読める（中身は「告知済み / 満席」などの状態メモが大半）。スタッフも同じ authenticated なので列で隠すとスタッフ画面と Realtime が止まる（2026-04-14 の事故）。直すならお客様の残りの直接読み（予約の埋め込み・キャンセル待ち通知）をビューか RPC に寄せてから、お客様の枝を外す。
+
 ## 2026-11-19 / シナリオ編集ダイアログを開くのが遅い（社長報告、QW-20261119-001）
 
 - 計測（本番・見るだけ、作品一覧から 1 件クリック）: 入力欄が埋まるまで約 11 秒。/api は 1 回 1.5〜3.5 秒（関数 iad1・DB 東京）。Supabase 直接の読み取りは 50ms 前後。
