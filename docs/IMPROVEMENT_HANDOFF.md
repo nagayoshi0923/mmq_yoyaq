@@ -1,3 +1,9 @@
+## 2026-12-09 / MMQ全体の作品紹介（/scenario/:slug）を新しい版に（えいきち「MMQ側の作品ページはよかった、今の本番はおかしい」）
+
+- PR #1380 の枝（claude/project-thread-00036s）の ScenarioDetailGlobal と、使う部品（renewal の PageBar・useScrolledPast・RenewalChip・fonts・labels）を移植。ヘッダーの PR（claude/customer-header）の上に積む。
+- 「この作品を遊べる店舗」を組織×エリア（店舗の地域）の枠に。公演の無い組織も店舗の地域ごとに枠を出すため、組織の公開店舗（臨時会場を除く）を読む（scenarioDetailGlobalReadApi.listPublicStoresByOrganizations）。表記は「クインズワルツ　東京エリア」、地域の切り替えは四角いボタン。
+- 確認: 検証環境のデータで手元 build→Playwright（公演あり・なしの作品）。
+
 ## 2026-12-09 / お客様画面のヘッダーを新UIの細いバーにして画面上に残す（えいきち「ヘッダーは新の方がよかった」）
 
 - Header に variant（customer 既定／admin は AppLayout・ScenarioMasterEdit）。お客様側は細いバー（MMQ=白地赤ロゴ、組織ページ=組織色で「組織名 on MMQ」、右にログイン／マイページ）。new-ui の Header をそのまま移植。
