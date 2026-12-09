@@ -155,7 +155,7 @@ export function PricingPage() {
                     <span className="text-gray-500">{plan.period}</span>
                   </div>
                   {plan.note && (
-                    <p className="text-xs text-gray-500 mt-2">{plan.note}</p>
+                    <p className="text-xs text-muted-foreground mt-2">{plan.note}</p>
                   )}
                 </div>
 
