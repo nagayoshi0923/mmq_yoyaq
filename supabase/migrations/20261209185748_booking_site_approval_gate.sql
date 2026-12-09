@@ -235,7 +235,7 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION public.guard_booking_site_not_public() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.guard_booking_site_not_public() FROM PUBLIC, anon, authenticated, service_role;
 
 
 CREATE OR REPLACE TRIGGER guard_booking_site_not_public
