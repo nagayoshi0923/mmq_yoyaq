@@ -17,6 +17,7 @@ import { Header } from '@/components/layout/Header'
 import { NavigationBar } from '@/components/layout/NavigationBar'
 import { Footer } from '@/components/layout/Footer'
 import { useAuth } from '@/contexts/AuthContext'
+import { useOrganization } from '@/hooks/useOrganization'
 import { BOOKING_THEME } from '@/lib/theme'
 import { usePageMeta } from '@/hooks/usePageMeta'
 import { orgBookingDescription, orgBookingTitle } from '@/lib/seo'
@@ -63,7 +64,8 @@ function useNowMs(): number {
 }
 
 export function PublicBookingTop({ organizationSlug }: PublicBookingTopProps) {
-  const { isStaff } = useAuth()
+  const { isStaff, user } = useAuth()
+  const { organization: viewerOrganization } = useOrganization()
   const navigate = useNavigate()
   const location = useLocation()
   const slug = organizationSlug ?? ''
@@ -85,6 +87,7 @@ export function PublicBookingTop({ organizationSlug }: PublicBookingTopProps) {
     organizationHeaderImageUrl,
     organizationPublicBookingHeroDescription,
     organizationThemeColor,
+    organizationBookingSiteStatus,
     loadedUntil = defaultBookingRangeEnd(today),
     latestPublicDate = null,
     latestPublicDateError = false,
@@ -237,6 +240,26 @@ export function PublicBookingTop({ organizationSlug }: PublicBookingTopProps) {
     return { card, date, ...nextEventsNote(card, newArrivalNextQuery.stateOf(item.id), () => newArrivalNextQuery.retry(item.id)) }
   }), [newArrivalPicks, newArrivalCards, newArrivalNextQuery, privateData, privateDays, organizationId, slug, stores, isLoading, today])
 
+  // 予約サイトの公開承認前（none / pending）は、その組織のスタッフと MMQ 運営だけが確認できる
+  const bookingSiteNotPublic = organizationBookingSiteStatus === 'none' || organizationBookingSiteStatus === 'pending'
+  const viewerIsOperator = user?.role === 'license_admin' || (user?.role === 'admin' && !!viewerOrganization?.is_license_manager)
+  const canPreviewBookingSite = isStaff && (viewerIsOperator || (!!organizationId && viewerOrganization?.id === organizationId))
+
+  if (bookingSiteNotPublic && !canPreviewBookingSite) {
+    return (
+      <div className="booking-shell min-h-screen bg-background">
+        <Header />
+        <div className="container mx-auto max-w-7xl px-4 py-16 text-center md:px-6">
+          <h1 className="mb-4 text-2xl font-bold">{organizationName ? `${organizationName}の予約サイトは準備中です` : '予約サイトは準備中です'}</h1>
+          <p className="mb-8 text-muted-foreground">公開までもうしばらくお待ちください。</p>
+          <a href="/" className={`inline-flex items-center justify-center px-6 py-3 transition-colors ${BOOKING_THEME.classes.button}`}>
+            MMQトップページへ
+          </a>
+        </div>
+      </div>
+    )
+  }
+
   if (organizationNotFound) {
     return (
       <div className="booking-shell min-h-screen bg-background">
@@ -256,6 +279,13 @@ export function PublicBookingTop({ organizationSlug }: PublicBookingTopProps) {
     <div className="booking-shell min-h-screen bg-muted/40">
       <Header />
       {isStaff && <NavigationBar currentPage={organizationSlug ? `booking/${organizationSlug}` : 'customer-booking'} />}
+      {bookingSiteNotPublic && (
+        <div className="bg-amber-50 px-4 py-2 text-center text-sm text-amber-800">
+          {organizationBookingSiteStatus === 'pending'
+            ? 'この予約サイトは公開の申請中です。MMQ運営が確認するまで、お客様には表示されません（組織のスタッフにだけ見えています）。'
+            : 'この予約サイトはまだ公開されていません。お客様には表示されず、組織のスタッフにだけ見えています。公開は 設定 → 組織情報 から申請できます。'}
+        </div>
+      )}
 
       <TopHero
         name={organizationName || (isLoading ? '' : 'MMQ')}

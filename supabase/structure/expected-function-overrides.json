@@ -1421,5 +1421,63 @@
     "body_md5": "03ee56ad1f7081915394e663b17ef6a3",
     "language": "plpgsql",
     "security_definer": true
+  },
+  "is_organization_booking_site_public(p_organization_id uuid)": {
+    "acl": [
+      "anon=X/postgres",
+      "authenticated=X/postgres",
+      "postgres=X/postgres",
+      "service_role=X/postgres"
+    ],
+    "returns": "boolean",
+    "body_md5": "12a2bef735280b24ae4215b3cfe9773b",
+    "language": "sql",
+    "security_definer": true
+  },
+  "can_show_organization_publicly(p_organization_id uuid)": {
+    "acl": [
+      "anon=X/postgres",
+      "authenticated=X/postgres",
+      "postgres=X/postgres",
+      "service_role=X/postgres"
+    ],
+    "returns": "boolean",
+    "body_md5": "e651a8bc7f397978acaa48a657548f2a",
+    "language": "sql",
+    "security_definer": true
+  },
+  "can_view_organization_internal(p_organization_id uuid)": {
+    "acl": [
+      "anon=X/postgres",
+      "authenticated=X/postgres",
+      "postgres=X/postgres",
+      "service_role=X/postgres"
+    ],
+    "returns": "boolean",
+    "body_md5": "02013c1a16f2d7f2e6bfb1939556c058",
+    "language": "sql",
+    "security_definer": true
+  },
+  "guard_booking_site_not_public()": {
+    "acl": [
+      "postgres=X/postgres"
+    ],
+    "returns": "trigger",
+    "body_md5": "62103ab213c40da84a90e3c276dc0a5d",
+    "language": "plpgsql",
+    "security_definer": true
+  },
+  "get_all_public_stores()": {
+    "acl": [
+      "=X/postgres",
+      "anon=X/postgres",
+      "authenticated=X/postgres",
+      "postgres=X/postgres",
+      "service_role=X/postgres"
+    ],
+    "returns": "TABLE(id uuid, name text, short_name text, ownership_type text, region text, address text, display_order integer, organization_id uuid, organization_name text)",
+    "body_md5": "4a02e77f4386a9d53d2d6a0bdece6fde",
+    "language": "sql",
+    "security_definer": true
   }
 }
