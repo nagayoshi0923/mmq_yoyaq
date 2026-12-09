@@ -36,6 +36,7 @@ import { useScenarioMarks } from '@/components/public-top/useScenarioMarks'
 import { indexUpcoming, withFirstEventPath, type ScenarioCardData, type ScenarioCardMeta, type ScenarioCardSource } from '@/components/public-top/scenarioCards'
 import { TopHero } from '@/components/public-top/TopHero'
 import { TopSection } from '@/components/public-top/TopSection'
+import { shortPrefecture } from '@/lib/publicStoreName'
 import { usePerformanceSearchParams } from '@/components/public-top/usePerformanceSearchParams'
 import {
   datePresetRange,
@@ -110,7 +111,10 @@ export function PlatformTop() {
     const r = resolvePresetRange(search.preset, today, search.date, (cand) => (isLoading ? 1 : find(cand).length), cardWindows)
     return { range: r, results: find(r) }
   }, [searchable, search.preset, search.date, today, isLoading, search.onlyAvailable, search.area, search.beginnerOnly, search.storeIds, nowMs, cardWindows])
-  const nearlyFull = useMemo(() => nearlyFullPerformances(performances, nowMs), [performances, nowMs])
+  // 残りわずかもヒーローで選んだエリアに合わせる
+  const nearlyFull = useMemo(() => nearlyFullPerformances(
+    search.area ? performances.filter((p) => p.prefecture === search.area) : performances, nowMs,
+  ), [performances, search.area, nowMs])
   // 作品カード（本番の見た目）の材料。全体トップでは画像の左上に組織名の帯を出す
   const cardSource = useMemo<ScenarioCardSource>(() => {
     const meta = new Map<string, ScenarioCardMeta>((data?.scenarios ?? []).map((s) => [s.id, s]))
@@ -124,8 +128,9 @@ export function PlatformTop() {
   const storeCount = useMemo(() => organizations.reduce((sum, o) => sum + o.store_count, 0), [organizations])
   const upcomingCount = useMemo(() => {
     const until = addJstDays(today, 13)
-    return performances.filter((p) => p.date <= until && isBookableNow(p, nowMs)).length
-  }, [performances, today, nowMs])
+    // ヒーローでエリアを選んだら、そのエリアの公演だけ数える
+    return performances.filter((p) => p.date <= until && isBookableNow(p, nowMs) && (!search.area || p.prefecture === search.area)).length
+  }, [performances, today, nowMs, search.area])
   // 参加店舗の「今月 N 公演に空きあり」: 「今月」のチップと同じ範囲（今日〜月末）で数える。
   // 見出しが「今月」なので、一覧のような「来月」への切り替えはしない
   const monthOpenings = useMemo(() => {
@@ -198,7 +203,7 @@ export function PlatformTop() {
 
       <TopHero
         name="全国のマーダーミステリー公演を、ここから予約"
-        tagline={isLoading && !data ? '' : `参加店舗 ${storeCount} ・ 公演 ${upcomingCount} 件（今後 2 週間）`}
+        tagline={isLoading && !data ? '' : search.area ? `${shortPrefecture(search.area)}の公演 ${upcomingCount} 件（今後 2 週間）` : `参加店舗 ${storeCount} ・ 公演 ${upcomingCount} 件（今後 2 週間）`}
         accessLabel="参加店舗"
         backgroundColor={HERO_COLOR}
         headerImageUrl={null}
@@ -206,6 +211,11 @@ export function PlatformTop() {
         onAccess={() => scrollTo('organizations')}
         onPrivate={() => scrollTo('private-booking')}
         catalogPath="/scenario"
+        area={{
+          value: search.area ?? null,
+          options: prefectures.map((p) => ({ value: p, label: shortPrefecture(p) })),
+          onChange: (area) => updateSearch({ area, storeIds: [] }),
+        }}
       />
 
       <main className="mx-auto max-w-4xl space-y-3 px-3.5 py-3 sm:px-4 md:py-5">
@@ -227,7 +237,7 @@ export function PlatformTop() {
           />
         )}
 
-        <NearlyFullStrip performances={nearlyFull} source={cardSource} marks={marks} aside="全店舗・日付順" onOpen={openCard} />
+        <NearlyFullStrip performances={nearlyFull} source={cardSource} marks={marks} aside={`${search.area ? shortPrefecture(search.area) : "全店舗"}・日付順`} onOpen={openCard} />
 
         <PlatformSearchSection
           performances={performances}
