@@ -214,6 +214,7 @@ export function PlatformTop() {
         {/* 作品から探す（名前の検索・タグ）は上のほうに置く（2026-12-09 えいきち） */}
         {browseScenarios.length > 0 && (
           <ScenarioBrowseSection
+            compact
             scenarios={browseScenarios}
             catalogPath="/scenario"
             allLabel={(n) => `すべての作品（全国 ${n}）›`}

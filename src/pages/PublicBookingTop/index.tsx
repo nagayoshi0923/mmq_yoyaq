@@ -282,6 +282,7 @@ export function PublicBookingTop({ organizationSlug }: PublicBookingTopProps) {
         {/* 作品から探す（名前の検索・タグ）は上のほうに置く（2026-12-09 えいきち） */}
         {browseScenarios.length > 0 && (
           <ScenarioBrowseSection
+            compact
             scenarios={browseScenarios}
             catalogPath={`/${slug}/catalog`}
             searchPath={(q) => `/${slug}/catalog?q=${encodeURIComponent(q)}`}
