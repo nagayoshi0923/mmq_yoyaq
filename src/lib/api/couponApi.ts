@@ -192,8 +192,9 @@ export async function getReservationCouponStatuses(reservationIds: string[]): Pr
     const params = new URLSearchParams({ type: 'reservation-coupons', reservation_ids: reservationIds.join(',') })
     return await apiClient.get<ReservationCouponStatus[]>(`/api/coupons?${params}`)
   } catch (err) {
+    // 取得失敗を「クーポンなし」にしない（来店確認・割引の見落としを防ぐ。呼び出し側の React Query で再試行し、前の結果を残す。#1148）
     logger.error('予約のクーポン取得エラー:', err)
-    return []
+    throw err
   }
 }
 

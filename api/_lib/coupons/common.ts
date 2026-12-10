@@ -33,6 +33,7 @@ export const CUSTOMER_COUPON_FIELDS = `
     id,
     organization_id,
     name,
+    display_name,
     description,
     discount_type,
     discount_amount,
