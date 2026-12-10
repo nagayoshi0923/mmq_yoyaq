@@ -9,5 +9,8 @@ export function useReservationCouponStatuses(reservationIds: string[]) {
     queryFn: () => getReservationCouponStatuses(ids),
     enabled: ids.length > 0,
     staleTime: 30_000,
+    // 開いたままのスタッフ画面にも、お客様が別の端末で押した「もぎる」（来店確認）を反映する（#1148）
+    refetchInterval: 30_000,
+    refetchOnWindowFocus: true,
   })
 }
