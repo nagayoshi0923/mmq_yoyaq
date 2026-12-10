@@ -7,19 +7,20 @@ import { useQuery } from '@tanstack/react-query'
 import { fetchCandidateSlotAvailability, type CandidateSlotAvailabilityRow } from '@/lib/candidateSlotAvailability'
 import { logger } from '@/utils/logger'
 import { availabilityWindows, toStoreAvailability, type StoreAvailability } from './requestSheetModel'
+import { STORE_AVAILABILITY_QUERY_KEY } from './storeAvailabilityKey'
 
 export function useStoreAvailability(input: {
   organizationId: string | null | undefined
   scenarioMasterId: string | null | undefined
   storeIds: ReadonlyArray<string>
   dates: ReadonlyArray<string>
-}): { availability: StoreAvailability | null; loading: boolean } {
+}): { availability: StoreAvailability | null; loading: boolean; refreshing: boolean } {
   const { organizationId, scenarioMasterId } = input
   const storeIds = [...input.storeIds].sort()
   const windows = availabilityWindows(input.dates)
   const enabled = Boolean(organizationId && scenarioMasterId && storeIds.length && windows.length)
   const query = useQuery({
-    queryKey: ['request-sheet-store-availability', organizationId, scenarioMasterId, storeIds.join(','), windows.map(w => `${w.from}~${w.to}`).join(',')],
+    queryKey: [STORE_AVAILABILITY_QUERY_KEY, organizationId, scenarioMasterId, storeIds.join(','), windows.map(w => `${w.from}~${w.to}`).join(',')],
     enabled,
     staleTime: 60 * 1000,
     queryFn: async (): Promise<StoreAvailability | null> => {
@@ -39,5 +40,6 @@ export function useStoreAvailability(input: {
       }
     },
   })
-  return { availability: query.data ?? null, loading: enabled && query.isLoading }
+  // refreshing: 読み直し中（前の結果は見えたまま）。選んだ候補の照合は新しい結果が来るまで待つ（#1173 P2）
+  return { availability: query.data ?? null, loading: enabled && query.isLoading, refreshing: enabled && query.isFetching && !query.isLoading }
 }

@@ -7,7 +7,7 @@
  * 送信は従来の submitGroupBookingRequest（create_private_booking_request_with_notice）。
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronLeft, Loader2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -26,6 +26,7 @@ import {
   storeChips, storesToSend, togglePick,
 } from './requestSheetModel'
 import { useStoreAvailability } from './useStoreAvailability'
+import { STORE_AVAILABILITY_QUERY_KEY } from './storeAvailabilityKey'
 import { keepPickedCandidates, removedSelectionMessage } from '@/lib/keepSelectionOnRefetch'
 
 type GroupType = NonNullable<ReturnType<typeof usePrivateGroupByInviteCode>['group']>
@@ -63,7 +64,8 @@ export function BookingRequestSheet(props: BookingRequestSheetProps) {
   // 読み込み中は呼び出し側の既定値（毎回新しい空の配列）になるので、id の並びで比べる
   const storeKey = preferredStores.map(s => s.id).join(',')
   const storeIds = useMemo(() => (storeKey ? storeKey.split(',') : []), [storeKey])
-  const { availability, loading: availabilityLoading } = useStoreAvailability({
+  const queryClient = useQueryClient()
+  const { availability, loading: availabilityLoading, refreshing: availabilityRefreshing } = useStoreAvailability({
     organizationId: group.organization_id,
     scenarioMasterId: group.scenario_master_id,
     storeIds,
@@ -95,7 +97,7 @@ export function BookingRequestSheet(props: BookingRequestSheetProps) {
   const [removedNotice, setRemovedNotice] = useState<string | null>(null)
   const labelsRef = useRef(new Map<string, string>())
   useEffect(() => {
-    if (picks !== null && !availabilityLoading) {
+    if (picks !== null && !availabilityLoading && !availabilityRefreshing) {
       const { next, removed } = keepPickedCandidates(picks, candidates, blockedReason, labelsRef.current)
       if (removed.length > 0) {
         setPicks(next)
@@ -107,10 +109,12 @@ export function BookingRequestSheet(props: BookingRequestSheetProps) {
     // 空きの読み込み中に候補が消えても、外したときに元の日時を出せるよう、見た候補の表示名は残しておく
     for (const c of candidates) labelsRef.current.set(c.id, c.label)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [availabilityLoading, availability, candidates, picks])
+  }, [availabilityLoading, availabilityRefreshing, availability, candidates, picks])
   // 希望店舗の一覧が読み直されても、利用者が外した店舗は外したまま（新しく増えた店舗だけ選んだ状態で足す）
+  // 希望店舗の読み直し中は呼び出し側から一時的に空の一覧が来るので、そのときは選択を変えない（#1173 P2）
   const knownStoresRef = useRef<Set<string>>(new Set(storeIds))
   useEffect(() => {
+    if (storeIds.length === 0) return
     const known = knownStoresRef.current
     setSelectedStores(prev => new Set(storeIds.filter(id => prev.has(id) || !known.has(id))))
     knownStoresRef.current = new Set([...known, ...storeIds])
@@ -170,7 +174,12 @@ export function BookingRequestSheet(props: BookingRequestSheetProps) {
       group, user, isOrganizer: true, canMutateScheduleBeforeStoreReply: canMutateSchedule,
       orderedCandidateIds: order, bookingPhone: phone, bookingNotes: notes, requestedStores: sendStores, participantCount: count,
       organizerMember, setIsSubmittingBooking: setSubmitting,
-      onCandidateTimesChanged: () => { setStep('form'); onCandidatesChanged?.() },
+      onCandidateTimesChanged: () => {
+        setStep('form')
+        // 候補の時刻が変わったら、店舗ごとの空きも読み直してから選択を照らし合わせる（#1173 P2）
+        void queryClient.invalidateQueries({ queryKey: [STORE_AVAILABILITY_QUERY_KEY] })
+        onCandidatesChanged?.()
+      },
     })
     if (ok) onSubmitted()
   }
