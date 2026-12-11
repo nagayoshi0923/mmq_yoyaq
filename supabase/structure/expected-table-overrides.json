@@ -803,6 +803,10 @@
     "name": "enforce_private_reservation_deadline"
    },
    {
+    "def": "CREATE TRIGGER guard_booking_site_not_public BEFORE INSERT ON public.reservations FOR EACH ROW EXECUTE FUNCTION guard_booking_site_not_public()",
+    "name": "guard_booking_site_not_public"
+   },
+   {
     "def": "CREATE TRIGGER guard_new_reservation_event_alias BEFORE INSERT OR UPDATE OF event_id ON public.reservations FOR EACH ROW EXECUTE FUNCTION guard_new_reservation_event_alias()",
     "name": "guard_new_reservation_event_alias"
    },
@@ -5550,6 +5554,237 @@
     "def": "FOREIGN KEY (schedule_event_id) REFERENCES schedule_events(id) ON DELETE CASCADE",
     "name": "waitlist_schedule_event_id_fkey",
     "type": "f"
+   }
+  ]
+ },
+ "private_booking_requests": {
+  "rls": true,
+  "columns": [
+   {
+    "name": "id",
+    "type": "uuid",
+    "default": "gen_random_uuid()",
+    "not_null": true
+   },
+   {
+    "name": "scenario_id",
+    "type": "uuid",
+    "default": null,
+    "not_null": false
+   },
+   {
+    "name": "scenario_title",
+    "type": "text",
+    "default": null,
+    "not_null": true
+   },
+   {
+    "name": "customer_name",
+    "type": "text",
+    "default": null,
+    "not_null": true
+   },
+   {
+    "name": "customer_email",
+    "type": "text",
+    "default": null,
+    "not_null": true
+   },
+   {
+    "name": "customer_phone",
+    "type": "text",
+    "default": null,
+    "not_null": true
+   },
+   {
+    "name": "preferred_dates",
+    "type": "timestamp with time zone[]",
+    "default": null,
+    "not_null": true
+   },
+   {
+    "name": "preferred_stores",
+    "type": "uuid[]",
+    "default": null,
+    "not_null": true
+   },
+   {
+    "name": "participant_count",
+    "type": "integer",
+    "default": null,
+    "not_null": true
+   },
+   {
+    "name": "notes",
+    "type": "text",
+    "default": null,
+    "not_null": false
+   },
+   {
+    "name": "status",
+    "type": "text",
+    "default": "'pending_gm'::text",
+    "not_null": true
+   },
+   {
+    "name": "gm_responses",
+    "type": "jsonb",
+    "default": "'[]'::jsonb",
+    "not_null": false
+   },
+   {
+    "name": "rejection_reason",
+    "type": "text",
+    "default": null,
+    "not_null": false
+   },
+   {
+    "name": "approved_date",
+    "type": "timestamp with time zone",
+    "default": null,
+    "not_null": false
+   },
+   {
+    "name": "approved_store_id",
+    "type": "uuid",
+    "default": null,
+    "not_null": false
+   },
+   {
+    "name": "created_at",
+    "type": "timestamp with time zone",
+    "default": "now()",
+    "not_null": false
+   },
+   {
+    "name": "updated_at",
+    "type": "timestamp with time zone",
+    "default": "now()",
+    "not_null": false
+   },
+   {
+    "name": "organization_id",
+    "type": "uuid",
+    "default": null,
+    "not_null": true
+   },
+   {
+    "name": "scenario_master_id",
+    "type": "uuid",
+    "default": null,
+    "not_null": false
+   }
+  ],
+  "indexes": [
+   {
+    "def": "CREATE INDEX idx_private_booking_created ON public.private_booking_requests USING btree (created_at)",
+    "name": "idx_private_booking_created"
+   },
+   {
+    "def": "CREATE INDEX idx_private_booking_email ON public.private_booking_requests USING btree (customer_email)",
+    "name": "idx_private_booking_email"
+   },
+   {
+    "def": "CREATE INDEX idx_private_booking_requests_organization_id ON public.private_booking_requests USING btree (organization_id)",
+    "name": "idx_private_booking_requests_organization_id"
+   },
+   {
+    "def": "CREATE INDEX idx_private_booking_scenario ON public.private_booking_requests USING btree (scenario_id)",
+    "name": "idx_private_booking_scenario"
+   },
+   {
+    "def": "CREATE INDEX idx_private_booking_status ON public.private_booking_requests USING btree (status)",
+    "name": "idx_private_booking_status"
+   },
+   {
+    "def": "CREATE UNIQUE INDEX private_booking_requests_pkey ON public.private_booking_requests USING btree (id)",
+    "name": "private_booking_requests_pkey"
+   }
+  ],
+  "policies": [
+   {
+    "cmd": "*",
+    "name": "org_scope_restrict",
+    "check": "((NOT ( SELECT is_staff_or_admin() AS is_staff_or_admin)) OR ( SELECT is_platform_master() AS is_platform_master) OR (organization_id = ( SELECT get_user_organization_id() AS get_user_organization_id)) OR ((organization_id IS NULL) AND (( SELECT get_user_organization_id() AS get_user_organization_id) = 'a0000000-0000-0000-0000-000000000001'::uuid)))",
+    "roles": [
+     "authenticated"
+    ],
+    "using": "((NOT ( SELECT is_staff_or_admin() AS is_staff_or_admin)) OR ( SELECT is_platform_master() AS is_platform_master) OR (organization_id = ( SELECT get_user_organization_id() AS get_user_organization_id)) OR ((organization_id IS NULL) AND (( SELECT get_user_organization_id() AS get_user_organization_id) = 'a0000000-0000-0000-0000-000000000001'::uuid)))",
+    "permissive": false
+   },
+   {
+    "cmd": "d",
+    "name": "private_booking_requests_delete",
+    "check": null,
+    "roles": null,
+    "using": "false",
+    "permissive": true
+   },
+   {
+    "cmd": "a",
+    "name": "private_booking_requests_insert",
+    "check": "(((auth.uid() IS NOT NULL) AND (customer_email = auth.email())) OR (organization_id = get_user_organization_id()) OR is_org_admin())",
+    "roles": null,
+    "using": null,
+    "permissive": true
+   },
+   {
+    "cmd": "r",
+    "name": "private_booking_requests_select",
+    "check": null,
+    "roles": null,
+    "using": "((customer_email = auth.email()) OR (organization_id = get_user_organization_id()) OR is_org_admin())",
+    "permissive": true
+   },
+   {
+    "cmd": "w",
+    "name": "private_booking_requests_update",
+    "check": "((organization_id = get_user_organization_id()) OR is_org_admin())",
+    "roles": null,
+    "using": "((organization_id = get_user_organization_id()) OR is_org_admin())",
+    "permissive": true
+   }
+  ],
+  "triggers": [
+   {
+    "def": "CREATE TRIGGER guard_booking_site_not_public BEFORE INSERT ON public.private_booking_requests FOR EACH ROW EXECUTE FUNCTION guard_booking_site_not_public()",
+    "name": "guard_booking_site_not_public"
+   },
+   {
+    "def": "CREATE TRIGGER update_private_booking_updated_at BEFORE UPDATE ON public.private_booking_requests FOR EACH ROW EXECUTE FUNCTION update_updated_at_column()",
+    "name": "update_private_booking_updated_at"
+   }
+  ],
+  "constraints": [
+   {
+    "def": "FOREIGN KEY (approved_store_id) REFERENCES stores(id) ON DELETE SET NULL",
+    "name": "private_booking_requests_approved_store_id_fkey",
+    "type": "f"
+   },
+   {
+    "def": "FOREIGN KEY (organization_id) REFERENCES organizations(id)",
+    "name": "private_booking_requests_organization_id_fkey",
+    "type": "f"
+   },
+   {
+    "def": "CHECK ((participant_count > 0))",
+    "name": "private_booking_requests_participant_count_check",
+    "type": "c"
+   },
+   {
+    "def": "PRIMARY KEY (id)",
+    "name": "private_booking_requests_pkey",
+    "type": "p"
+   },
+   {
+    "def": "FOREIGN KEY (scenario_master_id) REFERENCES scenario_masters(id) ON DELETE SET NULL",
+    "name": "private_booking_requests_scenario_master_id_fkey",
+    "type": "f"
+   },
+   {
+    "def": "CHECK ((status = ANY (ARRAY['pending_gm'::text, 'pending_store'::text, 'approved'::text, 'rejected'::text])))",
+    "name": "private_booking_requests_status_check",
+    "type": "c"
    }
   ]
  }
