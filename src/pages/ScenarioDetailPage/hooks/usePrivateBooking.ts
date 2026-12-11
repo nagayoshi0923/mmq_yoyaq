@@ -117,6 +117,8 @@ export function usePrivateBooking({ stores, scenarioId, scenario, organizationId
     setSelectedTimeSlots(prev => {
       if (prev.length === 0) return prev
       const updated = prev.map(ts => {
+        // 受付範囲が縮んだとき、範囲より先の候補は空き状況の有無に関係なく外す（読み込む月から消えて残り続けるため。#1155）
+        if (horizonDays !== null && ts.date > horizonMaxYmd) return null
         if (!slotAvailability.slotsByDate[ts.date]) return ts
         const match = availableSlotsForDate(slotAvailability, ts.date).find(s => s.label === ts.slot.label)
         if (!match) return null
@@ -129,7 +131,7 @@ export function usePrivateBooking({ stores, scenarioId, scenario, organizationId
       }
       return JSON.stringify(filtered) === JSON.stringify(prev) ? prev : filtered
     })
-  }, [isLoadingEvents, canRevalidate, slotAvailability])
+  }, [isLoadingEvents, canRevalidate, slotAvailability, horizonDays, horizonMaxYmd])
 
   /** 指定日の月を表示する（URL からの事前選択用） */
   const showMonthOf = useCallback((date: string) => {

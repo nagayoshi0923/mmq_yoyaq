@@ -211,7 +211,12 @@ export function PrivateBookingRequest({
 
   const pickerDate = newDate || dateRange.minDate
   const pickerDates = useMemo(() => (pickerDate ? [pickerDate] : []), [pickerDate])
-  const { availability: pickerAvailability } = useCandidateSlotAvailability(availabilityTarget, pickerDates)
+  const {
+    availability: pickerAvailability,
+    loading: pickerAvailabilityLoading,
+    error: pickerAvailabilityError,
+    reload: reloadPickerAvailability,
+  } = useCandidateSlotAvailability(availabilityTarget, pickerDates)
   const candidateSlotsForPicker = useMemo(
     () => availableSlotsForDate(pickerAvailability, pickerDate),
     [pickerAvailability, pickerDate]
@@ -236,6 +241,9 @@ export function PrivateBookingRequest({
     queryKey: ['private-booking-request', 'candidate-availability', slotOrganizationId, scenarioId, storeIdsKey, candidateDatesKey],
     enabled: !!availabilityTarget && candidateDatesKey.length > 0,
     queryFn: () => loadLatestAvailableSlots(candidateDatesKey.split(',')),
+    // 確認画面を開くたびに DB の最新の空きにそろえる（全体設定の 5 分キャッシュを使わない。#1145）
+    staleTime: 0,
+    refetchOnMount: 'always',
   })
   const [candidateTimesUpdated, setCandidateTimesUpdated] = useState(false)
   useEffect(() => {
@@ -592,7 +600,11 @@ export function PrivateBookingRequest({
                           <SelectContent>
                             {candidateSlotsForPicker.length === 0 ? (
                               <div className="px-2 py-3 text-xs text-muted-foreground">
-                                日付を選ぶか、希望店舗の営業時間を読み込み中です
+                                {pickerAvailabilityError
+                                  ? '空き状況を読み込めませんでした。下の「再読み込み」を押してください'
+                                  : pickerAvailabilityLoading
+                                    ? '空き状況を読み込み中です'
+                                    : '日付を選ぶか、希望店舗の営業時間を読み込み中です'}
                               </div>
                             ) : (
                               candidateSlotsForPicker.map((slot) => {
@@ -617,6 +629,14 @@ export function PrivateBookingRequest({
                         </Select>
                       </div>
                     </div>
+                    {pickerAvailabilityError && (
+                      <div className="flex items-center justify-between gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700" role="alert">
+                        <span>{pickerAvailabilityError}</span>
+                        <Button type="button" variant="outline" size="sm" className="h-7 shrink-0" onClick={reloadPickerAvailability}>
+                          再読み込み
+                        </Button>
+                      </div>
+                    )}
                     <div className="flex gap-2 justify-end">
                       <Button
                         variant="ghost"
