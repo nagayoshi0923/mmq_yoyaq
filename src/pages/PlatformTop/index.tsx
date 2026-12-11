@@ -33,7 +33,7 @@ import { newArrivalsPath } from '@/pages/NewArrivals/paths'
 import { fetchPrivateBookingData, fetchPrivateBookingDays, isPrivateBookingCandidate, platformPrivateBookingPath } from '@/components/public-top/privateBookingStatus'
 import type { BrowseScenario } from '@/components/public-top/ScenarioBrowseSection'
 import { useScenarioMarks } from '@/components/public-top/useScenarioMarks'
-import { indexUpcoming, withFirstEventPath, type ScenarioCardData, type ScenarioCardMeta, type ScenarioCardSource } from '@/components/public-top/scenarioCards'
+import { indexUpcoming, type ScenarioCardData, type ScenarioCardMeta, type ScenarioCardSource } from '@/components/public-top/scenarioCards'
 import { TopHero } from '@/components/public-top/TopHero'
 import { TopSection } from '@/components/public-top/TopSection'
 import { shortPrefecture } from '@/lib/publicStoreName'
@@ -159,7 +159,8 @@ export function PlatformTop() {
     const list = newArrivalPerformances({ base: performances, baseFresh: isFetchedAfterMount && !isError, loadedUntil: data?.loadedUntil, next: newArrivalNext })
     const upcoming = indexUpcoming(list, nowMs)
     return new Map(buildPlatformBrowseScenarios((data?.scenarios ?? []).filter((s) => ids.has(s.id)), upcoming, today)
-      .map((b) => [b.id, withFirstEventPath(b.card, list)]))
+      // MMQトップの新作は、公演の有無にかかわらず MMQ 全体の作品紹介（/scenario/:slug）へそろえる（2026-12-11 えいきち「行き先がバラバラ」）
+      .map((b) => [b.id, b.card]))
   }, [newArrivalIds, performances, isFetchedAfterMount, isError, newArrivalNext, nowMs, data, today])
 
   // 新作一覧のカードの「貸切受付中」（その作品を公開している組織ごとに、日程の相談を始められるかを既存の判定で決める。読めない間は出さない）
