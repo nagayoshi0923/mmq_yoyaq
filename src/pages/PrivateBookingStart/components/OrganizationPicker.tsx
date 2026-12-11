@@ -70,7 +70,8 @@ interface SelectedOrganizationProps {
   org: PlatformOrganization
   storeIds: string[]
   onStoreIdsChange: (ids: string[]) => void
-  onChangeOrganization: () => void
+  /** 組織トップから来たとき（/{org}/private-booking-select）は渡さない＝別の店舗に切り替えさせない（えいきち 2026-12-09） */
+  onChangeOrganization?: () => void
 }
 
 /** 選んだ組織と「希望店舗」のチップ（どれでも可／各店舗。複数選べる） */
@@ -83,9 +84,11 @@ export function SelectedOrganization({ org, storeIds, onStoreIdsChange, onChange
         <OrganizationSummary org={org} />
         <Check className="h-4 w-4 shrink-0" style={{ color: ACCENT }} aria-label="選択中" />
       </div>
-      <button type="button" onClick={onChangeOrganization} className="text-xs text-purple-700 underline" data-testid="choose-another-store">
-        別の店舗を選ぶ
-      </button>
+      {onChangeOrganization && (
+        <button type="button" onClick={onChangeOrganization} className="text-xs text-purple-700 underline" data-testid="choose-another-store">
+          別の店舗を選ぶ
+        </button>
+      )}
       {org.stores.length > 1 && (
         <div>
           <p className="mb-1.5 text-xs font-bold">希望店舗（複数選べます）</p>

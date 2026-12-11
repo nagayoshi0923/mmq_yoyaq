@@ -50,11 +50,28 @@ export interface PrivateBookingSlotGridProps {
 }
 
 /**
- * マスに出す短い理由。作品の開始時刻が決まっていて前後の公演と重なる枠は、狭いマスでは途中で切れるので短くする
- * （押すと上に全文が出る。2026-12-07 えいきち「これってずらせばいけるの？」）
+ * マスに出す短い理由。狭いマスでは長い理由が「受付締切を過…」のように途中で切れるので、どの理由も短い言い方にそろえる
+ * （押すと上に全文が出る。2026-12-07 えいきち「これってずらせばいけるの？」→ 前後に公演。スマホ幅 360px のマスに入る 5 文字以内にそろえ、入らなくても 2 行まで出す）
+ * 先頭一致で選ぶ（「他の公演と重なります（空き X・必要 Y）」のような補足付きや、DB の detail の全文も拾う）
  */
+const SHORT_REASONS: readonly (readonly [prefix: string, short: string])[] = [
+  ['この作品の開始時刻', '前後に公演'],
+  ['受付締切を過ぎ', '締切済み'],
+  ['この店舗はこの時間帯', '受付時間外'],
+  ['この作品を上演できる店舗', '店舗なし'],
+  ['他の公演と重な', '他公演あり'],
+  ['この作品では選べない時間帯', '対象外の枠'],
+  ['この作品は現在貸切を募集していません', '募集停止中'],
+  ['作品の公演期間外', '公演期間外'],
+  ['追加済み', '追加済み'],
+  ['申し込めるのは今日から', 'まだ受付前'],
+  ['申し込める範囲より先', 'まだ受付前'],
+  ['受付停止中', '受付停止中'],
+  ['選択できません', '選べません'],
+]
+
 function shortReason(reason: string): string {
-  return reason.startsWith('この作品の開始時刻') ? '前後の公演と重なる' : reason
+  return SHORT_REASONS.find(([prefix]) => reason.startsWith(prefix))?.[1] ?? reason
 }
 
 /** 満席と出す理由か（DB の conflict の文面。「（空き X・必要 Y）」の補足付きも含む） */
@@ -175,7 +192,7 @@ export const PrivateBookingSlotGrid = memo(function PrivateBookingSlotGrid({
     <div>
       {header}
 
-      <div className={stickyHeader ? 'sticky top-0 z-10 bg-background' : ''} data-testid="slot-grid-header">
+      <div className={stickyHeader ? 'sticky below-site-header z-10 bg-background' : ''} data-testid="slot-grid-header">
         {monthNav}
         {guideBand}
       </div>
@@ -307,7 +324,7 @@ export const PrivateBookingSlotGrid = memo(function PrivateBookingSlotGrid({
         onClick={handleClick}
       >
         {!hideSlotLabel && <span className="text-xs">{slot.label}</span>}
-        <span className={`mt-0.5 text-xs ${explain ? 'line-clamp-1' : ''} ${subColor}`}>{subText}</span>
+        <span className={`mt-0.5 text-xs ${explain ? 'line-clamp-2' : ''} ${subColor}`}>{subText}</span>
         {storeNames && storeNames.length > 0 && (
           <span className={`mt-0.5 text-2xs ${isSelected ? 'font-normal' : purple ? 'text-purple-700' : 'text-red-600'}`} data-testid="slot-store-names">
             {storeNames.join('・')}

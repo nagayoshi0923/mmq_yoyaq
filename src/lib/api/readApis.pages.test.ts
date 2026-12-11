@@ -1296,10 +1296,10 @@ describe('貸切・デモ・予約サイト・売上・シナリオ・スケジ�
         "from("schedule_events_public") .select("\\n            id,\\n            date,\\n            start_time,\\n      …) .gte("date", "a1") .lte("date", "a2") .eq("is_cancelled", false) .order("date", {"ascending":true}) .order("start_time", {"ascending":true}) .order("id", {"ascending":true}) .range(0, 999)",
       ],
       "publicBookingListReadApi.listPublicStores": [
-        "from("stores_public") .select("id, organization_id, name, short_name, address, color, capacity, room…) .eq("organization_id", "a1") .order("display_order", {"ascending":true,"nullsFirst":false})",
+        "from("stores_public") .select("id, organization_id, name, short_name, address, access_info, color, c…) .eq("organization_id", "a1") .order("display_order", {"ascending":true,"nullsFirst":false})",
       ],
       "publicBookingListReadApi.listPublicStores (最後の引数なし)": [
-        "from("stores_public") .select("id, organization_id, name, short_name, address, color, capacity, room…) .order("display_order", {"ascending":true,"nullsFirst":false})",
+        "from("stores_public") .select("id, organization_id, name, short_name, address, access_info, color, c…) .order("display_order", {"ascending":true,"nullsFirst":false})",
       ],
       "publicBookingReadApi.findStaffId": [
         "from("staff") .select("id") .eq("user_id", "a1") .maybeSingle()",
@@ -1458,6 +1458,12 @@ describe('貸切・デモ・予約サイト・売上・シナリオ・スケジ�
       ],
       "scenarioDetailGlobalReadApi.listPublicStoresByIds (最後の引数なし)": [
         "from("stores_public") .select("id, name, short_name, color, region, public_name, is_temporary, tempo…) .in("id", undefined)",
+      ],
+      "scenarioDetailGlobalReadApi.listPublicStoresByOrganizations": [
+        "from("stores_public") .select("id, name, short_name, region, public_name, is_temporary, organization…) .in("organization_id", "a1") .eq("is_temporary", false)",
+      ],
+      "scenarioDetailGlobalReadApi.listPublicStoresByOrganizations (最後の引数なし)": [
+        "from("stores_public") .select("id, name, short_name, region, public_name, is_temporary, organization…) .in("organization_id", undefined) .eq("is_temporary", false)",
       ],
       "scenarioDetailGlobalReadApi.listUpcomingPublicEvents": [
         "from("schedule_events_public") .select("id, date, start_time, time_slot, current_participants, max_participan…) .eq("scenario_master_id", "a1") .gte("date", "a2") .in("category", ["open","offsite"]) .order("date", {"ascending":true}) .order("start_time", {"ascending":true}) .limit(50)",

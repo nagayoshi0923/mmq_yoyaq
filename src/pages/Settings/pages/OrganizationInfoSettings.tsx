@@ -15,12 +15,13 @@ import {
 } from '@/components/ui/dialog'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import {
-  Save, Loader2, Users, Building2, StickyNote, Users2, UserPlus, Mail, User,
+  Save, Loader2, Users, Building2, StickyNote, Users2, UserPlus, Mail, User, Globe, Send, Clock, CheckCircle,
 } from 'lucide-react'
 import { useOrganization } from '@/hooks/useOrganization'
 import { updateOrganization } from '@/lib/organization'
 import { supabase } from '@/lib/supabase'
 import { settingsPageReadApi } from '@/lib/api/settingsPageReadApi'
+import { bookingSiteRpcApi } from '@/lib/api/bookingSiteRpcApi'
 import { updateUserRole } from '@/lib/userApi'
 import { toast } from 'sonner'
 
@@ -55,6 +56,25 @@ export function OrganizationInfoSettings() {
   const [inviteOpen, setInviteOpen] = useState(false)
   const [inviteForm, setInviteForm] = useState({ name: '', email: '' })
   const [isInviting, setIsInviting] = useState(false)
+
+  // 予約サイト公開の申請
+  const [isApplying, setIsApplying] = useState(false)
+  const handleApplyBookingSite = async () => {
+    setIsApplying(true)
+    try {
+      const { error } = await bookingSiteRpcApi.apply()
+      if (error) throw error
+      toast.success('予約サイトの公開を申請しました。MMQ運営の確認をお待ちください。')
+      refetch()
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : (err as { message?: string })?.message ?? '申請に失敗しました'
+      if (msg.includes('already_pending')) toast.error('既に申請中です')
+      else if (msg.includes('already_approved')) toast.error('既に公開済みです')
+      else toast.error('申請に失敗しました。時間をおいてもう一度お試しください。')
+    } finally {
+      setIsApplying(false)
+    }
+  }
 
   useEffect(() => {
     const handler = (e: BeforeUnloadEvent) => { if (isDirty) e.preventDefault() }
@@ -214,6 +234,32 @@ export function OrganizationInfoSettings() {
           </Button>
         </div>
       </PageHeader>
+
+      {/* 予約サイトの公開（承認制） */}
+      <section className="bg-white rounded-xl border p-6">
+        <SectionTitle icon={Globe} label="予約サイトの公開" description={`予約サイト（/${organization.slug}）は、MMQ運営が確認してからお客様に表示されます。確認が済むまでは、この組織のスタッフにだけ見えます。`} />
+        {organization.booking_site_status === 'approved' ? (
+          <div className="flex items-center gap-2 text-green-700 bg-green-50 rounded-md px-3 py-2 text-sm">
+            <CheckCircle className="w-4 h-4 flex-shrink-0" />
+            <span>公開中です。お客様が予約できます。</span>
+          </div>
+        ) : organization.booking_site_status === 'pending' ? (
+          <div className="flex items-center gap-2 text-amber-700 bg-amber-50 rounded-md px-3 py-2 text-sm">
+            <Clock className="w-4 h-4 flex-shrink-0" />
+            <span>申請中です。MMQ運営の確認をお待ちください。</span>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              店舗・作品・公演を登録し、予約サイトの見え方を確かめてから申請してください。予約サイトは2029年末まで無料です（2030年から公演1回 ¥30・月の上限 ¥4,980）。
+            </p>
+            <Button size="sm" variant="outline" onClick={handleApplyBookingSite} disabled={isApplying}>
+              {isApplying ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Send className="w-4 h-4 mr-2" />}
+              予約サイトの公開を申請する
+            </Button>
+          </div>
+        )}
+      </section>
 
       {/* 基本情報 */}
       <section className="bg-white rounded-xl border p-6">

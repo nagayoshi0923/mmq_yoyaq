@@ -47,6 +47,18 @@
       "destination": "/api/seo?kind=scenario&org=:org&slug=:slug"
     },
     {
+      "source": "/area/:pref/:city",
+      "destination": "/api/seo?kind=area&pref=:pref&city=:city"
+    },
+    {
+      "source": "/area/:pref",
+      "destination": "/api/seo?kind=area&pref=:pref"
+    },
+    {
+      "source": "/:org/store/:id",
+      "destination": "/api/seo?kind=store&org=:org&slug=:id"
+    },
+    {
       "source": "/:slug",
       "destination": "/api/seo?kind=org&slug=:slug"
     },

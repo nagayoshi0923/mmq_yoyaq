@@ -1,3 +1,41 @@
+## 2026-12-09 / MMQ全体の作品紹介（/scenario/:slug）を新しい版に（えいきち「MMQ側の作品ページはよかった、今の本番はおかしい」）
+
+- PR #1380 の枝（claude/project-thread-00036s）の ScenarioDetailGlobal と、使う部品（renewal の PageBar・useScrolledPast・RenewalChip・fonts・labels）を移植。ヘッダーの PR（claude/customer-header）の上に積む。
+- 「この作品を遊べる店舗」を組織×エリア（店舗の地域）の枠に。公演の無い組織も店舗の地域ごとに枠を出すため、組織の公開店舗（臨時会場を除く）を読む（scenarioDetailGlobalReadApi.listPublicStoresByOrganizations）。表記は「クインズワルツ　東京エリア」、地域の切り替えは四角いボタン。
+- 確認: 検証環境のデータで手元 build→Playwright（公演あり・なしの作品）。
+
+## 2026-12-09 / お客様画面のヘッダーを新UIの細いバーにして画面上に残す（えいきち「ヘッダーは新の方がよかった」）
+
+- Header に variant（customer 既定／admin は AppLayout・ScenarioMasterEdit）。お客様側は細いバー（MMQ=白地赤ロゴ、組織ページ=組織色で「組織名 on MMQ」、右にログイン／マイページ）。new-ui の Header をそのまま移植。
+- 画面上に残す: html・body の overflow-x: hidden が sticky を殺すので、customer-header がある画面だけ clip（index.css、:has）。その下で止まる帯（作品ページの作品帯・カタログ／作品検索の絞り込み・マイページ・予約詳細・貸切の枠表の見出し）は .below-site-header で 3rem ずらす。見出しへ飛ぶ scroll-mt も帯の分を足した。
+- 作品ページのスクロール時の作品帯は本番に既にあるものを、ヘッダーの下に出るようにした。
+- 確認: 手元 build→Playwright でお客様画面10か所を下へスクロールし、ヘッダーが上に残り横はみ出しが無いこと（scrollWidth=390）。
+## 2026-12-09 / MMQトップと組織トップの出し分けを新UIの形に（見た目は本番のまま）
+
+- えいきち「MMQトップと組織トップの情報の出しわけは新UIのがいいよ」。new-ui（PR #1380 の版）の並びを、本番の部品のまま main へ。
+- MMQトップ: 新作 → 残りわずか → 参加店舗（エリアで探す） → 空いている公演を探す → 貸切 → はじめての方へ → 店舗の方へ。作品から探すの枠は外した（上の帯の「カタログ」から）。
+- 組織トップ: 残りわずか → 新作 → 公演スケジュール（新しい部品 OrgScheduleSection。「公演に参加する／貸切で遊ぶ」の切り替え、店舗・空席ありの絞り込み、日付ごとに時刻・作品画像・作品名と店舗・残席の行、満席は薄く残す、今日から 2 週間＋「もっと先の公演を見る」で 30 日ずつ）→ 貸切（公演の切り替えのときだけ） → はじめての方へ。カレンダー・リストの切り替えと作品から探すの枠は外した。旧 /{org}/calendar・/list は公演スケジュールへ。
+- StoreSearchSection・ClassicViews は使われなくなったが、ほかの変更と混ぜないため今回は消していない。
+- 確認: vitest（トップ 2 画面と新しい部品の試験）、staging のデータで手元に立ててスマホ・PC 幅で表示（Supabase のエラー 0 件）。画像 project-files/top-split-2026-12-09/。
+
+## 2026-12-09 / 公演データが見えすぎる件の残り（#947 の次の段階）
+
+- 残っていたこと: 12/7 の直しのあとも、ログインしたお客様は「公開中の公演」と「自分の予約の公演」に限り、表 schedule_events から notes・gm_cost・license_cost・売上などの列を読めた。スタッフも同じ authenticated なので列で隠すとスタッフ画面と Realtime が止まる（2026-04-14 の事故）。
+- お客様が表を直接読んでいた所（画面側）: 人数変更（reservationApi.updateParticipantCount と update のメール用）、キャンセル待ちの空き通知（customerHookReadApi.listNotifiedWaitlist）、予約時の時間の重なり確認（bookingConfirmationReadApi.listSameEmailOtherEventReservations）、貸切の変更メール（privateBookingCustomerChangeEmail）の 5 か所。どれも予約・キャンセル待ちからの埋め込み。/api と Edge Function はサービス権限で読むので対象外。所有者権限のビュー（public / for_availability / staff_view ほか）も対象外。
+- 直し（2 本、rollback あり）: その1 `20261209100000_schedule_events_customer_view` で、公開してよい 32 列だけのお客様用ビュー schedule_events_customer_view（行は「公開中」「自分の予約」「スタッフは自組織」）と、予約の追加・キャンセル待ち更新の確認で公演の組織を調べる関数 schedule_event_organization_id を足す（確認の中身は同じ）。画面の 5 か所はこのビューを `schedule_events:schedule_events_customer_view!schedule_event_id(...)` で読む（返る形は同じ）。その2 `20261209100100_schedule_events_staff_only_base` で表の追加制限をスタッフ（自組織、本部の管理者は全組織）だけにする。
+- 本番の順番: その1 を DB へ → 画面の版を公開 → 公開を確かめてから その2 を DB へ（逆にするとお客様の 5 か所で公演の情報が空になる）。
+- 検証（staging に その1・その2 を適用）: 一時 QA 顧客で REST から 3 種の埋め込みがエラーなく返る、表は 0 件・ビューは 12,270 件。実在のお客様 2 人に成り代わった SQL で、自分の予約 40 件・37 件の公演がすべてビューで見え、表は 0 件、他人の非公開・中止の公演はビューに 0 件。スタッフ（本部でない）は表・staff_view とも自組織 15,796 件のまま、notes も読める。手元の staging ビルドで一時 QA 顧客のマイページ・作品ページを開き Supabase のエラー 0 件。予約の申し込みはメールが出るため実行していない（重なり確認は単体テストと REST の形の確認まで）。
+- 注意: staging の画面（staging 枝）はこの PR が入るまで 5 か所で公演の情報が空になる（検証環境のみ）。
+
+## 2026-12-07 / 公演データが見えすぎる件（#947、PR #946 の残り）
+
+- 本番で確認（読み取りのみ）: 未ログイン（anon）が schedule_events 表全体の読み取り権限を持ち、オープン・出張公演 6,894 件（中止 3,232・非公開 2,130 を含む）の全列（notes・gm_cost・license_cost・売上・確認文面など）を読めた。2026-03-30 の列ごとの REVOKE は表全体の GRANT が残っていて効いていなかった。ログインしたお客様は中止・非公開・仮のオープン公演まで読めた。schedule_events_staff_view は組織の条件が無く、スタッフなら全組織の行を返した。
+- 直し（migration 20261207175329、rollback あり）: (1) anon は表全体の SELECT を外し、schedule_events_public と同じ 32 列だけ GRANT。(2) 追加制限 schedule_events_select_restrict の公開の枝に「公開・受付中・中止でない・貸切でも仮でもない」を追加（スタッフと自分の予約の枝は変えない）。(3) staff_view に表と同じ組織の条件。
+- お客様画面は schedule_events_public / schedule_events_for_availability（所有者権限のビュー）を使い、anon が表を直接読む画面は無い（listUpcomingOpenEvents は未使用、scenarioMatcher はスタッフ画面）。
+- 検証（staging に適用）: anon で notes を読むと権限エラー、件数だけは可。未ログインでトップ・組織トップ・カタログ・作品ページ・貸切を始める・店舗一覧を手元ビルドで開き Supabase のエラー 0 件。ログインしたお客様（一時 QA 顧客）で同じ画面エラー 0 件。実在のお客様1人に成り代わった SQL で、自分の予約 40 件すべてで公演が見え、他人の中止・非公開・貸切は 0 件。スタッフは表とビューで自組織の行が読める。
+- 本番適用（2026-12-07、社長の承認後）: 適用前に本番の現物（追加制限・staff_view・anon の権限）が想定どおりと確認。適用後、anon で notes は権限エラー、公開ビューは 12,273 件のまま。実在のお客様1人に成り代わり自分の予約の公演 36 件すべて見え、他人の中止は 0 件。本部でないスタッフは staff_view で他組織 0 件。mmq.game のトップ・組織トップ・カタログ・作品ページ・貸切を始める・店舗一覧で Supabase のエラー 0 件、適用後の REST の 4xx も 0 件。migration の番号は本番に記録された 20261207175329 にそろえた（staging の記録も同じ番号に直した）。
+- 残り（次の段階）: ログインしたお客様は、公開中の公演と自分の予約の公演に限り、notes・gm_cost などの列をまだ読める（中身は「告知済み / 満席」などの状態メモが大半）。スタッフも同じ authenticated なので列で隠すとスタッフ画面と Realtime が止まる（2026-04-14 の事故）。直すならお客様の残りの直接読み（予約の埋め込み・キャンセル待ち通知）をビューか RPC に寄せてから、お客様の枝を外す。
+
 ## 2026-11-19 / シナリオ編集ダイアログを開くのが遅い（社長報告、QW-20261119-001）
 
 - 計測（本番・見るだけ、作品一覧から 1 件クリック）: 入力欄が埋まるまで約 11 秒。/api は 1 回 1.5〜3.5 秒（関数 iad1・DB 東京）。Supabase 直接の読み取りは 50ms 前後。
@@ -2134,3 +2172,7 @@ mainの既反映履歴/本人切替/予約全体日時順を保持し、staging�
 - 追加回帰：正常な未ログイン確認（sessionなし/SessionMissing）では古い警告を解除し、通信・バックアップ復元・role失敗では警告を維持。ログイン画面リンクは検証済OAuth戻り先をredirectへ載せる。
 
 本人からの「通常Chromeでは失敗、シークレットなら成功」は伝聞・同一アカウント未確認。当該PCの実原因や通常窓復旧をmock結果で断定しない。今回DB/認証設定/RLS/資格情報の変更なし。運用記録は既存QW-20261023-001の共有台帳とEngineerのログイン記録に保持。
+
+- 2026-12-09 組織トップの店舗ピル・貸切タブ（PR #1403 追加）: 店舗の絞り込みは10店舗まではピルで全部並べる（StorePicker、それより多いと一覧を開く形）。「貸切で遊ぶ」タブはその場で作品検索（初期は人気の作品8件＝受付中→おすすめ→名前順、作品名はかな・全半角を問わず）→作品ページの貸切タブ（店舗と日付ごとの空き）へ。/{org}/private-booking-select では「別の店舗を選ぶ」を出さず、組織の外へ出さない（えいきち指摘）。
+
+- 2026-12-09 組織トップ「貸切で遊ぶ」で作品を選んだら、その場で空き枠（PR #1403 追加、えいきちOK）: 作品カード一覧を閉じて作品の帯（画像・人数・時間・料金・注意書き1行目、あらすじ・注意事項はその場で開く、作品ページで見る、作品を変える）＋作品ページの貸切タブと同じ部品（usePrivateBooking・PrivateBookingForm・PrivateBookingPanel・PrivateBookingRequest）。枠の表は申し込める最初の日から2週間ずつ（PrivateBookingForm の windowDays、作品ページは従来どおり月の全日）。選んだ作品は ?work=（戻る・共有・ログインから戻る）、候補は作品ページと同じ預かり。確認画面は画面いっぱいに重ねて出す。店舗の住所一覧はトップでは出さない。
