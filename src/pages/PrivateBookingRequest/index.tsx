@@ -630,7 +630,7 @@ export function PrivateBookingRequest({
                       </div>
                     </div>
                     {pickerAvailabilityError && (
-                      <div className="flex items-center justify-between gap-2 rounded border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700" role="alert">
+                      <div className="flex items-center justify-between gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700" role="alert">
                         <span>{pickerAvailabilityError}</span>
                         <Button type="button" variant="outline" size="sm" className="h-7 shrink-0" onClick={reloadPickerAvailability}>
                           再読み込み
