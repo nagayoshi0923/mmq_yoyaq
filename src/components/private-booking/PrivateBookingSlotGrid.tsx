@@ -192,7 +192,7 @@ export const PrivateBookingSlotGrid = memo(function PrivateBookingSlotGrid({
     <div>
       {header}
 
-      <div className={stickyHeader ? 'sticky top-0 z-10 bg-background' : ''} data-testid="slot-grid-header">
+      <div className={stickyHeader ? 'sticky below-site-header z-10 bg-background' : ''} data-testid="slot-grid-header">
         {monthNav}
         {guideBand}
       </div>

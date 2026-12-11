@@ -96,3 +96,37 @@ it('「土日祝だけ」で土日祝の日だけ、「朝・昼・夜」で選�
   await press('朝')
   expect(seen.grid.columns).toEqual(['午前', '夜'])
 })
+
+it('windowDays を渡すと申し込める最初の日から 2 週間ずつ出し、「次の2週間を見る」で広げる（組織トップの貸切タブ。えいきち 2026-12-09）', async () => {
+  const days = Array.from({ length: 31 }, (_, i) => `2030-01-${String(i + 1).padStart(2, '0')}`)
+  await act(async () => root.render(<PrivateBookingForm {...formProps} availableDates={days} deadlineDays={0} windowDays={14} />))
+  expect(seen.grid.availableDates).toEqual(days.slice(0, 14))
+  const next = () => host.querySelector<HTMLButtonElement>('[data-testid="private-booking-next-window"]')
+  await act(async () => next()!.click())
+  expect(seen.grid.availableDates).toEqual(days.slice(0, 28))
+  await act(async () => next()!.click())
+  expect(seen.grid.availableDates).toEqual(days)
+  expect(next()).toBeNull()
+})
+
+it('windowDays なし（作品ページ）は月の全日を出し、「次の2週間を見る」は出さない', async () => {
+  const days = ['2030-01-01', '2030-01-20', '2030-01-31']
+  await act(async () => root.render(<PrivateBookingForm {...formProps} availableDates={days} />))
+  expect(seen.grid.availableDates).toEqual(days)
+  expect(host.querySelector('[data-testid="private-booking-next-window"]')).toBeNull()
+})
+
+it('storeDisplay="pills" は希望店舗を全部チップで並べ、押すとその店舗を付け外し、「すべて」で全店舗（組織トップ。えいきち 2026-12-09）', async () => {
+  const onStoreIdsChange = vi.fn()
+  const stores = [{ id: 's1', name: '大塚店', short_name: '大塚' }, { id: 's2', name: '高田馬場店', short_name: '馬場' }]
+  await act(async () => root.render(<PrivateBookingForm {...formProps} stores={stores} selectedStoreIds={['s1']} onStoreIdsChange={onStoreIdsChange} storeDisplay="pills" />))
+  const pills = [...host.querySelectorAll<HTMLButtonElement>('[data-testid="private-store-pills"] button')]
+  expect(pills.map((b) => b.textContent)).toEqual(['すべて', '大塚店', '高田馬場店'])
+  expect(pills.map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'true', 'false'])
+  await act(async () => pills[2].click())
+  expect(onStoreIdsChange).toHaveBeenLastCalledWith(['s1', 's2'])
+  await act(async () => pills[1].click())
+  expect(onStoreIdsChange).toHaveBeenLastCalledWith([])
+  await act(async () => pills[0].click())
+  expect(onStoreIdsChange).toHaveBeenLastCalledWith(['s1', 's2'])
+})

@@ -1459,6 +1459,12 @@ describe('貸切・デモ・予約サイト・売上・シナリオ・スケジ�
       "scenarioDetailGlobalReadApi.listPublicStoresByIds (最後の引数なし)": [
         "from("stores_public") .select("id, name, short_name, color, region, public_name, is_temporary, tempo…) .in("id", undefined)",
       ],
+      "scenarioDetailGlobalReadApi.listPublicStoresByOrganizations": [
+        "from("stores_public") .select("id, name, short_name, region, public_name, is_temporary, organization…) .in("organization_id", "a1") .eq("is_temporary", false)",
+      ],
+      "scenarioDetailGlobalReadApi.listPublicStoresByOrganizations (最後の引数なし)": [
+        "from("stores_public") .select("id, name, short_name, region, public_name, is_temporary, organization…) .in("organization_id", undefined) .eq("is_temporary", false)",
+      ],
       "scenarioDetailGlobalReadApi.listUpcomingPublicEvents": [
         "from("schedule_events_public") .select("id, date, start_time, time_slot, current_participants, max_participan…) .eq("scenario_master_id", "a1") .gte("date", "a2") .in("category", ["open","offsite"]) .order("date", {"ascending":true}) .order("start_time", {"ascending":true}) .limit(50)",
       ],

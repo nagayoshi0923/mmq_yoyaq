@@ -10,6 +10,9 @@
  * 2026-10-15 社長指摘: 「友だちと貸切で遊ぶ」→「参加店舗から選ぶ」は、トップの中に枠を開かず、貸切を始めるページ
  * （/private-booking/select-organization。店舗を選ぶ → 作品を選ぶ）へ遷移する。通常の「参加店舗」は組織トップのまま。
  * 2026-10-23（QW-20261023-001）: 残りわずかの直後に「新作一覧」、上の帯に「カタログ」（全体カタログ /scenario）。
+ * 2026-12-09 えいきち「MMQトップと組織トップの情報の出しわけは新UIのがいい」: 見た目は本番のまま、並びを新UIの形に
+ * （新作 → もうすぐ成立・残りわずか → 参加店舗（地域から） → 空いている公演を探す → 貸切 → はじめての方へ → 店舗の方へ）。
+ * 作品から探すの枠は置かない（作品は上の帯の「カタログ」から）。
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -28,11 +31,12 @@ import { NewArrivalsSection, type NewArrivalItem } from '@/components/public-top
 import { buildPlatformBrowseScenarios, platformNewArrivalPicks } from '@/components/public-top/newArrivalsSource'
 import { newArrivalsPath } from '@/pages/NewArrivals/paths'
 import { fetchPrivateBookingData, fetchPrivateBookingDays, isPrivateBookingCandidate, platformPrivateBookingPath } from '@/components/public-top/privateBookingStatus'
-import { ScenarioBrowseSection, type BrowseScenario } from '@/components/public-top/ScenarioBrowseSection'
+import type { BrowseScenario } from '@/components/public-top/ScenarioBrowseSection'
 import { useScenarioMarks } from '@/components/public-top/useScenarioMarks'
 import { indexUpcoming, withFirstEventPath, type ScenarioCardData, type ScenarioCardMeta, type ScenarioCardSource } from '@/components/public-top/scenarioCards'
 import { TopHero } from '@/components/public-top/TopHero'
 import { TopSection } from '@/components/public-top/TopSection'
+import { shortPrefecture } from '@/lib/publicStoreName'
 import { usePerformanceSearchParams } from '@/components/public-top/usePerformanceSearchParams'
 import {
   datePresetRange,
@@ -107,7 +111,10 @@ export function PlatformTop() {
     const r = resolvePresetRange(search.preset, today, search.date, (cand) => (isLoading ? 1 : find(cand).length), cardWindows)
     return { range: r, results: find(r) }
   }, [searchable, search.preset, search.date, today, isLoading, search.onlyAvailable, search.area, search.beginnerOnly, search.storeIds, nowMs, cardWindows])
-  const nearlyFull = useMemo(() => nearlyFullPerformances(performances, nowMs), [performances, nowMs])
+  // 残りわずかもヒーローで選んだエリアに合わせる
+  const nearlyFull = useMemo(() => nearlyFullPerformances(
+    search.area ? performances.filter((p) => p.prefecture === search.area) : performances, nowMs,
+  ), [performances, search.area, nowMs])
   // 作品カード（本番の見た目）の材料。全体トップでは画像の左上に組織名の帯を出す
   const cardSource = useMemo<ScenarioCardSource>(() => {
     const meta = new Map<string, ScenarioCardMeta>((data?.scenarios ?? []).map((s) => [s.id, s]))
@@ -121,8 +128,9 @@ export function PlatformTop() {
   const storeCount = useMemo(() => organizations.reduce((sum, o) => sum + o.store_count, 0), [organizations])
   const upcomingCount = useMemo(() => {
     const until = addJstDays(today, 13)
-    return performances.filter((p) => p.date <= until && isBookableNow(p, nowMs)).length
-  }, [performances, today, nowMs])
+    // ヒーローでエリアを選んだら、そのエリアの公演だけ数える
+    return performances.filter((p) => p.date <= until && isBookableNow(p, nowMs) && (!search.area || p.prefecture === search.area)).length
+  }, [performances, today, nowMs, search.area])
   // 参加店舗の「今月 N 公演に空きあり」: 「今月」のチップと同じ範囲（今日〜月末）で数える。
   // 見出しが「今月」なので、一覧のような「来月」への切り替えはしない
   const monthOpenings = useMemo(() => {
@@ -195,7 +203,7 @@ export function PlatformTop() {
 
       <TopHero
         name="全国のマーダーミステリー公演を、ここから予約"
-        tagline={isLoading && !data ? '' : `参加店舗 ${storeCount} ・ 公演 ${upcomingCount} 件（今後 2 週間）`}
+        tagline={isLoading && !data ? '' : search.area ? `${shortPrefecture(search.area)}の公演 ${upcomingCount} 件（今後 2 週間）` : `参加店舗 ${storeCount} ・ 公演 ${upcomingCount} 件（今後 2 週間）`}
         accessLabel="参加店舗"
         backgroundColor={HERO_COLOR}
         headerImageUrl={null}
@@ -203,18 +211,18 @@ export function PlatformTop() {
         onAccess={() => scrollTo('organizations')}
         onPrivate={() => scrollTo('private-booking')}
         catalogPath="/scenario"
+        scenarioSearchPath={(q) => `/scenario?q=${encodeURIComponent(q)}`}
+        area={{
+          value: search.area ?? null,
+          options: prefectures.map((p) => ({ value: p, label: shortPrefecture(p) })),
+          onChange: (area) => updateSearch({ area, storeIds: [] }),
+        }}
       />
 
       <main className="mx-auto max-w-4xl space-y-3 px-3.5 py-3 sm:px-4 md:py-5">
-        <NearlyFullStrip performances={nearlyFull} source={cardSource} marks={marks} aside="全店舗・日付順" onOpen={openCard} />
-
         <NewArrivalsSection items={newArrivals} lead="全国の公開作品から、新しい物語を見つけよう" allPath={newArrivalsPath()} marks={marks} onOpen={openCard} />
 
-        <PrivateBookingSection
-          text="4〜8 人集まれば、好きな作品を好きな日に。候補日を出して、メンバーの都合を聞いて、店舗に申し込むまでサイトで完結します。貸切は店舗ごとなので、まず店舗を選び、その店舗で貸切できる作品から選びます。"
-          chooseStorePath={PRIVATE_BOOKING_START_PATH}
-          primaryColor={primaryColor}
-        />
+        <NearlyFullStrip performances={nearlyFull} source={cardSource} marks={marks} aside={`${search.area ? shortPrefecture(search.area) : "全店舗"}・日付順`} onOpen={openCard} />
 
         <PlatformSearchSection
           performances={performances}
@@ -237,20 +245,13 @@ export function PlatformTop() {
           onRetryExtra={extra.retry}
         />
 
-        {browseScenarios.length > 0 && (
-          <ScenarioBrowseSection
-            scenarios={browseScenarios}
-            catalogPath="/scenario"
-            allLabel={(n) => `すべての作品（全国 ${n}）›`}
-            footnote="作品を押すと、上演している店舗と次の公演が見られます。"
-            searchPath={(q) => `/scenario?q=${encodeURIComponent(q)}`}
-            marks={marks}
-            primaryColor={primaryColor}
-            allButtonLabel="カタログを見る"
-            onOpen={openCard}
-          />
-        )}
+        <PrivateBookingSection
+          text="4〜8 人集まれば、好きな作品を好きな日に。候補日を出して、メンバーの都合を聞いて、店舗に申し込むまでサイトで完結します。貸切は店舗ごとなので、まず店舗を選び、その店舗で貸切できる作品から選びます。"
+          chooseStorePath={PRIVATE_BOOKING_START_PATH}
+          primaryColor={primaryColor}
+        />
 
+        {/* 参加店舗は下のほうでよい（2026-12-09 えいきち） */}
         <OrganizationDirectory
           organizations={organizations}
           prefectures={prefectures}
