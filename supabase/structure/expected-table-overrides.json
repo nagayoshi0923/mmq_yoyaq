@@ -747,7 +747,7 @@
    {
     "cmd": "a",
     "name": "reservations_insert_strict",
-    "check": "((organization_id = ( SELECT se.organization_id\n   FROM schedule_events se\n  WHERE (se.id = reservations.schedule_event_id))) AND (((get_user_organization_id() IS NOT NULL) AND (organization_id = get_user_organization_id())) OR is_org_admin() OR (EXISTS ( SELECT 1\n   FROM customers c\n  WHERE ((c.id = reservations.customer_id) AND (c.user_id = auth.uid()))))))",
+    "check": "((organization_id = schedule_event_organization_id(schedule_event_id)) AND (((get_user_organization_id() IS NOT NULL) AND (organization_id = get_user_organization_id())) OR is_org_admin() OR (EXISTS ( SELECT 1\n   FROM customers c\n  WHERE ((c.id = reservations.customer_id) AND (c.user_id = auth.uid()))))))",
     "roles": null,
     "using": null,
     "permissive": true
@@ -5272,7 +5272,7 @@
     "roles": [
      "authenticated"
     ],
-    "using": "((is_staff_or_admin() AND ((organization_id = get_user_organization_id()) OR is_license_admin())) OR ((category = ANY (ARRAY['open'::text, 'offsite'::text])) AND (published IS TRUE) AND (is_cancelled IS NOT TRUE) AND (is_reservation_enabled IS TRUE) AND (is_private_booking IS NOT TRUE) AND (is_tentative IS NOT TRUE)) OR (EXISTS ( SELECT 1\n   FROM (reservations r\n     JOIN customers c ON ((c.id = r.customer_id)))\n  WHERE ((r.schedule_event_id = schedule_events.id) AND (c.user_id = auth.uid())))))",
+    "using": "(is_staff_or_admin() AND ((organization_id = get_user_organization_id()) OR is_license_admin()))",
     "permissive": false
    },
    {
@@ -5362,6 +5362,193 @@
    {
     "def": "FOREIGN KEY (store_id, organization_id) REFERENCES stores(id, organization_id) ON DELETE RESTRICT NOT VALID",
     "name": "schedule_events_store_organization_fkey",
+    "type": "f"
+   }
+  ]
+ },
+ "waitlist": {
+  "rls": true,
+  "columns": [
+   {
+    "name": "id",
+    "type": "uuid",
+    "default": "gen_random_uuid()",
+    "not_null": true
+   },
+   {
+    "name": "organization_id",
+    "type": "uuid",
+    "default": null,
+    "not_null": true
+   },
+   {
+    "name": "schedule_event_id",
+    "type": "uuid",
+    "default": null,
+    "not_null": true
+   },
+   {
+    "name": "customer_id",
+    "type": "uuid",
+    "default": null,
+    "not_null": true
+   },
+   {
+    "name": "customer_name",
+    "type": "character varying(255)",
+    "default": null,
+    "not_null": true
+   },
+   {
+    "name": "customer_email",
+    "type": "character varying(255)",
+    "default": null,
+    "not_null": true
+   },
+   {
+    "name": "customer_phone",
+    "type": "character varying(50)",
+    "default": null,
+    "not_null": false
+   },
+   {
+    "name": "participant_count",
+    "type": "integer",
+    "default": "1",
+    "not_null": true
+   },
+   {
+    "name": "status",
+    "type": "character varying(50)",
+    "default": "'waiting'::character varying",
+    "not_null": true
+   },
+   {
+    "name": "notified_at",
+    "type": "timestamp with time zone",
+    "default": null,
+    "not_null": false
+   },
+   {
+    "name": "expires_at",
+    "type": "timestamp with time zone",
+    "default": null,
+    "not_null": false
+   },
+   {
+    "name": "notes",
+    "type": "text",
+    "default": null,
+    "not_null": false
+   },
+   {
+    "name": "created_at",
+    "type": "timestamp with time zone",
+    "default": "now()",
+    "not_null": false
+   },
+   {
+    "name": "updated_at",
+    "type": "timestamp with time zone",
+    "default": "now()",
+    "not_null": false
+   }
+  ],
+  "indexes": [
+   {
+    "def": "CREATE INDEX idx_waitlist_customer_email ON public.waitlist USING btree (customer_email)",
+    "name": "idx_waitlist_customer_email"
+   },
+   {
+    "def": "CREATE INDEX idx_waitlist_organization_id ON public.waitlist USING btree (organization_id)",
+    "name": "idx_waitlist_organization_id"
+   },
+   {
+    "def": "CREATE INDEX idx_waitlist_schedule_event_id ON public.waitlist USING btree (schedule_event_id)",
+    "name": "idx_waitlist_schedule_event_id"
+   },
+   {
+    "def": "CREATE INDEX idx_waitlist_status ON public.waitlist USING btree (status)",
+    "name": "idx_waitlist_status"
+   },
+   {
+    "def": "CREATE UNIQUE INDEX waitlist_pkey ON public.waitlist USING btree (id)",
+    "name": "waitlist_pkey"
+   }
+  ],
+  "policies": [
+   {
+    "cmd": "a",
+    "name": "Authenticated users can insert waitlist",
+    "check": "((auth.uid() IS NOT NULL) AND (((customer_id IN ( SELECT customers.id\n   FROM customers\n  WHERE (customers.user_id = auth.uid()))) AND ((customer_email)::text = auth.email())) OR (organization_id IN ( SELECT staff.organization_id\n   FROM staff\n  WHERE (staff.user_id = auth.uid())))))",
+    "roles": null,
+    "using": null,
+    "permissive": true
+   },
+   {
+    "cmd": "d",
+    "name": "Users can delete own or org waitlist",
+    "check": null,
+    "roles": null,
+    "using": "(((customer_email)::text = auth.email()) OR (organization_id IN ( SELECT staff.organization_id\n   FROM staff\n  WHERE (staff.user_id = auth.uid()))))",
+    "permissive": true
+   },
+   {
+    "cmd": "w",
+    "name": "Users can update own or org waitlist",
+    "check": "((organization_id = schedule_event_organization_id(schedule_event_id)) AND (((customer_email)::text = auth.email()) OR (organization_id IN ( SELECT staff.organization_id\n   FROM staff\n  WHERE (staff.user_id = auth.uid()))) OR is_org_admin() OR is_admin()))",
+    "roles": null,
+    "using": "(((customer_email)::text = auth.email()) OR (organization_id IN ( SELECT staff.organization_id\n   FROM staff\n  WHERE (staff.user_id = auth.uid()))) OR is_org_admin() OR is_admin())",
+    "permissive": true
+   },
+   {
+    "cmd": "r",
+    "name": "Users can view own or org waitlist",
+    "check": null,
+    "roles": null,
+    "using": "(((customer_email)::text = auth.email()) OR (organization_id IN ( SELECT staff.organization_id\n   FROM staff\n  WHERE (staff.user_id = auth.uid()))))",
+    "permissive": true
+   },
+   {
+    "cmd": "*",
+    "name": "org_scope_restrict",
+    "check": "((NOT ( SELECT is_staff_or_admin() AS is_staff_or_admin)) OR ( SELECT is_platform_master() AS is_platform_master) OR (organization_id = ( SELECT get_user_organization_id() AS get_user_organization_id)) OR ((organization_id IS NULL) AND (( SELECT get_user_organization_id() AS get_user_organization_id) = 'a0000000-0000-0000-0000-000000000001'::uuid)))",
+    "roles": [
+     "authenticated"
+    ],
+    "using": "((NOT ( SELECT is_staff_or_admin() AS is_staff_or_admin)) OR ( SELECT is_platform_master() AS is_platform_master) OR (organization_id = ( SELECT get_user_organization_id() AS get_user_organization_id)) OR ((organization_id IS NULL) AND (( SELECT get_user_organization_id() AS get_user_organization_id) = 'a0000000-0000-0000-0000-000000000001'::uuid)))",
+    "permissive": false
+   }
+  ],
+  "triggers": [
+   {
+    "def": "CREATE TRIGGER trigger_notify_on_waitlist_available AFTER UPDATE ON public.waitlist FOR EACH ROW EXECUTE FUNCTION notify_on_waitlist_available()",
+    "name": "trigger_notify_on_waitlist_available"
+   },
+   {
+    "def": "CREATE TRIGGER trigger_update_waitlist_updated_at BEFORE UPDATE ON public.waitlist FOR EACH ROW EXECUTE FUNCTION update_waitlist_updated_at()",
+    "name": "trigger_update_waitlist_updated_at"
+   }
+  ],
+  "constraints": [
+   {
+    "def": "FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE SET NULL",
+    "name": "waitlist_customer_id_fkey",
+    "type": "f"
+   },
+   {
+    "def": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "name": "waitlist_organization_id_fkey",
+    "type": "f"
+   },
+   {
+    "def": "PRIMARY KEY (id)",
+    "name": "waitlist_pkey",
+    "type": "p"
+   },
+   {
+    "def": "FOREIGN KEY (schedule_event_id) REFERENCES schedule_events(id) ON DELETE CASCADE",
+    "name": "waitlist_schedule_event_id_fkey",
     "type": "f"
    }
   ]
