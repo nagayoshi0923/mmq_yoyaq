@@ -115,9 +115,16 @@ export function PlatformTop() {
     const meta = new Map<string, ScenarioCardMeta>((data?.scenarios ?? []).map((s) => [s.id, s]))
     return { upcoming: indexUpcoming(searchable, nowMs), meta: (id) => meta.get(id), showOrganization: true }
   }, [data, searchable, nowMs])
-  const openDates = useMemo(() => datesWithOpenings(
-    search.area ? performances.filter((p) => p.prefecture === search.area) : performances, nowMs,
-  ), [performances, search.area, nowMs])
+  // カレンダーの緑点は、日付以外の絞り込み（エリア・店舗・初心者向け）を当てた公演から出す。
+  // エリアだけで出すと、選んだ店舗や初心者向けの公演が無い日にも点が付き、押すと 0 件になる（#1117）
+  const openDates = useMemo(() => {
+    const storeSet = search.storeIds.length > 0 ? new Set(search.storeIds) : null
+    return datesWithOpenings(performances.filter((p) =>
+      (!search.area || p.prefecture === search.area)
+      && (!storeSet || (p.store_id !== null && storeSet.has(p.store_id)))
+      && (!search.beginnerOnly || p.beginner_friendly)
+    ), nowMs)
+  }, [performances, search.area, search.storeIds, search.beginnerOnly, nowMs])
 
   // 数字は 1 つの計算元から: 参加店舗数（店舗トップと同じ数え方）・今後 2 週間の公演数（予約を受け付けている公演）
   const storeCount = useMemo(() => organizations.reduce((sum, o) => sum + o.store_count, 0), [organizations])
@@ -259,7 +266,8 @@ export function PlatformTop() {
           area={search.area}
           monthOpenings={monthOpenings}
           primaryColor={primaryColor}
-          onAreaChange={(area) => updateSearch({ area })}
+          // 参加店舗側でエリアを変えても、前のエリアで選んだ店舗を外す（残ると結果が 0 件なのに「店舗 すべて」に見える。#1117）
+          onAreaChange={(area) => updateSearch({ area, storeIds: [] })}
         />
 
         <FirstTimeSection faqPath="/faq" extraText="予約から当日までの流れを 3 分で。" />
