@@ -30,7 +30,8 @@ export function DemoFrame({ label, children }: { label: string; children: ReactN
   return (
     <div className="rounded-xl border-2 border-dashed border-border bg-muted/30 overflow-hidden">
       <div className="px-3 py-1.5 bg-muted border-b border-border ts-muted">{label}</div>
-      <div className="p-3 pointer-events-none select-none" aria-hidden="true">{children}</div>
+      {/* 見本は押せない・Tab でも入れない（pointer-events だけではキーボードで中のボタンへ移れてしまう。#1119）。React 18 は inert を属性で渡せないので ref で付ける */}
+      <div ref={(el) => el?.setAttribute('inert', '')} className="p-3 pointer-events-none select-none" aria-hidden="true">{children}</div>
     </div>
   )
 }
