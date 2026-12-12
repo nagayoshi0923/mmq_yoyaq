@@ -70,7 +70,8 @@ export const ContactPage = lazyWithRetry(() => import('./static').then(m => ({ d
 export const OrganizationContactPage = lazyWithRetry(() => import('./org/ContactPage').then(m => ({ default: m.OrganizationContactPage })))
 export const FAQPage = lazyWithRetry(() => import('./static').then(m => ({ default: m.FAQPage })))
 export const GuidePage = lazyWithRetry(() => import('./static').then(m => ({ default: m.GuidePage })))
-export const PrivateGuidePage = lazyWithRetry(() => import('./static').then(m => ({ default: m.PrivateGuidePage })))
+// 貸切ガイドは見本の部品（並べ替え・グループ画面など）が重いので、ほかの静的ページの共通チャンクに入れず単独で読む（#1119）
+export const PrivateGuidePage = lazyWithRetry(() => import('./static/PrivateGuidePage').then(m => ({ default: m.PrivateGuidePage })))
 export const CancelPolicyPage = lazyWithRetry(() => import('./static').then(m => ({ default: m.CancelPolicyPage })))
 export const StoreListPage = lazyWithRetry(() => import('./static').then(m => ({ default: m.StoreListPage })))
 export const AboutPage = lazyWithRetry(() => import('./static').then(m => ({ default: m.AboutPage })))

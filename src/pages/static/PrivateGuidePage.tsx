@@ -47,7 +47,7 @@ export function PrivateGuidePage({ organizationSlug }: { organizationSlug?: stri
   const faqPath = `${base}/faq`
 
   return (
-    <PublicLayout>
+    <PublicLayout organizationSlug={organizationSlug ?? undefined}>
       <JsonLd data={buildFaqJsonLd([...PRIVATE_GUIDE_FAQ])} />
       {/* ヒーロー */}
       <section className="relative overflow-hidden py-10 md:py-14" style={{ backgroundColor: THEME.primary }}>
@@ -141,7 +141,7 @@ export function PrivateGuidePage({ organizationSlug }: { organizationSlug?: stri
       <StepSection n={4} lead="主催者が候補日を出し、メンバーが都合を答えます">
         <SubStep n={1} title="主催者が候補日を追加する">
           <Body>
-            箱の「候補日を追加」を押すと、候補日を選ぶ画面が開きます。店舗の営業時間内で、休業日やほかの公演と重ならない枠だけを選べます。選べない枠には理由が出ます。今日から 14 日以内の日は選べません（店舗によって違う場合があります）。
+            箱の「候補日を追加」を押すと、候補日を選ぶ画面が開きます。店舗の営業時間内で、休業日やほかの公演と重ならない枠だけを選べます。選べない枠には理由が出ます。今日から 14 日後より前の日は選べません（14 日後の日からは選べます。日数は店舗によって違う場合があります）。
           </Body>
         </SubStep>
         <SubStep n={2} title="メンバーが ○△× を答える">
