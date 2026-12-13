@@ -75,6 +75,7 @@ export const ScenarioCard = memo(function ScenarioCard({ card, onOpen, marks, cl
         <div className="min-w-0 flex-1 p-2 sm:p-3 card-narrow:!p-2">
           <div className="mb-1 flex items-center justify-between gap-1 card-narrow:mb-0.5">
             <p className="min-w-0 truncate text-xs text-muted-foreground card-narrow:!ts-11 card-narrow:!fg-gray-500">{card.author}</p>
+            {/* 狭いカードではアイコンを 13px に小さくするが、押せる範囲は透明な余白（after）で縦 25px ほど残す（#1113。見た目は変えない） */}
             <div className="flex shrink-0 items-center gap-0.5 card-narrow:gap-1">
               <button
                 type="button"
@@ -82,7 +83,7 @@ export const ScenarioCard = memo(function ScenarioCard({ card, onOpen, marks, cl
                 aria-pressed={isPlayed}
                 disabled={!marks}
                 onClick={(e) => { e.stopPropagation(); marks?.togglePlayed(card.scenario_id, card.title) }}
-                className={cn('rounded-sm p-1 transition-colors card-narrow:p-0', marks ? 'cursor-pointer hover:bg-green-50' : 'cursor-default')}
+                className={cn("relative rounded-sm p-1 transition-colors card-narrow:p-0 card-narrow:after:absolute card-narrow:after:-inset-x-0.5 card-narrow:after:-inset-y-1.5 card-narrow:after:content-['']", marks ? 'cursor-pointer hover:bg-green-50' : 'cursor-default')}
               >
                 <CheckCheck className={cn('h-4 w-4 card-narrow:h-[13px] card-narrow:w-[13px]', isPlayed ? 'text-green-500' : 'text-muted-foreground/40')} />
               </button>
@@ -92,7 +93,7 @@ export const ScenarioCard = memo(function ScenarioCard({ card, onOpen, marks, cl
                   aria-label={isFavorite ? '遊びたいから外す' : '遊びたいに入れる'}
                   aria-pressed={isFavorite}
                   onClick={(e) => { e.stopPropagation(); marks.toggleFavorite(card.scenario_id) }}
-                  className="rounded-sm p-1 transition-colors hover:bg-red-50 card-narrow:p-0"
+                  className="relative rounded-sm p-1 transition-colors hover:bg-red-50 card-narrow:p-0 card-narrow:after:absolute card-narrow:after:-inset-x-0.5 card-narrow:after:-inset-y-1.5 card-narrow:after:content-['']"
                 >
                   <Heart className={cn('h-4 w-4 fill-current text-red-500 card-narrow:h-[13px] card-narrow:w-[13px]', isFavorite ? 'opacity-100' : 'opacity-30')} />
                 </button>

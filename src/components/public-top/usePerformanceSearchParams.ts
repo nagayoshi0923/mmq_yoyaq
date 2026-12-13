@@ -32,7 +32,9 @@ export function usePerformanceSearchParams() {
   const state = useMemo<PerformanceSearchState>(() => {
     const date = params.get('date')
     const validDate = date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null
-    const preset: DatePreset = parseDatePreset(params.get('when')) ?? (validDate ? 'date' : DEFAULT_DATE_PRESET)
+    const when = params.get('when')
+    // ?when= が無いときだけ ?date= を日付指定として開く。知らない ?when= があるときは既定に寄せる（#1115）
+    const preset: DatePreset = parseDatePreset(when) ?? (!when && validDate ? 'date' : DEFAULT_DATE_PRESET)
     const stores = (params.get('stores') ?? '').split(',').map((s) => s.trim()).filter(Boolean)
     return {
       preset,
