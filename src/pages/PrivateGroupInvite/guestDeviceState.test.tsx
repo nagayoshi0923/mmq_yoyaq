@@ -86,3 +86,11 @@ it('別のグループの「次の貸切」の記憶は消さない', () => {
   clearGuestDeviceStorage('CODE', 'g1')
   expect(loadNextGroupSource()?.groupId).toBe('other')
 })
+
+it('期限切れの「次の貸切」の記憶は、元のグループを問わず退出時に消す（#1087）', () => {
+  const sevenHoursAgo = Date.now() - 7 * 60 * 60 * 1000
+  saveNextGroupSource({ groupId: 'other', memberId: 'm9', organizationId: 'o1', title: 't', memberCount: 2 }, sevenHoursAgo)
+  expect(loadNextGroupSource()).toBeNull()
+  clearGuestDeviceStorage('CODE', 'g1')
+  expect(sessionStorage.getItem('mmq.nextPrivateGroup')).toBeNull()
+})

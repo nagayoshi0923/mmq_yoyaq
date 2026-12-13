@@ -22,7 +22,9 @@ export function clearGuestDeviceStorage(inviteCode: string | null | undefined, g
   if (inviteCode) guestStorage.removeItem(guestSessionStorageKey(inviteCode))
   if (groupId) {
     clearPrivateGroupGuestToken(groupId)
-    if (loadNextGroupSource()?.groupId === groupId) clearNextGroupSource()
+    // 期限切れ（6 時間超）・読めない記憶は使い道が無いので、どのグループのものでも消す（memberId を残さない。#1087）
+    const nextSource = loadNextGroupSource()
+    if (!nextSource || nextSource.groupId === groupId) clearNextGroupSource()
   }
 }
 
