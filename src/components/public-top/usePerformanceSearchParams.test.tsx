@@ -44,6 +44,11 @@ describe('トップの絞り込み URL', () => {
     expect(open('/?when=week').hook.state.preset).toBe('week')
     act(() => root?.unmount())
     expect(open('/?when=xyz').hook.state.preset).toBe('upcoming')
+    // 知らない when に有効な date が付いていても 1 日だけの検索にしない（#1115）。when が無いときの ?date= は従来どおり日付指定
+    act(() => root?.unmount())
+    expect(open('/?when=xyz&date=2026-10-20').hook.state.preset).toBe('upcoming')
+    act(() => root?.unmount())
+    expect(open('/?date=2026-10-20').hook.state.preset).toBe('date')
   })
   it('「もっと見る」の期間は ?more= に持ち（戻ったときも同じ期間）、店舗・空席は保ったまま、日付のチップ・見方を変えたら消す', () => {
     const { hook } = open('/queens-waltz?stores=s1&avail=0')
