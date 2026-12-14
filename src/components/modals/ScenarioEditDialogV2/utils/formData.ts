@@ -188,7 +188,9 @@ export function scenarioToFormData(scenario: Scenario): ScenarioFormData {
     other_count: scenario.other_count ?? null,
     difficulty: scenario.difficulty || 3,
     rating: scenario.rating,
-    status: scenario.status || 'available',
+    // ビューの status は組織側の生値。近日公開（coming_soon）は選択肢の「近日公開」（draft）にそろえる。
+    // そろえないと別の項目だけ直して保存しても非公開（unavailable）になる（#1085）
+    status: (scenario.status as string) === 'coming_soon' ? 'draft' : (scenario.status || 'available'),
     participation_fee: scenario.participation_fee || 3000,
     production_costs: (scenario.production_costs && scenario.production_costs.length > 0) 
       ? scenario.production_costs 

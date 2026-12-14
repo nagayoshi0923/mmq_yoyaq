@@ -120,8 +120,10 @@ function getBestSlotCandidateAcrossStores(
   legacyExtraPrepTime: number,
   eveningStartFloorMinutes: number | null,
   preparationByStore?: Record<string, number>,
+  /** お客様が希望した店舗の数（受付停止で絞る前）。営業時間未設定を既定営業時間で補うのは希望が1店のときだけ（#1085） */
+  requestedStoreCount: number = storeIds.length,
 ): SlotCandidate | null {
-  const allowSynthetic = storeIds.length === 1
+  const allowSynthetic = requestedStoreCount === 1 && storeIds.length === 1
   const candidates: SlotCandidate[] = []
 
   for (const storeId of storeIds) {
@@ -336,6 +338,7 @@ export function computePrivateBookingSlots(
       extraPrepTime,
       slotKey === 'evening' ? eveningStartFloorMinutes : null,
       scenarioTiming.preparation_minutes_by_store,
+      storeIds.length,
     )
 
   const morningCandidate = getFeasibility('morning')

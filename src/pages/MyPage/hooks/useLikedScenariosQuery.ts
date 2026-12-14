@@ -102,6 +102,8 @@ interface UpcomingEventRow {
   scenario_master_id: string | null
   current_participants: number | null
   max_participants: number | null
+  /** 旧来の公演は max_participants が空で、定員がこちらにだけ入る（#1086） */
+  capacity?: number | null
 }
 
 /**
@@ -117,7 +119,8 @@ export function pickNextEvents(rows: UpcomingEventRow[], now: { date: string; ti
   }
   const result: Record<string, WishlistNextEvent> = {}
   for (const [scenarioId, events] of Object.entries(byScenario)) {
-    const remainingOf = (e: UpcomingEventRow) => e.max_participants == null ? null : Math.max(0, e.max_participants - (e.current_participants ?? 0))
+    const capacityOf = (e: UpcomingEventRow) => e.max_participants ?? e.capacity ?? null
+    const remainingOf = (e: UpcomingEventRow) => { const cap = capacityOf(e); return cap == null ? null : Math.max(0, cap - (e.current_participants ?? 0)) }
     const pick = events.find(e => remainingOf(e) !== 0) ?? events[0]
     const slug = orgSlugs[pick.organization_id]
     const path = slug ? `/${slug}/scenario/${scenarioId}` : `/scenario/${scenarioId}`
@@ -128,7 +131,7 @@ export function pickNextEvents(rows: UpcomingEventRow[], now: { date: string; ti
       venue: pick.venue,
       remaining: remainingOf(pick),
       booked: pick.current_participants ?? 0,
-      capacity: pick.max_participants ?? null,
+      capacity: capacityOf(pick),
       href: `${path}?event=${encodeURIComponent(pick.id)}`,
     }
   }

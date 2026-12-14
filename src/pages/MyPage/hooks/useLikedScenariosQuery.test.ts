@@ -27,3 +27,10 @@ it('今日の開始済みは除き、全部満席なら最も早い公演を満�
 it('公演が無い作品は結果に含めない（画面は「予定なし・貸切リクエストできます」）', () => {
   expect(pickNextEvents([], NOW, {})).toEqual({})
 })
+
+it('定員が max_participants に無い旧来の公演は capacity を定員として残席と表示に使う（#1086）', () => {
+  const result = pickNextEvents([
+    row({ id: 'old', max_participants: null, capacity: 8, current_participants: 2 }),
+  ], NOW, {})
+  expect(result.S).toMatchObject({ eventId: 'old', remaining: 6, booked: 2, capacity: 8 })
+})
