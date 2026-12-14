@@ -84,7 +84,7 @@ export const myPageLikesReadApi = {
   async listUpcomingPublicEventsForScenarios(masterIds: string[], fromDate: string) {
     return supabase
       .from('schedule_events_public')
-      .select('id, date, start_time, venue, organization_id, scenario_master_id, current_participants, max_participants')
+      .select('id, date, start_time, venue, organization_id, scenario_master_id, current_participants, max_participants, capacity')
       .in('scenario_master_id', masterIds)
       .gte('date', fromDate)
       .in('category', ['open', 'offsite'])
