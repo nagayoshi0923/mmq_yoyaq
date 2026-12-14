@@ -15,6 +15,12 @@ describe('作品編集の入力欄の値', () => {
     expect(f.participation_costs).toEqual([{ time_slot: 'normal', amount: 4000, type: 'fixed' }, { time_slot: 'gmtest', amount: 3000, type: 'fixed' }])
   })
 
+  it('作品データから: 近日公開（coming_soon）は「近日公開」の選択肢（draft）にそろえる', () => {
+    expect(scenarioToFormData({ title: 'A', status: 'coming_soon' } as unknown as Scenario).status).toBe('draft')
+    expect(scenarioToFormData({ title: 'A', status: 'unavailable' } as unknown as Scenario).status).toBe('unavailable')
+    expect(scenarioToFormData({ title: 'A' } as unknown as Scenario).status).toBe('available')
+  })
+
   it('作品データから: GM テストの参加費が無ければ通常の 1,000 円引きで足す', () => {
     const f = scenarioToFormData({ title: 'A', participation_fee: 4500, participation_costs: [{ time_slot: 'normal', amount: 4500, type: 'fixed' }] } as unknown as Scenario)
     expect(f.participation_costs).toEqual([{ time_slot: 'normal', amount: 4500, type: 'fixed' }, { time_slot: 'gmtest', amount: 3500, type: 'fixed' }])
