@@ -50,7 +50,7 @@ SupabaseダッシュボードのURL: `https://supabase.com/dashboard/project/【
 
 ```bash
 # Discord Webhook URLを設定
-supabase secrets set https://discord.com/api/webhooks/1427058594414727299/FUtHxYXinJ0dfEWMqoCiChXVdaQgSJBKK1-pfyBbwEBwftNjKvtlcC-tsJ1KpMAeOM_o"
+supabase secrets set DISCORD_WEBHOOK_URL="<DiscordのWebhook URL>"
 
 # （オプション）サイトURLを設定
 supabase secrets set SITE_URL="https://your-domain.com"
