@@ -15,9 +15,14 @@ import {
 
 export type CouponStoreSource = StoreNameSource & StoreCountSource & StoreAreaSource & { id: string }
 
-/** クーポンを使える場所として数えるか（臨時会場・休止中を除く） */
+/**
+ * クーポンを使える場所として数えるか（臨時会場・休止中を除く）。
+ * 店舗の status は active / temporarily_closed / closed（stores_status_check）。
+ * 一時休業・閉鎖の店舗は数えない。status を読んでいない一覧（未設定）は営業中として扱う（#1071）。
+ */
 export function isCouponUsableStore(store: StoreCountSource): boolean {
-  return !store.is_temporary && store.status !== 'inactive'
+  if (store.is_temporary) return false
+  return !store.status || store.status === 'active'
 }
 
 /** 対象店舗の指定があるのに店舗が読めないときの表示（「全店舗」にしない。監査 C1） */

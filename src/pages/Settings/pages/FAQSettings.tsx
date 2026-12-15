@@ -12,6 +12,7 @@ import { updateOrganization } from '@/lib/organization'
 import { logger } from '@/utils/logger'
 import { showToast } from '@/utils/toast'
 import { COMMON_FAQ_DATA } from '@/pages/static/FAQPage'
+import { publicPageReadApi } from '@/lib/api/publicPageReadApi'
 import type { FAQItem } from '@/types'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { SectionTitle } from '@/components/settings/SectionTitle'
@@ -20,6 +21,8 @@ export function FAQSettings() {
   const { organization, isLicenseManager, isLoading, refetch: refetchOrg } = useOrganization()
   const [faqItems, setFaqItems] = useState<FAQItem[]>([])
   const [commonFaqItems, setCommonFaqItems] = useState<FAQItem[]>([])
+  // ライセンス管理者以外が見る共通FAQの参照表示。公開FAQページと同じ取得元（DB の共通FAQ）にそろえる（#1069）
+  const [referenceCommonFaq, setReferenceCommonFaq] = useState<FAQItem[]>(COMMON_FAQ_DATA)
   const [saving, setSaving] = useState(false)
 
   // データロード完了フラグ
@@ -42,6 +45,30 @@ export function FAQSettings() {
       setDataLoaded(true)
     }
   }, [organization, isLicenseManager])
+
+  useEffect(() => {
+    if (isLicenseManager) return
+    let cancelled = false
+    const fetchCommonFaq = async () => {
+      try {
+        const { data } = await publicPageReadApi.getCommonFaqItems()
+        if (
+          !cancelled &&
+          data?.common_faq_items &&
+          Array.isArray(data.common_faq_items) &&
+          data.common_faq_items.length > 0
+        ) {
+          setReferenceCommonFaq(data.common_faq_items as FAQItem[])
+        }
+      } catch {
+        // 読めないときは公開FAQページと同じく既定の内容を出す
+      }
+    }
+    fetchCommonFaq()
+    return () => {
+      cancelled = true
+    }
+  }, [isLicenseManager])
 
   const addItem = () => {
     setFaqItems([...faqItems, { question: '', answer: '', category: '' }])
@@ -347,7 +374,7 @@ export function FAQSettings() {
             <Badge variant="secondary">参照のみ</Badge>
           </div>
           <div className="space-y-2 max-h-96 overflow-y-auto">
-            {COMMON_FAQ_DATA.map((item, index) => (
+            {referenceCommonFaq.map((item, index) => (
               <div key={index} className="p-3 bg-gray-50 rounded border text-sm">
                 <div className="flex items-center gap-2 mb-1">
                   {item.category && (
