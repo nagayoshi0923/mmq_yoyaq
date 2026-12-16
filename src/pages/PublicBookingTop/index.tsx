@@ -286,6 +286,7 @@ export function PublicBookingTop({ organizationSlug }: PublicBookingTopProps) {
         <StoreSearchSection
           performances={performances}
           isLoading={isLoading}
+          isFetching={isFetching}
           state={search}
           onChange={updateSearch}
           storeOptions={storeOptions}
