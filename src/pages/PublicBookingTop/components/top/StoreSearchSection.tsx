@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { CalendarDays, Check, List } from 'lucide-react'
 import { ChipButton } from '@/components/public-top/ChipButton'
 import { PerformanceResultList } from '@/components/public-top/PerformanceResultList'
@@ -21,6 +21,8 @@ import { ClassicCalendar, ClassicList } from './ClassicViews'
 interface StoreSearchSectionProps {
   performances: PublicPerformance[]
   isLoading: boolean
+  /** 裏で取り直している途中か（保存済みの古い一覧を見せている間。#1115） */
+  isFetching?: boolean
   state: PerformanceSearchState
   onChange: (patch: Partial<PerformanceSearchState>) => void
   storeOptions: StoreOption[]
@@ -67,7 +69,7 @@ interface StoreSearchSectionProps {
  * 選んでいるチップをもう一度押すと既定（今日から 30 日のカード）に戻る。
  * 人数の絞り込みは置かない（2026-10-12 社長指示。空席ありは 1 名以上の空き）。
  */
-export function StoreSearchSection({ performances, isLoading, state, onChange, storeOptions, today, nowMs, primaryColor, source, marks, onOpen, windows, onMore, moreUntil, extraState, onRetryExtra, classic }: StoreSearchSectionProps) {
+export function StoreSearchSection({ performances, isLoading, isFetching = false, state, onChange, storeOptions, today, nowMs, primaryColor, source, marks, onOpen, windows, onMore, moreUntil, extraState, onRetryExtra, classic }: StoreSearchSectionProps) {
   // 元のカレンダー・リストの操作（両方で共通にし、切り替えても保つ）
   const [classicStoreIds, setClassicStoreIds] = useState<string[]>([])
   const [hideSoldOut, setHideSoldOut] = useState(false)
@@ -75,6 +77,8 @@ export function StoreSearchSection({ performances, isLoading, state, onChange, s
   const isCards = state.view === 'cards'
   // 店舗トップに日付の指定は無い（?when=date は既定で開く）
   const preset = state.preset === 'date' ? DEFAULT_DATE_PRESET : state.preset
+  const rangeKey = [preset, today, windows, state.onlyAvailable, state.beginnerOnly, state.storeIds.join(',')].join('|')
+  const settledRangeRef = useRef<{ key: string; range: ReturnType<typeof resolvePresetRange> } | null>(null)
   const { range, results } = useMemo(() => {
     const search = (r: ReturnType<typeof resolvePresetRange>) => searchPerformances(performances, {
       range: r,
@@ -82,10 +86,18 @@ export function StoreSearchSection({ performances, isLoading, state, onChange, s
       beginnerOnly: state.beginnerOnly,
       storeIds: state.storeIds,
     }, nowMs)
-    // 「今週」が 0 件なら「来週」に切り替える（読み込み中は切り替えない）。既定は今日から windows × 30 日
-    const r = resolvePresetRange(preset, today, null, (cand) => (isLoading ? 1 : search(cand).length), windows)
+    // 「今週」が 0 件なら「来週」に切り替える。既定は今日から windows × 30 日。
+    // 読み込み中は切り替えない。裏で取り直している途中も、古い一覧の件数では決めず、
+    // 同じ条件で前に決めた範囲があればそれを保つ（再訪時に来週へ跳んでから今週へ戻るのを防ぐ。#1115）
+    const settled = settledRangeRef.current
+    const r = isFetching && !isLoading && settled && settled.key === rangeKey
+      ? settled.range
+      : resolvePresetRange(preset, today, null, (cand) => (isLoading || isFetching ? 1 : search(cand).length), windows)
     return { range: r, results: search(r) }
-  }, [performances, preset, today, isLoading, state.onlyAvailable, state.beginnerOnly, state.storeIds, nowMs, windows])
+  }, [performances, preset, today, isLoading, isFetching, rangeKey, state.onlyAvailable, state.beginnerOnly, state.storeIds, nowMs, windows])
+  useEffect(() => {
+    if (!isLoading && !isFetching) settledRangeRef.current = { key: rangeKey, range }
+  }, [isLoading, isFetching, rangeKey, range])
   // 先に予約を受け付けている公開の公演があるときだけ「もっと見る」
   const canShowMore = preset === DEFAULT_DATE_PRESET && !!moreUntil && range.to < moreUntil
   const hasBeginner = useMemo(() => performances.some((p) => p.beginner_friendly), [performances])

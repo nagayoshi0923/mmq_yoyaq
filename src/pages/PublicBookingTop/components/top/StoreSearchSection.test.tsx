@@ -24,13 +24,14 @@ const base: PerformanceSearchState = {
 // 2026-10-12(月) 10:00 JST
 const NOW = new Date('2026-10-12T10:00:00+09:00').getTime()
 
-interface More { windows?: number; moreUntil?: string | null; extraState?: 'ready' | 'loading' | 'error' }
+interface More { windows?: number; moreUntil?: string | null; extraState?: 'ready' | 'loading' | 'error'; isFetching?: boolean }
 function render(performances: PublicPerformance[], state: PerformanceSearchState = base, today = '2026-10-12', isLoading = false, more: More = {}): string {
   return renderToStaticMarkup(
     <MemoryRouter>
       <StoreSearchSection
         performances={performances}
         isLoading={isLoading}
+        isFetching={more.isFetching ?? false}
         state={state}
         onChange={() => {}}
         storeOptions={[]}
@@ -129,6 +130,11 @@ describe('店舗トップ「空いている公演を探す」', () => {
   it('読み込み中は切り替えない', () => {
     const html = render([], { ...base, preset: 'week' }, '2026-10-12', true)
     expect(html).toContain('10/12(月)〜10/18(日)')
+  })
+  it('裏で取り直している途中も、古い一覧の件数で「来週」へ切り替えない（#1115）', () => {
+    const later = [perf({ id: 'later', date: '2026-10-20', title: '来週の公演' })]
+    expect(render(later, { ...base, preset: 'week' }, '2026-10-12', false, { isFetching: true })).not.toContain('来週の公演')
+    expect(render(later, { ...base, preset: 'week' }, '2026-10-12', false, { isFetching: false })).toContain('来週の公演')
   })
   it('結果は本番の作品カードを 2 列で出し、同じ作品の該当公演は 1 枚にまとめて行を色付けする', () => {
     const html = render([
