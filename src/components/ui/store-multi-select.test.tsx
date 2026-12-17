@@ -67,3 +67,17 @@ it('既定（trigger）は従来どおりボタンに店舗名を並べ、バッ
   expect(trigger().textContent).toBe('大塚, 馬場')
   expect(host.querySelector('[data-testid="selected-store-badges"]')).toBeNull()
 })
+
+it('badges: フランチャイズ店（埼玉大宮店）のバッジは色を変える', async () => {
+  const stores = [
+    { id: 'a', name: '大塚店', ownership_type: 'corporate' },
+    { id: 'b', name: '埼玉大宮店', ownership_type: 'franchise' },
+  ]
+  await act(async () => root.render(<StoreMultiSelect stores={stores} selectedStoreIds={['a', 'b']} onStoreIdsChange={() => {}} selectedDisplay="badges" />))
+  const badges = [...host.querySelectorAll('[data-testid="selected-store-badges"] li > *')]
+  expect(badges[0].className).toContain('bg-purple-100')
+  expect(badges[0].getAttribute('data-franchise')).toBeNull()
+  expect(badges[1].className).toContain('bg-amber-100')
+  expect(badges[1].className).not.toContain('bg-purple-100')
+  expect(badges[1].getAttribute('data-franchise')).toBe('true')
+})
