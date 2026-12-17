@@ -164,8 +164,11 @@ export function ReservationDetailPage() {
   const freeCancelDeadlineLabel = data?.freeCancelDeadline ? formatDeadline(new Date(data.freeCancelDeadline)) : null
   const decreaseDeadlineLabel = data?.decreaseDeadline ? formatDeadline(new Date(data.decreaseDeadline)) : null
   // 取消できないときは店舗の問い合わせフォームへ（電話番号は出さない。社長決定 2026-10-11、点検 2）
+  // 期限が分からないとき（規定の取得失敗など）は「期限を過ぎた」と言わない（#1064 P2）
   const cancelBlockedReason = !canCancel && reservation.status === 'confirmed'
-    ? `無料で取消できる期限${freeCancelDeadlineLabel ? `（${freeCancelDeadlineLabel}）` : ''}を過ぎたため、マイページからは取消できません。取消・変更は「店舗に問い合わせる」からご連絡ください（キャンセル料がかかります${data?.cancelFeeSteps ? `: ${data.cancelFeeSteps}` : ''}）。`
+    ? freeCancelDeadlineLabel
+      ? `無料で取消できる期限（${freeCancelDeadlineLabel}）を過ぎたため、マイページからは取消できません。取消・変更は「店舗に問い合わせる」からご連絡ください（キャンセル料がかかります${data?.cancelFeeSteps ? `: ${data.cancelFeeSteps}` : ''}）。`
+      : 'いまは取消の期限とキャンセル料を確認できないため、マイページからは取消できません。取消・変更は「店舗に問い合わせる」からご連絡ください。'
     : null
   const datetimeLabel = perf.date ? `${formatJstMonthDay(perf.date, true)}${perf.time ? ` ${perf.time.slice(0, 5)} 開演` : ''}` : ''
   // 通常予約の金額はサーバー確定金額（final_price）を正とする（公開前検証 P2）
@@ -448,7 +451,7 @@ export function ReservationDetailPage() {
                     <MessageCircle className="h-4 w-4" aria-hidden="true" />店舗に問い合わせる
                   </Button>
                   {canDecrease && decreaseDeadlineLabel && (
-                    <p className="text-xs text-muted-foreground">人数を減らせるのは {decreaseDeadlineLabel} まで（公演の24時間前まで）です。</p>
+                    <p className="text-xs text-muted-foreground">人数を減らせるのは {decreaseDeadlineLabel} までです。</p>
                   )}
                 </div>
               )}

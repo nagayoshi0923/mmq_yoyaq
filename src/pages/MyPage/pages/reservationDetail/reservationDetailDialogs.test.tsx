@@ -44,7 +44,7 @@ it('人数変更に変更後の合計を出し、#1026 の「最大 N 名まで�
   ))
   const dialog = document.querySelector('[data-testid="participant-count-dialog"]')!
   expect(dialog.textContent).toContain('最大8名まで変更できます（いまの予約は2名）')
-  expect(dialog.textContent).toContain('人数を減らせるのは 10/28(水) 19:00 まで（公演の24時間前まで）')
+  expect(dialog.textContent).toContain('人数を減らせるのは 10/28(水) 19:00 までです')
   const total = document.querySelector('[data-testid="participant-count-total"]')!.textContent
   expect(total).toContain('¥15,000')
   expect(total).toContain('¥5,000 × 3名')

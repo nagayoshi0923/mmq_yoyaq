@@ -46,7 +46,7 @@ export function ParticipantCountDialog({
           <DialogDescription>
             変更後の参加人数を選択してください。最大{maxSelectableCount}名まで変更できます（いまの予約は{currentCount}名）。
             {canDecrease
-              ? decreaseDeadlineLabel && <span className="block mt-1">人数を減らせるのは {decreaseDeadlineLabel} まで（公演の24時間前まで）です。</span>
+              ? decreaseDeadlineLabel && <span className="block mt-1">人数を減らせるのは {decreaseDeadlineLabel} までです。</span>
               : <span className="block text-amber-600 mt-1">※人数を減らせる期限{decreaseDeadlineLabel ? `（${decreaseDeadlineLabel}）` : ''}を過ぎたため、人数の追加のみできます</span>}
           </DialogDescription>
         </DialogHeader>
