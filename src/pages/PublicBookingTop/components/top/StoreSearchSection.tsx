@@ -110,6 +110,7 @@ export function StoreSearchSection({ performances, isLoading, isFetching = false
     onHideSoldOutChange: setHideSoldOut,
     hidePlayed,
     onHidePlayedChange: setHidePlayed,
+    playedScenarioIds: marks?.playedScenarioIds,
     primaryColor,
   }
 
