@@ -5,7 +5,6 @@
  */
 import { useCallback, useEffect } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
-import { usePlayedScenarios } from '@/hooks/usePlayedScenarios'
 import type { StoreOption } from '@/components/public-top/StorePicker'
 import { storeShortDisplayName } from '@/lib/publicStoreName'
 import { getColorFromName } from '@/lib/utils'
@@ -33,6 +32,11 @@ interface ClassicViewProps {
   /** ログイン中だけ使う「体験済みを非表示」 */
   hidePlayed: boolean
   onHidePlayedChange: (value: boolean) => void
+  /**
+   * ログイン中のお客様の体験済み作品ID。親（店舗トップ）で一度だけ取ったものを受け取る。
+   * ここで取ると、カレンダーとリストを切り替えるたびに取り直しになり、取り終えるまで体験済みが出てしまう（#1058）
+   */
+  playedScenarioIds?: Set<string>
   primaryColor: string
   onCardClick: (scenarioId: string) => void
   /** 月送りで選べる最後の月（予約を受け付けている公開の公演がある最後の月） */
@@ -86,7 +90,7 @@ function useFutureMonthSetter(set: (d: Date) => void) {
 }
 
 export function ClassicCalendar(props: ClassicViewProps) {
-  const played = usePlayedFilter()
+  const played = usePlayedFilter(props.playedScenarioIds)
   const { hidePlayed, onHidePlayedChange, allEvents, blockedSlots, stores, storeOptions, scenarios, organizationSlug, privateBookingDeadlineDays, selectedStoreIds, onStoreIdsChange, hideSoldOut, onHideSoldOutChange, primaryColor, onCardClick } = props
   const { currentMonth, setCurrentMonth, calendarDays, getEventsForDate } = useCalendarData(allEvents, selectedStoreIds, stores, bookingMonthKey(organizationSlug), legacyBookingMonthKey(organizationSlug, 'calendar'))
   const onMonthChange = useFutureMonthSetter(setCurrentMonth)
@@ -133,7 +137,7 @@ export function ClassicCalendar(props: ClassicViewProps) {
 }
 
 export function ClassicList(props: ClassicViewProps) {
-  const played = usePlayedFilter()
+  const played = usePlayedFilter(props.playedScenarioIds)
   const { hidePlayed, onHidePlayedChange, allEvents, blockedSlots, stores, storeOptions, scenarios, organizationSlug, privateBookingDeadlineDays, selectedStoreIds, onStoreIdsChange, hideSoldOut, onHideSoldOutChange, primaryColor, onCardClick } = props
   const { listViewMonth, setListViewMonth, listViewData, getEventsForDateStore } = useListViewData(allEvents, stores, selectedStoreIds, blockedSlots, bookingMonthKey(organizationSlug), legacyBookingMonthKey(organizationSlug, 'list'))
   const onMonthChange = useFutureMonthSetter(setListViewMonth)
@@ -170,9 +174,10 @@ export function ClassicList(props: ClassicViewProps) {
   )
 }
 
-/** 「体験済みを非表示」に使う、ログイン中のお客様の体験済み作品 */
-function usePlayedFilter() {
+const NO_PLAYED: Set<string> = new Set()
+
+/** 「体験済みを非表示」に使う、ログイン中のお客様の体験済み作品（取得は親で一度だけ） */
+function usePlayedFilter(playedScenarioIds: Set<string> | undefined) {
   const { user } = useAuth()
-  const { playedScenarioIds } = usePlayedScenarios()
-  return { isLoggedIn: !!user, playedScenarioIds }
+  return { isLoggedIn: !!user, playedScenarioIds: playedScenarioIds ?? NO_PLAYED }
 }

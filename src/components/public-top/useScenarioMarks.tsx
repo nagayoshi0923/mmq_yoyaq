@@ -11,6 +11,8 @@ export interface ScenarioMarks {
   isPlayed: (scenarioId: string) => boolean
   toggleFavorite: (scenarioId: string) => void
   togglePlayed: (scenarioId: string, title: string) => void
+  /** 体験済みの作品ID（店舗トップのカレンダー・リストの「体験済みを非表示」でも同じ取得結果を使う。#1058） */
+  playedScenarioIds: Set<string>
 }
 
 /**
@@ -20,7 +22,7 @@ export interface ScenarioMarks {
 export function useScenarioMarks(): { marks: ScenarioMarks | null; dialog: React.ReactNode } {
   const { user } = useAuth()
   const { isFavorite, toggleFavorite } = useFavorites()
-  const { isPlayed, customerId, customerIds, markAsPlayed, unmarkAsPlayed } = usePlayedScenarios()
+  const { isPlayed, playedScenarioIds, customerId, customerIds, markAsPlayed, unmarkAsPlayed } = usePlayedScenarios()
   const [target, setTarget] = useState<{ id: string; title: string } | null>(null)
   const [busy, setBusy] = useState<Set<string>>(new Set())
 
@@ -47,5 +49,5 @@ export function useScenarioMarks(): { marks: ScenarioMarks | null; dialog: React
   ) : null
 
   if (!user) return { marks: null, dialog: null }
-  return { marks: { isFavorite, isPlayed, toggleFavorite, togglePlayed }, dialog }
+  return { marks: { isFavorite, isPlayed, toggleFavorite, togglePlayed, playedScenarioIds }, dialog }
 }
