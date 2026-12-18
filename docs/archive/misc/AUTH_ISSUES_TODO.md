@@ -19,14 +19,14 @@
 **対象アカウント（2025-12-04時点）**:
 ```
 # 削除済み
-test+staff1761729272442@gmail.com  → 削除
-mmqyoyaq@gmail.com                 → 削除
-queenswaltz.office@gmail.com       → 削除
+user1@example.com  → 削除
+user2@example.com                 → 削除
+user3@example.com       → 削除
 
 # 保留中（様子見）
-d0b21008fa@edu.teu.ac.jp
-mizumasa10022214@gmail.com
-ancr0qw.3107@gmail.com
+user4@example.com
+user5@example.com
+user6@example.com
 ```
 
 **解決案**:
@@ -156,7 +156,7 @@ ancr0qw.3107@gmail.com
 **現在のロジック**:
 ```typescript
 // 修正後: 管理者メールリストのみ特定、staffは返さない
-const adminEmails = ['mai.nagayoshi@gmail.com', 'queens.waltz@gmail.com']
+const adminEmails = ['user7@example.com', 'user8@example.com']
 if (adminEmails.includes(normalizedEmail)) return 'admin'
 return 'customer' // staffの判定はAuthContextでstaffテーブルを確認
 ```

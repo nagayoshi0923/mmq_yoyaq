@@ -285,10 +285,10 @@ FROM public.audit_logs ORDER BY created_at DESC LIMIT 5;
 | action | user_email | resource_type | resource_id | created_at |
 |--------|-----------|---------------|-------------|------------|
 | SECURITY_SNAPSHOT | (system) | db_function_privileges | - | 2026-02-08 |
-| update_role | mai.nagayoshi@gmail.com | user | 948b76c9-... | 2026-02-07 |
-| update_status | g.kkyota@icloud.com | reservation | b8c7a8fd-... | 2026-02-06 |
-| update_participant_count | piyona1221@gmail.com | reservation | 33c02518-... | 2026-02-05 |
-| update_status | kei.tokyo.w@gmail.com | reservation | 914bd323-... | 2026-02-05 |
+| update_role | （メールアドレス省略） | user | 948b76c9-... | 2026-02-07 |
+| update_status | （メールアドレス省略） | reservation | b8c7a8fd-... | 2026-02-06 |
+| update_participant_count | （メールアドレス省略） | reservation | 33c02518-... | 2026-02-05 |
+| update_status | （メールアドレス省略） | reservation | 914bd323-... | 2026-02-05 |
 
 **確認項目**:
 - ✅ actor（誰が）: `user_email` に記録あり
