@@ -34,6 +34,9 @@ export function useGroupCasting(args: {
     queryKey: castingStatusKey(group.id, memberId),
     enabled,
     queryFn: () => readPrivateGroupCastingStatus(group.id, memberId),
+    // アンケートの全画面シートを開いている間はこの画面が外れていて、送信後の invalidate では読み直されない。
+    // 既定の refetchOnMount: false のままだと戻っても古い回答人数が残るので、古くなっていれば戻ったときに読み直す（#1041 P2）
+    refetchOnMount: true,
   })
   const progress = enabled ? castingProgressFor({ method, assignments, members, characterCount: characters.length, status }) : null
   const reloadStatus = () => queryClient.invalidateQueries({ queryKey: castingStatusKey(group.id, memberId) })

@@ -156,6 +156,11 @@ export function useSurveyResponse({ groupId, memberId, performanceDate, characte
   /** 送る。足りない必須の質問があれば送らずにその質問を返す */
   const submit = useCallback(async (): Promise<SurveyQuestion[]> => {
     // 画面に出していない質問（配役方法が survey でない・キャラクターがいない場合のキャラクター選択）は必須でも問わない（#911）
+    // 画面を開いたまま回答期限を過ぎても、ボタンは描き直されるまで押せる。送る直前にも期限を確かめる（#1041 P2）
+    if (deadlineDate && new Date() > deadlineDate) {
+      toast.error('回答期限を過ぎたため送れません。変更があるときは店舗へご連絡ください。')
+      return []
+    }
     const missing = missingRequiredSurveyQuestions(questions, responses, hideChar)
     report('submit', { missing: missing.length, answered: Object.keys(responses).length })
     if (missing.length > 0) {
@@ -182,7 +187,7 @@ export function useSurveyResponse({ groupId, memberId, performanceDate, characte
       setSubmitting(false)
     }
     return []
-  }, [questions, responses, existingResponseId, groupId, memberId, hideChar, report, onSubmitted])
+  }, [questions, responses, existingResponseId, groupId, memberId, hideChar, report, onSubmitted, deadlineDate])
 
   // 読み込みが終わったら、表示された枠の大きさを記録する（中身が空の枠だけが出る不具合の確認用）
   useEffect(() => {
