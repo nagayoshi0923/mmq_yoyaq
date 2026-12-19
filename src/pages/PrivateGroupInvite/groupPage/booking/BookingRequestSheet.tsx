@@ -166,7 +166,9 @@ export function BookingRequestSheet(props: BookingRequestSheetProps) {
     }
     setPicks(next)
   }
-  const canProceed = canMutateSchedule && picked.length > 0 && sendStores.length > 0
+  // 選んだ候補日のどれかが、送る店舗のどこにも空きが無いと、送信時に申込全体が断られる。確認へ進ませない（#1043 P2）
+  const pickedWithoutStore = picked.filter(c => warning(c.id) !== null)
+  const canProceed = canMutateSchedule && picked.length > 0 && sendStores.length > 0 && pickedWithoutStore.length === 0
   const canSend = canProceed && agreed && phone.trim().length > 0 && !submitting
 
   const send = async () => {
@@ -269,6 +271,7 @@ export function BookingRequestSheet(props: BookingRequestSheetProps) {
                   <p key={c.id} className="mt-1 text-xs text-muted-foreground">{c.name}は {c.partialDates.join('・')} に空きがありません</p>
                 ))}
                 {preferredStores.length > 0 && sendStores.length === 0 && <p className="mt-1 text-xs text-amber-700">店舗を 1 つ以上選んでください。</p>}
+                {sendStores.length > 0 && pickedWithoutStore.length > 0 && <p className="mt-1 text-xs text-amber-700" data-testid="request-store-gap">選んだ店舗では {pickedWithoutStore.map(c => c.label).join('・')} に空きがありません。店舗を足すか、その候補日を外してください。</p>}
                 {preferredStores.length === 0 && <p className="text-xs text-amber-700">希望店舗がありません。概要タブの「日程と場所」から店舗を選んでください。</p>}
               </section>
 
