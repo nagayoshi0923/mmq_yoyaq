@@ -76,11 +76,16 @@ export function InviteCancelledScreen({ onBackToTop }: { onBackToTop: () => void
   )
 }
 
-export function InviteJoinSuccessScreen({ generatedPin, isNewMember = false, guestEmail, progress = 'gathering', hasCandidates = true, isMember = false, onViewGroup, onBackToTop }: {
+/** ゲストの PIN メールの送信結果（送信中・送信済み・送れなかった） */
+export type PinMailStatus = 'sending' | 'sent' | 'failed'
+
+export function InviteJoinSuccessScreen({ generatedPin, isNewMember = false, guestEmail, pinMailStatus = 'sent', progress = 'gathering', hasCandidates = true, isMember = false, onViewGroup, onBackToTop }: {
   generatedPin: string | null
   /** 今回の操作で新しく参加した（回答の更新ではない） */
   isNewMember?: boolean
   guestEmail: string
+  /** PIN メールの送信結果。送れたと分かるまで「お送りしました」と言わない（#1067 P2） */
+  pinMailStatus?: PinMailStatus
   /** グループの進み具合（店舗へ申込済みなら「店舗の返事待ち」と案内する） */
   progress?: PrivateGroupProgress
   /** 候補日が 1 件以上ある（無ければ「候補日を待つ」案内） */
@@ -111,7 +116,17 @@ export function InviteJoinSuccessScreen({ generatedPin, isNewMember = false, gue
               <p className="text-xs text-red-700 leading-relaxed">
                 ほかの端末やブラウザから入るときは、メールアドレス（{guestEmail}）とこの PIN が必要です。
               </p>
-              <p className="text-xs font-bold text-red-800">PIN はメールでもお送りしました（{guestEmail}）。</p>
+              {pinMailStatus === 'sent' && (
+                <p className="text-xs font-bold text-red-800">PIN はメールでもお送りしました（{guestEmail}）。</p>
+              )}
+              {pinMailStatus === 'sending' && (
+                <p className="text-xs font-bold text-red-800" role="status">PIN をメール（{guestEmail}）でお送りしています。</p>
+              )}
+              {pinMailStatus === 'failed' && (
+                <p className="text-xs font-bold text-red-800" role="alert" data-testid="join-success-pin-mail-failed">
+                  PIN のメールを送れませんでした。この画面の PIN を必ず控えてください。
+                </p>
+              )}
             </CardContent>
           </Card>
         )}

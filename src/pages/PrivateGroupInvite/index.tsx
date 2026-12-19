@@ -20,7 +20,7 @@ import { GroupChatSheets } from './components/GroupChatSheets'
 import { GroupInviteView } from './components/GroupInviteView'
 import { SurveyScreen } from './components/SurveyScreen'
 import { canMutateScheduleBeforeStoreReply as canMutateScheduleRule, privateGroupProgress } from '@/components/patterns/privateGroup/privateGroupScheduleRules'
-import { InviteCancelledScreen, InviteJoinSuccessScreen, InviteLoadingScreen, InviteNotFoundScreen } from './components/InviteStatusScreens'
+import { InviteCancelledScreen, InviteJoinSuccessScreen, InviteLoadingScreen, InviteNotFoundScreen, type PinMailStatus } from './components/InviteStatusScreens'
 import { getJstParts } from '@/utils/jstDate'
 import { getErrorMessage } from '@/lib/errorFields'
 import { BookingRequestSheet } from './groupPage/booking/BookingRequestSheet'
@@ -102,6 +102,8 @@ export function PrivateGroupInvite() {
   const resetGuestState = guestState.reset
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
+  // ゲストの PIN メールの送信結果。invoke は失敗しても reject しないので error を見て切り替える（#1067 P2）
+  const [pinMailStatus, setPinMailStatus] = useState<PinMailStatus>('sending')
   const { data: effectiveSurvey } = useQuery({
     queryKey: ['group-survey-settings', group?.id, existingMemberId],
     enabled: Boolean(group?.id && existingMemberId),
@@ -395,6 +397,7 @@ export function PrivateGroupInvite() {
           // PINをメールで送信（ゲスト用専用Edge Function）
           const scenarioName = group.scenario_masters?.title || 'グループ'
           const inviteUrl = `${window.location.origin}/group/invite/${group.invite_code}`
+          setPinMailStatus('sending')
           supabase.functions.invoke('send-guest-pin', {
             body: {
               groupId: group.id,
@@ -406,8 +409,13 @@ export function PrivateGroupInvite() {
               inviteUrl,
               guestName: guestName || undefined,
             },
+          }).then(({ data, error: pinMailError }) => {
+            const failed = Boolean(pinMailError) || (data as { success?: boolean } | null)?.success === false
+            if (failed) logger.error('PIN送信メールエラー:', pinMailError ?? data)
+            setPinMailStatus(failed ? 'failed' : 'sent')
           }).catch(err => {
             logger.error('PIN送信メールエラー:', err)
+            setPinMailStatus('failed')
           })
         }
       }
@@ -504,6 +512,7 @@ export function PrivateGroupInvite() {
         generatedPin={generatedPin}
         isNewMember={joinedAsNewMember}
         guestEmail={guestEmail}
+        pinMailStatus={pinMailStatus}
         progress={privateGroupProgress(group, linkedReservationStatus)}
         hasCandidates={activeCandidateDates.length > 0}
         isMember={Boolean(user)}
