@@ -45,6 +45,15 @@ it('ゲストの PIN は完了の箱より上に出し、メールでも送っ�
   expect(pin && next && (pin.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING)).toBeTruthy()
 })
 
+it('PIN メールが送れるまで・送れなかったときは「お送りしました」と言わない（#1067 P2）', async () => {
+  await act(async () => root.render(<InviteJoinSuccessScreen generatedPin="4821" isNewMember guestEmail="g@example.com" pinMailStatus="sending" onViewGroup={noop} onBackToTop={noop} />))
+  expect(host.textContent).toContain('PIN をメール（g@example.com）でお送りしています')
+  expect(host.textContent).not.toContain('お送りしました')
+  await act(async () => root.render(<InviteJoinSuccessScreen generatedPin="4821" isNewMember guestEmail="g@example.com" pinMailStatus="failed" onViewGroup={noop} onBackToTop={noop} />))
+  expect(host.querySelector('[data-testid="join-success-pin-mail-failed"]')?.textContent).toContain('PIN のメールを送れませんでした')
+  expect(host.textContent).not.toContain('お送りしました')
+})
+
 it('会員にはマイページの案内、ゲストにはブックマークの案内を出す（#59）', async () => {
   await act(async () => root.render(<InviteJoinSuccessScreen generatedPin={null} isNewMember guestEmail="" isMember onViewGroup={noop} onBackToTop={noop} />))
   expect(host.textContent).toContain('マイページの貸切タブからいつでも開けます')
