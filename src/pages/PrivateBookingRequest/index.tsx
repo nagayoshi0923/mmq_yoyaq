@@ -31,6 +31,7 @@ import { privateBookingSlotReadApi } from '@/lib/api/scheduleHookReadApi'
 import { useCandidateSlotAvailability } from '@/hooks/useCandidateSlotAvailability'
 import {
   availableSlotsForDate,
+  emptyPickerMessage,
   buildCandidateSlotAvailability,
   fetchCandidateSlotAvailability,
   type CandidateSlotAvailabilityTarget,
@@ -214,6 +215,7 @@ export function PrivateBookingRequest({
   const {
     availability: pickerAvailability,
     loading: pickerAvailabilityLoading,
+    ready: pickerAvailabilityReady,
     error: pickerAvailabilityError,
     reload: reloadPickerAvailability,
   } = useCandidateSlotAvailability(availabilityTarget, pickerDates)
@@ -600,11 +602,11 @@ export function PrivateBookingRequest({
                           <SelectContent>
                             {candidateSlotsForPicker.length === 0 ? (
                               <div className="px-2 py-3 text-xs text-muted-foreground">
-                                {pickerAvailabilityError
-                                  ? '空き状況を読み込めませんでした。下の「再読み込み」を押してください'
-                                  : pickerAvailabilityLoading
-                                    ? '空き状況を読み込み中です'
-                                    : '日付を選ぶか、希望店舗の営業時間を読み込み中です'}
+                                {emptyPickerMessage(pickerAvailability, pickerDate, {
+                                  loading: pickerAvailabilityLoading,
+                                  ready: pickerAvailabilityReady,
+                                  error: pickerAvailabilityError,
+                                })}
                               </div>
                             ) : (
                               candidateSlotsForPicker.map((slot) => {
