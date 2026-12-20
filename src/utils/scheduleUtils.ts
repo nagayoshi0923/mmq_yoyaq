@@ -40,8 +40,9 @@ export function getTimeSlot(startTime: string | null | undefined): 'morning' | '
  * カテゴリごとの公演数を計算
  */
 export function getCategoryCounts(events: ScheduleEvent[]) {
+  // 公演数は「中止を除いた件数」。中止はカテゴリごとに cancelled_<カテゴリ> と全体の cancelled に分けて数える
   const counts: Record<string, number> = {
-    all: events.length,
+    all: 0,
     open: 0,
     private: 0,
     gmtest: 0,
@@ -58,9 +59,13 @@ export function getCategoryCounts(events: ScheduleEvent[]) {
   events.forEach(event => {
     if (event.is_cancelled) {
       counts.cancelled++
-    }
-    if (counts[event.category] !== undefined) {
-      counts[event.category]++
+      const key = `cancelled_${event.category}`
+      counts[key] = (counts[key] || 0) + 1
+    } else {
+      counts.all++
+      if (counts[event.category] !== undefined) {
+        counts[event.category]++
+      }
     }
     
     // 警告条件：シナリオが未定、またはGMが未定・空
