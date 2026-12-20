@@ -19,7 +19,7 @@ function usePageVisible(): boolean {
   return visible
 }
 
-export function useGroupChatUnread(myMemberId: string | null, messages: PrivateGroupMessage[], loading: boolean, chat: PrivateGroupChatState, chatVisible: boolean, group?: Pick<PrivateGroup, 'candidate_dates' | 'status'> | null, userId: string | null = null): number {
+export function useGroupChatUnread(myMemberId: string | null, messages: PrivateGroupMessage[], loading: boolean, chat: PrivateGroupChatState, chatVisible: boolean, group?: Pick<PrivateGroup, 'candidate_dates' | 'status' | 'character_assignment_method'> | null, userId: string | null = null): number {
   const pageVisible = usePageVisible()
   const lastRead = chat.state.my_last_read_at
   const latest = messages.length > 0 ? messages[messages.length - 1].created_at : null
@@ -37,13 +37,14 @@ export function useGroupChatUnread(myMemberId: string | null, messages: PrivateG
   // 自動のお知らせはすべて灰色の 1 行。そのうち店舗からの返事・自分に行動が要るもの（notable）だけ数える
   // （参加した・回答済みの候補日の追加などは数えない。チャットと同じ見分け方。名前は使わない）
   const isLine = useMemo(() => {
-    const lineOf = noticeLineResolver({ getMemberName: () => '', current: group?.candidate_dates ?? null, status: group?.status, myMemberId, userId })
+    // 配役方法も渡す（チャットと同じく「配役が確定しました」を見せる・数える。#1038）
+    const lineOf = noticeLineResolver({ getMemberName: () => '', current: group?.candidate_dates ?? null, status: group?.status, myMemberId, userId, charAssignmentMethod: group?.character_assignment_method ?? null })
     return (m: PrivateGroupMessage) => {
       if (m.deleted_at) return false
       const line = lineOf(m)
       return line !== null && (line.hidden || !line.notable)
     }
-  }, [group?.candidate_dates, group?.status, myMemberId, userId])
+  }, [group?.candidate_dates, group?.status, group?.character_assignment_method, myMemberId, userId])
   return chatVisible ? 0 : countUnread(messages, myMemberId, lastRead, isLine)
 }
 
