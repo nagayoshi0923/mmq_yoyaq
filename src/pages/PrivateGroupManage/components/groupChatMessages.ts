@@ -35,6 +35,8 @@ export interface SystemMessage {
   assignments?: Record<string, string>
   /** date_answer_reminder（未回答の人に知らせる）の宛先の名前 */
   names?: string[]
+  /** date_answer_reminder の宛先のメンバー id（RPC が names と同じ順で保存。宛先の判定はこちらを使う） */
+  memberIds?: string[]
   /** date_answer_reminder の内容（無い・dates は日程の回答、survey は事前配役アンケート、casting はやりたいキャラクター） */
   kind?: 'dates' | 'survey' | 'casting'
   /** next_group_created（同じメンバーで次の貸切、段階 4）の新しいグループの招待コードと作品名 */
@@ -187,6 +189,10 @@ export interface NoticeLine {
   hidden?: boolean
   /** まとめる単位（同じ種類が短時間に続いたら 1 行に） */
   kind: string
+  /** 同じ文面のお知らせをまとめた件数（2 以上のとき text に「（n件）」を添える） */
+  repeat?: number
+  /** 件数を添える前の文面 */
+  baseText?: string
 }
 
 export interface NoticeLineContext {
@@ -255,7 +261,10 @@ export function noticeLine(systemMsg: SystemMessage, authorMemberId: string | nu
       const names = (systemMsg.names ?? []).map(n => `${n}さん`).join('、')
       const by = `（${ctx.getMemberName(authorMemberId)}さんから）`
       // 事前配役アンケート・やりたいキャラクター（配役の PR #1035）は名前が挙がった本人に入口を出す
-      const named = Boolean(ctx.myMemberId) && (systemMsg.names ?? []).includes(ctx.getMemberName(ctx.myMemberId))
+      // 宛先は保存済みのメンバー id で判定する（未読の集計は名前を持たず、同名・改名でも取り違えないため #1038）
+      const named = Boolean(ctx.myMemberId) && (Array.isArray(systemMsg.memberIds)
+        ? systemMsg.memberIds.includes(ctx.myMemberId as string)
+        : (systemMsg.names ?? []).includes(ctx.getMemberName(ctx.myMemberId)))
       if (systemMsg.kind === 'survey') {
         return { kind, text: `${names || '未回答の人'} 事前配役アンケートの回答をお願いします${by}`, ...(named ? { link: { label: '回答する', target: 'survey' as const }, notable: true } : {}) }
       }
@@ -364,7 +373,14 @@ export function chunkChatEntries(messages: PrivateGroupMessage[], lineOf: (msg: 
     const last = entries[entries.length - 1]
     if (line === null) entries.push({ kind: 'message', message })
     else if (last?.kind === 'line' && canMerge(last.lines[last.lines.length - 1], lastAt, line, message.created_at)) {
-      if (!last.lines.some(l => l.text === line.text)) last.lines.push(line)
+      // 同じ文面でも別のお知らせなので消さず、件数を添えて 1 つにまとめる（#1038）
+      const same = last.lines.findIndex(l => (l.baseText ?? l.text) === line.text)
+      if (same < 0) last.lines.push(line)
+      else {
+        const prev = last.lines[same]
+        const repeat = (prev.repeat ?? 1) + 1
+        last.lines[same] = { ...prev, baseText: line.text, repeat, text: `${line.text}（${repeat}件）` }
+      }
     } else entries.push({ kind: 'line', key: `line-${message.id}`, lines: [line] })
     if (line) lastAt = message.created_at
   }
