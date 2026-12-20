@@ -121,7 +121,7 @@ export const CategoryGmStatsBar = memo(function CategoryGmStatsBar({
                   <span className="opacity-80 font-bold" title="GM出勤ののべ人数（サブGM・受付を含む）">/{gmCount}</span>
                 )}
                 {cancelledCount > 0 && (
-                  <span className="text-gray-500 line-through" title="中止の公演数">{cancelledCount}</span>
+                  <span className="text-muted-foreground line-through" title="中止の公演数">{cancelledCount}</span>
                 )}
               </button>
             )
