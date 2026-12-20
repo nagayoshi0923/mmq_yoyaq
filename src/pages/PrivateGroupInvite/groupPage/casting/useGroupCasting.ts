@@ -39,7 +39,11 @@ export function useGroupCasting(args: {
     refetchOnMount: true,
   })
   const progress = enabled ? castingProgressFor({ method, assignments, members, characterCount: characters.length, status }) : null
-  const reloadStatus = () => queryClient.invalidateQueries({ queryKey: castingStatusKey(group.id, memberId) })
+  // 配役を保存したら、マイページの「配役が確定したか」も古いまま残さない（refetchOnMount: false のため。#1036）
+  const reloadStatus = () => Promise.all([
+    queryClient.invalidateQueries({ queryKey: castingStatusKey(group.id, memberId) }),
+    queryClient.invalidateQueries({ queryKey: ['mypage-private-casting-confirmed'], refetchType: 'all' }),
+  ])
 
   /** 未回答の人に知らせる（主催者）。kind: survey＝事前配役アンケート、casting＝やりたいキャラクター */
   const remind = async (memberIds: string[], kind: 'survey' | 'casting') => {
