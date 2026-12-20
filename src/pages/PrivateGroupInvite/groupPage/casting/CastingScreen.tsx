@@ -10,6 +10,7 @@ import { toast } from 'sonner'
 import { AlertTriangle, ArrowLeft, Check, Loader2 } from 'lucide-react'
 import { Header } from '@/components/layout/Header'
 import { Button } from '@/components/ui/button'
+import { ConfirmDialog } from '@/components/patterns/modal'
 import { getErrorMessage } from '@/lib/errorFields'
 import { logger } from '@/utils/logger'
 import type { PrivateGroup } from '@/types'
@@ -54,6 +55,8 @@ const TITLES: Record<CastingSheet, string> = {
 export function CastingScreen(props: CastingScreenProps) {
   const { sheet, groupId, myMemberId, isOrganizer, scenarioTitle, method, assignments, confirmed, characters, members, playerRange, surveyAvailable, onRemind, onChanged, onBack } = props
   const [busy, setBusy] = useState(false)
+  /** 決め方を変える前の確認（希望・配役・アンケートのキャラクター回答が消えるので二段階にする。#1036） */
+  const [pendingMethod, setPendingMethod] = useState<'survey' | 'self' | null>(null)
   const [preferences, setPreferences] = useState<Record<string, string>>(assignments)
   const [decisions, setDecisions] = useState<Record<string, string>>(() => ({ ...assignments }))
   useEffect(() => { setPreferences(assignments) }, [assignments])
@@ -78,16 +81,23 @@ export function CastingScreen(props: CastingScreenProps) {
   const charName = (id: string | undefined) => (id ? characters.find(c => c.id === id)?.name : undefined)
   const notPicked = members.filter(m => !preferences[m.memberId])
 
+  // ① 決め方を選ぶ（確認ダイアログからも呼ぶので外に置く）
+  const choose = async (next: 'survey' | 'self', confirmedChange = false) => {
+    if (next === method) return onBack()
+    // すでに決め方があるときは、いきなり保存せず確認を挟む
+    if (method && !confirmedChange) {
+      setPendingMethod(next)
+      return
+    }
+    if (await run('決め方を保存', () => saveCastingMethod(groupId, next, method, assignments))) {
+      toast.success(next === 'self' ? '「自分たちで決める」にしました' : '「事前配役アンケート」にしました')
+      onBack()
+    }
+  }
+
   let body: JSX.Element
   if (sheet === 'casting-method') {
     // ① 決め方を選ぶ（主催者）
-    const choose = async (next: 'survey' | 'self') => {
-      if (next === method) return onBack()
-      if (await run('決め方を保存', () => saveCastingMethod(groupId, next, method, assignments))) {
-        toast.success(next === 'self' ? '「自分たちで決める」にしました' : '「事前配役アンケート」にしました')
-        onBack()
-      }
-    }
     body = !isOrganizer ? (
       <p className="text-sm text-muted-foreground">配役の決め方を主催者が選んでいます。</p>
     ) : (
@@ -254,6 +264,19 @@ export function CastingScreen(props: CastingScreenProps) {
         {scenarioTitle && <p className="mb-3 text-sm text-muted-foreground">{scenarioTitle}</p>}
         {body}
       </div>
+      <ConfirmDialog
+        open={pendingMethod !== null}
+        onOpenChange={open => { if (!open) setPendingMethod(null) }}
+        title="配役の決め方を変えますか？"
+        message="いま出ている希望と配役、アンケートのキャラクターの回答はリセットされ、元に戻せません。"
+        confirmLabel="変える"
+        variant="warning"
+        onConfirm={async () => {
+          const next = pendingMethod
+          setPendingMethod(null)
+          if (next) await choose(next, true)
+        }}
+      />
     </div>
   )
 }
