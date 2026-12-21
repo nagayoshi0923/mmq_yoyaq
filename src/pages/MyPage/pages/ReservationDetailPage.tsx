@@ -26,6 +26,7 @@ import { toJstYmd, formatJstTime, formatJstDateJa, formatJstDateTime } from '@/u
 import { candidateTimeSlotFromDb } from '@/lib/timeSlot'
 import { ScheduleActions, absolutePageUrl } from '@/components/patterns/schedule'
 import { mapSearchUrl, type CalendarEventInput } from '@/lib/calendarEvent'
+import { calendarEventHasEnded } from '@/lib/calendarEventEnded'
 
 export function ReservationDetailPage() {
   const navigate = useNavigate()
@@ -176,8 +177,8 @@ export function ReservationDetailPage() {
   const unitPrice = price.unitPrice
 
   // 確定した（まだ終わっていない）予約だけ「カレンダーに登録」「地図を開く」
-  const isUpcomingConfirmed = ['confirmed', 'checked_in'].includes(reservation.status) && Boolean(perf.date) && perf.date >= toJstYmd(new Date())
-  const calendarEvent: CalendarEventInput | null = isUpcomingConfirmed && perf.time
+  const isConfirmedFromToday = ['confirmed', 'checked_in'].includes(reservation.status) && Boolean(perf.date) && perf.date >= toJstYmd(new Date())
+  const calendarEventDraft: CalendarEventInput | null = isConfirmedFromToday && perf.time
     ? {
       scenarioTitle: scenario?.title || reservation.title || '公演',
       kind: isPrivateBookingRequest || reservation.schedule_events?.is_private_booking ? 'private' : 'open',
@@ -191,6 +192,9 @@ export function ReservationDetailPage() {
       pageUrl: absolutePageUrl(`/mypage/reservation/${reservation.id}`),
     }
     : null
+  // 当日でも終了時刻（無ければ開演＋所要時間）を過ぎたら出さない（#1031 P2）
+  const isUpcomingConfirmed = isConfirmedFromToday && !(calendarEventDraft && calendarEventHasEnded(calendarEventDraft))
+  const calendarEvent = isUpcomingConfirmed ? calendarEventDraft : null
 
   const canEdit = reservation?.status === 'confirmed' && data?.canChangeByPolicy === true
   // 人数を減らせる期限はキャンセルポリシーの「人数変更は24時間前まで」（点検 5）
