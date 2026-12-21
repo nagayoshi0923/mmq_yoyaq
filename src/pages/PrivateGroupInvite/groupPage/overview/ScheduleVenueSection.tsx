@@ -9,7 +9,7 @@ import { formatJstMonthDay } from '@/utils/jstDate'
 import type { PrivateGroupLinkedReservation } from '@/lib/privateGroupRead'
 import type { PrivateBookingPhase } from '@/pages/MyPage/components/PrivateBookingCards/privateBookingMenu'
 import { rowShortLabel, rowTally, type AnswerTable } from '../groupPageModel'
-import { meetingTime } from '../overviewModel'
+import { meetingDateTimeOf } from './meetingDate'
 import { ScheduleActions } from '@/components/patterns/schedule'
 import type { CalendarEventInput } from '@/lib/calendarEvent'
 import { AsideLink, OverviewSection } from './OverviewSection'
@@ -45,14 +45,14 @@ export function ScheduleVenueSection({ phase, table, preferredStoreNames, linked
   const aside = onGoDates ? <AsideLink onClick={onGoDates} testId="overview-go-dates">日程タブへ ›</AsideLink> : null
 
   if (phase === 'confirmed' && confirmed?.date) {
-    const meet = meetingTime(confirmed.start_time)
+    const meet = meetingDateTimeOf(confirmed.date, confirmed.start_time)
     return (
       <OverviewSection label="日程と場所" testId="overview-schedule" title="日程と場所" aside={aside}>
         <dl>
           <Line label="開催">
             <span className="font-bold">{formatJstMonthDay(confirmed.date, true)} {hhmm(confirmed.start_time)}{confirmed.end_time ? `〜${hhmm(confirmed.end_time)}` : ''}</span>
           </Line>
-          {meet && <Line label="集合">{meet}（開演 10 分前）</Line>}
+          {meet && <Line label="集合">{meet.previousDay ? `${formatJstMonthDay(meet.date, true)} ` : ''}{meet.time}（開演 10 分前）</Line>}
           <Line label="店舗">{confirmed.store_name || '—'}</Line>
           {venueAddress && <Line label="住所">{venueAddress}</Line>}
         </dl>
