@@ -162,7 +162,9 @@ describe('版の印なしで届く読み込み失敗（vite:preloadError）', ()
     await boot('OLD')
     await preloadError()
     expect(fetchMock).toHaveBeenCalled()
-    expect(reload).toHaveBeenCalledTimes(1)
+    // その場の切り替えは更新ボタンと同じキャッシュ回避の読み込み（_v 付きの replace。#1027）
+    expect(replace).toHaveBeenCalledTimes(1)
+    expect(reload).not.toHaveBeenCalled()
   })
 
   it('サーバーの版が同じなら切り替えない', async () => {
@@ -170,5 +172,6 @@ describe('版の印なしで届く読み込み失敗（vite:preloadError）', ()
     await boot('OLD')
     await preloadError()
     expect(reload).not.toHaveBeenCalled()
+    expect(replace).not.toHaveBeenCalled()
   })
 })

@@ -12,14 +12,16 @@ import {
 
 const reload = vi.fn()
 const assign = vi.fn()
+const replace = vi.fn()
 
 beforeEach(() => {
   reload.mockReset()
   assign.mockReset()
+  replace.mockReset()
   document.body.innerHTML = ''
   sessionStorage.clear()
+  __resetSilentAppUpdateForTest({ reload, assign, replace })
   window.history.replaceState(null, '', '/')
-  __resetSilentAppUpdateForTest({ reload, assign })
   installSilentAppUpdate()
 })
 
@@ -30,6 +32,8 @@ describe('isInProgressPath', () => {
     expect(isInProgressPath('/complete-profile')).toBe(true)
     expect(isInProgressPath('/group/manage/1')).toBe(true)
     expect(isInProgressPath('/mypage')).toBe(true)
+    expect(isInProgressPath('/start')).toBe(true)
+    expect(isInProgressPath('/register')).toBe(true)
   })
   it('トップや一覧は安全なページ', () => {
     expect(isInProgressPath('/')).toBe(false)
@@ -62,6 +66,15 @@ describe('hasUnsavedInput', () => {
   it('空欄・チェックボックス・読み取り専用だけなら false', () => {
     document.body.innerHTML = '<input type="text"><input type="checkbox" value="on"><input readonly value="x">'
     expect(hasUnsavedInput()).toBe(false)
+  })
+  it('最初の状態から変えたチェック・選択は未保存として true（#1027）', () => {
+    document.body.innerHTML = '<input type="checkbox" id="c"><select id="s"><option>a</option><option>b</option></select>'
+    expect(hasUnsavedInput()).toBe(false)
+    ;(document.getElementById('c') as HTMLInputElement).checked = true
+    expect(hasUnsavedInput()).toBe(true)
+    ;(document.getElementById('c') as HTMLInputElement).checked = false
+    ;(document.getElementById('s') as HTMLSelectElement).selectedIndex = 1
+    expect(hasUnsavedInput()).toBe(true)
   })
   it('ダイアログが開いていれば true', () => {
     document.body.innerHTML = '<div role="dialog"></div>'
@@ -108,6 +121,34 @@ describe('自動切り替え', () => {
     expect(window.location.pathname).toBe('/mypage')
   })
 
+  it('置き換えの遷移（ログイン後の移動など）も履歴を増やさずに新しい版で開く（#1027）', () => {
+    window.history.replaceState(null, '', '/login')
+    markUpdateAvailable('NEW')
+    expect(reload).not.toHaveBeenCalled()
+    window.history.replaceState({ usr: null, key: 'k', idx: 0 }, '', '/queens-waltz/schedule')
+    expect(replace).toHaveBeenCalledWith(`${window.location.origin}/queens-waltz/schedule`)
+    expect(assign).not.toHaveBeenCalled()
+  })
+
+  it('クエリだけが変わる遷移も新しい版で開くが、書きかけがあれば通常どおり（#1027）', () => {
+    window.history.replaceState(null, '', '/queens-waltz/sales?tab=overview')
+    markUpdateAvailable('NEW')
+    document.body.innerHTML = '<textarea>書きかけ</textarea>'
+    window.history.pushState({ usr: null, key: 'k', idx: 1 }, '', '/queens-waltz/sales?tab=annual')
+    expect(assign).not.toHaveBeenCalled()
+    document.body.innerHTML = ''
+    window.history.pushState({ usr: null, key: 'k', idx: 2 }, '', '/queens-waltz/sales?tab=staff')
+    expect(assign).toHaveBeenCalledWith(`${window.location.origin}/queens-waltz/sales?tab=staff`)
+  })
+
+  it('同じパスでクエリだけを置き換えるときは読み込まない', () => {
+    window.history.replaceState(null, '', '/queens-waltz/schedule?sheet=x')
+    markUpdateAvailable('NEW')
+    window.history.replaceState(null, '', '/queens-waltz/schedule')
+    expect(replace).not.toHaveBeenCalled()
+    expect(window.location.search).toBe('')
+  })
+
   it('新しい版が無ければ遷移は通常どおり', () => {
     window.history.pushState({ usr: null, key: 'k', idx: 1 }, '', '/scenario')
     expect(assign).not.toHaveBeenCalled()
@@ -117,7 +158,7 @@ describe('自動切り替え', () => {
 
 describe('同じ版への自動切り替えは 1 回だけ（起動をまたぐ）', () => {
   /** 読み込み直した後の起動を模す（同じタブの保存領域は残り、モジュールの状態は初期化） */
-  const reboot = () => __resetSilentAppUpdateForTest({ reload, assign })
+  const reboot = () => __resetSilentAppUpdateForTest({ reload, assign, replace })
 
   it('同じ版へ切り替えた後も古い版で起動したら、もう自動では読み込まない', () => {
     markUpdateAvailable('NEW')
