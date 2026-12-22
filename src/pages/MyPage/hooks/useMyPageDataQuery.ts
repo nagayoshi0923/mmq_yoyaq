@@ -45,7 +45,7 @@ export interface MyPageData {
   customerIds?: string[]
   avatarUrl: string | null
   stats: { participationCount: number; points: number }
-  scheduleEvents: Record<string, { date: string; start_time: string; category?: string; is_private_booking?: boolean | null; current_participants?: number; max_participants?: number }>
+  scheduleEvents: Record<string, { date: string; start_time: string; end_time?: string | null; category?: string; is_private_booking?: boolean | null; current_participants?: number; max_participants?: number }>
   orgSlugs: Record<string, string>
   orgNames: Record<string, string>
   scenarioImages: Record<string, string>
@@ -161,7 +161,7 @@ export function useMyPageDataQuery(userId: string | undefined, email: string | u
       const storesData = storesFetchResult.data || []
 
       const scheduleEvents: MyPageData['scheduleEvents'] = {}
-      eventsResult.data?.forEach((e) => { scheduleEvents[e.id] = { date: e.date, start_time: e.start_time, category: e.category, is_private_booking: e.is_private_booking, current_participants: e.current_participants, max_participants: e.max_participants } })
+      eventsResult.data?.forEach((e) => { scheduleEvents[e.id] = { date: e.date, start_time: e.start_time, end_time: e.end_time ?? null, category: e.category, is_private_booking: e.is_private_booking, current_participants: e.current_participants, max_participants: e.max_participants } })
 
       const orgSlugs: Record<string, string> = {}
       const orgNames: Record<string, string> = {}
