@@ -5,7 +5,8 @@
  * 新しい版の検知は lazyWithRetry の initVersionCheck（index.html のハッシュ比較）で行い、
  * ここでは「いつ再読み込みしてよいか」だけを決める。
  *
- * - 次の画面遷移（pushState / 戻る・進む）のとき、遷移先の URL をそのまま読み込み直す
+ * - 次の画面遷移（pushState / replaceState / 戻る・進む）のとき、遷移先の URL をそのまま読み込み直す
+ *   （クエリだけが変わる遷移も含む。replaceState は履歴を増やさない読み込みにする）
  * - タブが非表示から表示に戻ったとき、または検知した時点で、途中の入力が無ければ読み込み直す
  * - 途中の入力があるページ（予約・確認・貸切申込・プロフィール登録・グループ／チャット等）、
  *   値の入った入力欄、開いているダイアログがあるときは、その場では読み込み直さず次の遷移まで待つ
@@ -27,6 +28,8 @@ const IN_PROGRESS_PATH_PATTERNS: RegExp[] = [
   /\/group\//,
   /\/coupon-claim/,
   /\/mypage/,
+  // 組織登録（旧 /register から移る）。確認ステップでは入力欄が消えるので、登録完了まで常に途中扱い（#1027）
+  /(^|\/)(start|register)(\/|$)/,
 ]
 
 /** 最後の操作からこの時間が経つまでは、即時の再読み込みをしない（押した直後に消えないように） */
@@ -52,15 +55,42 @@ export function hasUnsavedInput(root: ParentNode = document): boolean {
   const fields = root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea')
   for (const field of fields) {
     if (field.readOnly || field.disabled) continue
+    if (field instanceof HTMLInputElement && (field.type === 'checkbox' || field.type === 'radio')) {
+      // 最初の状態から変えたチェックは未保存の変更として守る（シフト提出など。#1027）
+      if (field.checked !== field.defaultChecked) return true
+      continue
+    }
     if (field instanceof HTMLInputElement && !TEXT_INPUT_TYPES.has(field.type)) continue
     if (field.value.trim() !== '') return true
+  }
+  for (const select of root.querySelectorAll<HTMLSelectElement>('select')) {
+    if (select.disabled) continue
+    const options = [...select.options]
+    if (select.multiple) {
+      if (options.some(option => option.selected !== option.defaultSelected)) return true
+      continue
+    }
+    // 単一選択は、既定の選択（無ければ先頭）から変わっていれば未保存とみなす
+    const defaultIndex = options.findIndex(option => option.defaultSelected)
+    if (options.length > 0 && select.selectedIndex !== (defaultIndex >= 0 ? defaultIndex : 0)) return true
   }
   return Boolean(root.querySelector('[contenteditable="true"]:not(:empty)'))
 }
 
 const defaultLoader = {
-  reload: () => window.location.reload(),
+  // iOS Safari の bfcache などから古い HTML が戻らないよう、更新ボタン（forceReloadLatest）と同じく
+  // _v 付きの URL で読み込み直す（#1027）。ただし同じ版へ 1 回だけの記録は消さない（消すと古い版で起動し続けたとき繰り返す）
+  reload: () => {
+    try {
+      const url = new URL(window.location.href)
+      url.searchParams.set('_v', String(Date.now()))
+      window.location.replace(url.toString())
+    } catch {
+      window.location.reload()
+    }
+  },
   assign: (url: string) => window.location.assign(url),
+  replace: (url: string) => window.location.replace(url),
 }
 let loader = defaultLoader
 
@@ -98,22 +128,41 @@ function tryReloadInPlace(): void {
   if (canReloadInPlace()) reloadNow()
 }
 
-/** react-router が呼ぶ history.pushState を包み、遷移のタイミングで新しい版を読み込む */
+/** 遷移先を新しい版で読み込むなら、その URL を返す */
+function reloadTargetOf(data: unknown, url: string | URL | null | undefined, options: { querySwitch: boolean }): string | null {
+  // location.state を使って画面間で値を渡す遷移は、読み込み直すと値が消えるので通常どおり進める
+  const userState = (data as { usr?: unknown } | null)?.usr
+  if (!pending || url == null || (userState !== undefined && userState !== null)) return null
+  const next = new URL(String(url), window.location.href)
+  if (next.origin !== window.location.origin) return null
+  if (next.pathname === window.location.pathname) {
+    // パスが同じでもクエリが変わる遷移（売上管理のタブなど）は別の画面として切り替える（#1027）。
+    // ただしシートを開くなど同じ画面の中の切り替えで書きかけを消さないよう、入力が無いときだけ
+    if (!options.querySwitch || next.search === window.location.search || hasUnsavedInput()) return null
+  }
+  return claimPending() ? next.toString() : null
+}
+
+/** react-router が呼ぶ history.pushState / replaceState を包み、遷移のタイミングで新しい版を読み込む */
 function patchHistory(): void {
-  const original = window.history.pushState.bind(window.history)
+  const originalPush = window.history.pushState.bind(window.history)
   window.history.pushState = function (data: unknown, unused: string, url?: string | URL | null) {
-    // location.state を使って画面間で値を渡す遷移は、読み込み直すと値が消えるので通常どおり進める
-    const userState = (data as { usr?: unknown } | null)?.usr
-    if (pending && url != null && (userState === undefined || userState === null)) {
-      const next = new URL(String(url), window.location.href)
-      if (next.origin === window.location.origin && next.pathname !== window.location.pathname) {
-        if (claimPending()) {
-          loader.assign(next.toString())
-          return
-        }
-      }
+    const target = reloadTargetOf(data, url, { querySwitch: true })
+    if (target) {
+      loader.assign(target)
+      return
     }
-    original(data, unused, url)
+    originalPush(data, unused, url)
+  }
+  // navigate(..., { replace: true }) や <Navigate replace>（ログイン後の移動など）も新しい版で開く。履歴は増やさない
+  const originalReplace = window.history.replaceState.bind(window.history)
+  window.history.replaceState = function (data: unknown, unused: string, url?: string | URL | null) {
+    const target = reloadTargetOf(data, url, { querySwitch: false })
+    if (target) {
+      loader.replace(target)
+      return
+    }
+    originalReplace(data, unused, url)
   }
 
   window.addEventListener('popstate', () => {
@@ -153,9 +202,9 @@ export function installSilentAppUpdate(): void {
 }
 
 /** テスト用 */
-export function __resetSilentAppUpdateForTest(testLoader?: typeof defaultLoader): void {
+export function __resetSilentAppUpdateForTest(testLoader?: Partial<typeof defaultLoader>): void {
   pending = false
   pendingHash = null
   lastInteractionAt = 0
-  loader = testLoader ?? defaultLoader
+  loader = { ...defaultLoader, ...testLoader }
 }
