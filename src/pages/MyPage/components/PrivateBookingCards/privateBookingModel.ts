@@ -14,7 +14,7 @@ import type { PrivateGroupMemberRow, PrivateGroupSummary } from './privateGroupS
 import { privateBookingPhase, type PrivateBookingPhase } from './privateBookingMenu'
 import { formatHandoverDeadline, handoverWaitingLabel, type PrivateGroupHandoverInfo } from './privateGroupHandover'
 
-type ScheduleEventMap = Record<string, { date: string; start_time: string; category?: string; is_private_booking?: boolean | null }>
+type ScheduleEventMap = Record<string, { date: string; start_time: string; end_time?: string | null; category?: string; is_private_booking?: boolean | null }>
 
 /** 次にやること（カードのヘッダー左のラベル）。並びは判定の優先順。グループ画面の「いまの状態」の箱でも使う */
 export type NextActionKind =
@@ -185,11 +185,11 @@ function candidateCountOf(reservation: Reservation): number {
   return Array.isArray(cd?.candidates) ? cd!.candidates!.length : 0
 }
 
-function reservationSchedule(reservation: Reservation, scheduleEvents: ScheduleEventMap): { date: string; time: string | null } {
+function reservationSchedule(reservation: Reservation, scheduleEvents: ScheduleEventMap): { date: string; time: string | null; endTime: string | null } {
   const event = reservation.schedule_event_id ? scheduleEvents[reservation.schedule_event_id] : undefined
-  if (event) return { date: event.date, time: event.start_time?.slice(0, 5) ?? null }
+  if (event) return { date: event.date, time: event.start_time?.slice(0, 5) ?? null, endTime: event.end_time?.slice(0, 5) ?? null }
   const raw = reservation.requested_datetime ?? ''
-  return { date: raw.slice(0, 10), time: raw.match(/T(\d{2}:\d{2})/)?.[1] ?? null }
+  return { date: raw.slice(0, 10), time: raw.match(/T(\d{2}:\d{2})/)?.[1] ?? null, endTime: null }
 }
 
 /** 2026年11月7日(土) 14:00〜 店舗名 */
@@ -447,7 +447,7 @@ function fromGroup(
     description: groupDescription({
       ...group,
       requested_candidates_count: options.linked && options.linked.status !== 'cancelled' ? candidateCountOf(options.linked) || null : null,
-    }, action),
+    }, action, casting),
     href: base,
     primary: primaryOf(action, base),
     secondary: { label: 'グループを開く', href: base },
@@ -507,6 +507,7 @@ function fromReservation(
         kind: 'private',
         date: schedule.date,
         startTime: schedule.time,
+        endTime: schedule.endTime,
         storeName: reservation.store_id ? stores?.[reservation.store_id]?.name ?? null : null,
         address,
         reservationNumber: reservation.reservation_number ?? null,

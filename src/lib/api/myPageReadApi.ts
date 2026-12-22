@@ -131,7 +131,7 @@ export const myPageDataReadApi = {
 
   /** 公演（公開ビュー）を id で */
   async listPublicEventsByIds(eventIds: string[]) {
-    return supabase.from('schedule_events_public').select('id, date, start_time, category, is_private_booking, current_participants, max_participants').in('id', eventIds)
+    return supabase.from('schedule_events_public').select('id, date, start_time, category, is_private_booking, current_participants, max_participants, end_time').in('id', eventIds)
   },
 
   /** 組織の id・slug・名前を id で */
