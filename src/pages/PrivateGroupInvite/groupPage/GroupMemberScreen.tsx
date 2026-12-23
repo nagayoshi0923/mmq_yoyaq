@@ -149,7 +149,10 @@ export function GroupMemberScreen(props: GroupMemberScreenProps) {
   // 作品の公開情報・組織の slug・店舗の住所（概要タブ・作品ページへの導線・次の貸切）
   const { data: scenarioData } = useGroupScenarioInfo(group.scenario_master_id, group.organization_id)
   const orgSlug = scenarioData?.orgSlug ?? null
-  const scenarioUrl = scenarioPageUrl(orgSlug, scenarioData?.scenario?.slug ?? scenario?.slug, group.scenario_master_id ?? scenario?.id)
+  // 受付停止などで作品情報が引けないときは作品ページへの導線を出さない（#1029 P2-1）
+  const scenarioUrl = scenarioData?.scenario
+    ? scenarioPageUrl(orgSlug, scenarioData.scenario.slug ?? scenario?.slug, group.scenario_master_id ?? scenario?.id)
+    : null
   // 確定後の「カレンダーに登録」「地図を開く」（状態の箱と概要タブの「日程と場所」）
   const performance = group.confirmed_performance
   const venue = bookingPhase === 'confirmed' ? findStoreByName(scenarioData?.stores ?? [], performance?.store_name) : null

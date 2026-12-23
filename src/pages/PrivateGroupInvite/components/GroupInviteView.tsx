@@ -183,7 +183,7 @@ export function GroupInviteView({
               max: scenario?.effective_player_count_max ?? scenario?.player_count_max ?? null,
             }}
             info={scenarioData?.scenario ?? null}
-            scenarioUrl={scenarioPageUrl(scenarioData?.orgSlug, scenarioData?.scenario?.slug ?? scenario?.slug, group.scenario_master_id ?? scenario?.id)}
+            scenarioUrl={scenarioData?.scenario ? scenarioPageUrl(scenarioData.orgSlug, scenarioData.scenario.slug ?? scenario?.slug, group.scenario_master_id ?? scenario?.id) : null}
             extra={(
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                 {group.name && <span>{group.name}</span>}
