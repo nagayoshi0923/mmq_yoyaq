@@ -31,6 +31,7 @@ import { privateBookingSlotReadApi } from '@/lib/api/scheduleHookReadApi'
 import { useCandidateSlotAvailability } from '@/hooks/useCandidateSlotAvailability'
 import {
   availableSlotsForDate,
+  emptyPickerMessage,
   buildCandidateSlotAvailability,
   fetchCandidateSlotAvailability,
   type CandidateSlotAvailabilityTarget,
@@ -211,7 +212,13 @@ export function PrivateBookingRequest({
 
   const pickerDate = newDate || dateRange.minDate
   const pickerDates = useMemo(() => (pickerDate ? [pickerDate] : []), [pickerDate])
-  const { availability: pickerAvailability } = useCandidateSlotAvailability(availabilityTarget, pickerDates)
+  const {
+    availability: pickerAvailability,
+    loading: pickerAvailabilityLoading,
+    ready: pickerAvailabilityReady,
+    error: pickerAvailabilityError,
+    reload: reloadPickerAvailability,
+  } = useCandidateSlotAvailability(availabilityTarget, pickerDates)
   const candidateSlotsForPicker = useMemo(
     () => availableSlotsForDate(pickerAvailability, pickerDate),
     [pickerAvailability, pickerDate]
@@ -592,7 +599,11 @@ export function PrivateBookingRequest({
                           <SelectContent>
                             {candidateSlotsForPicker.length === 0 ? (
                               <div className="px-2 py-3 text-xs text-muted-foreground">
-                                日付を選ぶか、希望店舗の営業時間を読み込み中です
+                                {emptyPickerMessage(pickerAvailability, pickerDate, {
+                                  loading: pickerAvailabilityLoading,
+                                  ready: pickerAvailabilityReady,
+                                  error: pickerAvailabilityError,
+                                })}
                               </div>
                             ) : (
                               candidateSlotsForPicker.map((slot) => {
