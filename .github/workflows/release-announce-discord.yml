@@ -1,0 +1,106 @@
+name: Release announce → Discord
+
+# 本番（Vercel の Production）へのデプロイが成功したら、前回の本番デプロイから
+# 今回までに main へ入った PR を Discord に知らせる。
+# 書き方は PR 本文の「## お知らせ」欄（docs/agent/release-announce.md）。
+#
+# 送り先（どちらかを Settings → Secrets and variables → Actions に入れる）:
+#   secrets.DISCORD_RELEASE_WEBHOOK_URL                       … チャンネルの Webhook URL（優先）
+#   secrets.DISCORD_BOT_TOKEN（+ vars.DISCORD_RELEASE_CHANNEL_ID、無ければ既定のチャンネル）… bot で送る
+# どちらも無ければ何も送らずに終わる。
+
+on:
+  deployment_status:
+  workflow_dispatch:
+    inputs:
+      prs:
+        description: '知らせる PR 番号（カンマ区切り。例: 1452,1449）'
+        required: true
+      dry_run:
+        description: '送らずに内容だけ確かめる'
+        type: boolean
+        default: true
+
+concurrency:
+  group: release-announce-discord
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  pull-requests: read
+  deployments: read
+
+jobs:
+  announce:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.deployment_status.state == 'success' &&
+       github.event.deployment.environment == 'Production')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.x'
+
+      - name: 前回の本番デプロイを探す
+        id: range
+        if: github.event_name == 'deployment_status'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.deployment.sha }}
+          DEPLOY_ID: ${{ github.event.deployment.id }}
+        run: |
+          set -euo pipefail
+          BASE=""
+          for row in $(gh api "repos/$REPO/deployments?environment=Production&per_page=20" \
+              --jq ".[] | select(.id < $DEPLOY_ID) | \"\(.id):\(.sha)\""); do
+            id="${row%%:*}"; sha="${row##*:}"
+            [ "$sha" = "$HEAD_SHA" ] && continue
+            state=$(gh api "repos/$REPO/deployments/$id/statuses?per_page=1" --jq '.[0].state // ""')
+            if [ "$state" = "success" ]; then BASE="$sha"; break; fi
+          done
+          if [ -z "$BASE" ]; then
+            echo "前回の本番デプロイが見つからないため知らせません"
+          fi
+          echo "base=$BASE" >> "$GITHUB_OUTPUT"
+          echo "head=$HEAD_SHA" >> "$GITHUB_OUTPUT"
+
+      - name: 画面を撮る道具を入れる
+        if: github.event_name == 'workflow_dispatch' || steps.range.outputs.base != ''
+        run: |
+          mkdir -p "$RUNNER_TEMP/pw"
+          cd "$RUNNER_TEMP/pw"
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund playwright@1.57.0
+          npx playwright install --with-deps chromium
+
+      - name: Discord に知らせる
+        if: github.event_name == 'workflow_dispatch' || steps.range.outputs.base != ''
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PLAYWRIGHT_MODULE_DIR: ${{ runner.temp }}/pw
+          DISCORD_RELEASE_WEBHOOK_URL: ${{ secrets.DISCORD_RELEASE_WEBHOOK_URL }}
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_RELEASE_CHANNEL_ID: ${{ vars.DISCORD_RELEASE_CHANNEL_ID || '1563791384564211712' }}
+          BASE: ${{ steps.range.outputs.base }}
+          HEAD: ${{ steps.range.outputs.head }}
+          PRS: ${{ inputs.prs }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          ARGS=()
+          if [ -n "${PRS:-}" ]; then ARGS+=(--prs "$PRS"); else ARGS+=(--base "$BASE" --head "$HEAD"); fi
+          if [ "${DRY_RUN:-false}" = "true" ]; then ARGS+=(--dry-run --out release-announce-out); fi
+          node scripts/release-announce-discord.mjs "${ARGS[@]}"
+
+      - name: 確かめ用の内容を残す
+        if: inputs.dry_run == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-announce-preview
+          path: release-announce-out
+          if-no-files-found: ignore
