@@ -8,8 +8,11 @@
  * 初期選択は「今月」で、該当する作品カードは全部並べる（2026-10-13 社長指示）。
  * 方針: docs/product-spec/トップページ刷新_2026-10.md
  * 2026-10-23（QW-20261023-001）: 残りわずかの直後に「新作一覧」、上の帯に「カタログ」（その組織の /{org}/catalog）。
+ * 2026-12-09 えいきち「MMQトップと組織トップの情報の出しわけは新UIのがいい」: 見た目は本番のまま、並びを新UIの形に
+ * （残りわずか → 新作 → 公演スケジュール（公演に参加する／貸切で遊ぶ、日付順。カレンダー・リストは置かない） → 貸切 → はじめての方へ）。
+ * 作品から探すの枠は置かない（作品は上の帯の「カタログ」から）。旧 ?view=calendar・list と /calendar・/list は公演スケジュールで開く。
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { logger } from '@/utils/logger'
@@ -17,15 +20,18 @@ import { Header } from '@/components/layout/Header'
 import { NavigationBar } from '@/components/layout/NavigationBar'
 import { Footer } from '@/components/layout/Footer'
 import { useAuth } from '@/contexts/AuthContext'
+import { useOrganization } from '@/hooks/useOrganization'
 import { BOOKING_THEME } from '@/lib/theme'
 import { usePageMeta } from '@/hooks/usePageMeta'
 import { orgBookingDescription, orgBookingTitle } from '@/lib/seo'
 import { saveScrollPositionForCurrentUrl } from '@/hooks/useScrollRestoration'
 import { useReportRouteScrollRestoration } from '@/contexts/RouteScrollRestorationContext'
 import { autoOrganizationTagline } from '@/lib/publicStoreName'
-import { DEFAULT_DATE_PRESET, nearlyFullPerformances, todayJst, upcomingRange } from '@/lib/publicPerformanceSearch'
+import { nearlyFullPerformances, todayJst } from '@/lib/publicPerformanceSearch'
 import { FirstTimeSection, PrivateBookingSection } from '@/components/public-top/InfoSections'
 import { privateGuidePath } from '@/pages/static/guide/privateGuidePath'
+import { OrgPrivatePicker } from './components/top/OrgPrivatePicker'
+import { PRIVATE_WORK_PARAM } from './components/top/privateWorkParam'
 import { usePerformanceSearchParams } from '@/components/public-top/usePerformanceSearchParams'
 import { NearlyFullStrip } from '@/components/public-top/NearlyFullStrip'
 import { NewArrivalsSection, type NewArrivalItem } from '@/components/public-top/NewArrivalsSection'
@@ -33,7 +39,7 @@ import { buildOrgBrowseScenarios, orgNewArrivalPicks } from '@/components/public
 import { newArrivalsPath } from '@/pages/NewArrivals/paths'
 import { fetchPrivateBookingData, fetchPrivateBookingDays, isPrivateBookingCandidate, orgPrivateBookingPath } from '@/components/public-top/privateBookingStatus'
 import { TopHero } from '@/components/public-top/TopHero'
-import { ScenarioBrowseSection, type BrowseScenario } from '@/components/public-top/ScenarioBrowseSection'
+import type { BrowseScenario } from '@/components/public-top/ScenarioBrowseSection'
 import { useScenarioMarks } from '@/components/public-top/useScenarioMarks'
 import { indexUpcoming, withFirstEventPath, type ScenarioCardData, type ScenarioCardMeta, type ScenarioCardSource } from '@/components/public-top/scenarioCards'
 import { useBookingData } from './hooks/useBookingData'
@@ -43,7 +49,8 @@ import { useStoreTopPerformances } from './hooks/useStoreTopPerformances'
 import { useNewArrivalNextEvents } from './hooks/useNewArrivalNextEvents'
 import { newArrivalPerformances } from '@/components/public-top/newArrivalNextEvents'
 import { nextEventsNote } from '@/components/public-top/newArrivalNextNote'
-import { StoreSearchSection } from './components/top/StoreSearchSection'
+import { OrgScheduleSection, type ScheduleTab } from './components/top/OrgScheduleSection'
+import { scheduleUntil } from './components/top/scheduleRange'
 
 const DEFAULT_HERO_COLOR = '#1f2a2e'
 
@@ -63,7 +70,8 @@ function useNowMs(): number {
 }
 
 export function PublicBookingTop({ organizationSlug }: PublicBookingTopProps) {
-  const { isStaff } = useAuth()
+  const { isStaff, user } = useAuth()
+  const { organization: viewerOrganization } = useOrganization()
   const navigate = useNavigate()
   const location = useLocation()
   const slug = organizationSlug ?? ''
@@ -85,6 +93,7 @@ export function PublicBookingTop({ organizationSlug }: PublicBookingTopProps) {
     organizationHeaderImageUrl,
     organizationPublicBookingHeroDescription,
     organizationThemeColor,
+    organizationBookingSiteStatus,
     loadedUntil = defaultBookingRangeEnd(today),
     latestPublicDate = null,
     latestPublicDateError = false,
@@ -96,41 +105,20 @@ export function PublicBookingTop({ organizationSlug }: PublicBookingTopProps) {
   const { state: search, update: updateSearch } = usePerformanceSearchParams()
   // 「もっと見る」の回数 + 1（今日から windows × 30 日のカード。URL の ?more= に持ち、戻ったときも同じ期間）
   const cardWindows = search.windows
-  // カレンダー・リストで表示中の月（YYYY-MM）。最初の 3 か月より先なら、その月の公演を月ごとに読む
-  const [visibleMonth, setVisibleMonth] = useState<string | null>(null)
-  const onVisibleMonthChange = useCallback((month: Date) => {
-    setVisibleMonth(`${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, '0')}`)
-  }, [])
   const limits = useMemo(
     () => browseLimits(today, defaultBookingRangeEnd(today), latestPublicDate, latestPublicDateError),
     [today, latestPublicDate, latestPublicDateError],
   )
-  const cardsPreset = search.preset === 'date' ? DEFAULT_DATE_PRESET : search.preset
-  const until = requiredUntil({
-    cardsUntil: search.view === 'cards' && cardsPreset === DEFAULT_DATE_PRESET ? upcomingRange(today, cardWindows).to : null,
-    visibleMonth: search.view === 'cards' ? null : visibleMonth,
-    lastMonth: limits.lastMonth,
-  })
+  // 公演スケジュールは今日から 2 週間（「もっと見る」で 30 日ずつ足す。新UIと同じ）
+  const scheduleRange = useMemo(() => ({ from: today, to: scheduleUntil(today, cardWindows) }), [today, cardWindows])
+  const until = requiredUntil({ cardsUntil: scheduleRange.to, visibleMonth: null, lastMonth: limits.lastMonth })
   const extraMonths = useMemo(() => extraMonthsToLoad(loadedUntil, until), [loadedUntil, until])
   const extra = useExtraBookingMonths({ organizationId, months: extraMonths, today, scenarioRows, stores })
   // 同じ公演が最初の取得と月ごとの取得の両方に入っても 1 件にする（id で一意）
   const mergedEvents = useMemo(() => uniqueById(allEvents, extra.events), [allEvents, extra.events])
-  const mergedBlocked = useMemo(() => uniqueById(blockedSlots, extra.blocked), [blockedSlots, extra.blocked])
-  const monthKey = (month: Date) => `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, '0')}`
-  const monthStatus = useCallback((month: Date) => {
-    return monthLoadStatus(monthKey(month), loadedUntil, limits.lastMonth, extra.statusOf, limitState)
-  }, [loadedUntil, extra, limits.lastMonth, limitState])
-  // 上限より先の月の「読み込めませんでした」は、今回の取得（上限を含む）からやり直す。それ以外は月ごとの取得をやり直す
-  const onRetryMonth = useCallback((month: Date) => {
-    if (monthKey(month) > limits.lastMonth && limitState === 'error') { void loadData(); return }
-    extra.retry(monthKey(month))
-  }, [extra, limits.lastMonth, limitState, loadData])
   // カードの期間のうち、まだ読めていない月の状態（読み込み中・読めなかった）
   const cardsExtraState = extraMonths.some((m) => extra.status.get(m) === 'error') ? 'error' as const
     : extraMonths.some((m) => extra.status.get(m) !== 'ready') ? 'loading' as const : 'ready' as const
-  const [lmY, lmM] = limits.lastMonth.split('-').map(Number)
-  const lastMonthDate = useMemo(() => new Date(lmY, lmM - 1, 1), [lmY, lmM]) // jst-ignore（カレンダーの月）
-
   const { performances, storeOptions, nextDates } = useStoreTopPerformances({
     allEvents: mergedEvents, stores, organizationId, organizationSlug: slug, organizationName, nowMs,
   })
@@ -170,18 +158,35 @@ export function PublicBookingTop({ organizationSlug }: PublicBookingTopProps) {
       window.setTimeout(() => document.getElementById('private-booking')?.scrollIntoView({ behavior: 'smooth' }), 300)
       return
     }
-    navigate(`/${slug}?view=${legacySub}`, { replace: true })
+    // カレンダー・リストは公演スケジュール（日付順）に置き換えた
+    navigate(`/${slug}`, { replace: true })
+    window.setTimeout(() => document.getElementById('search')?.scrollIntoView({ behavior: 'smooth' }), 300)
   }, [legacySub, slug, navigate])
 
   const scrollTo = useCallback((id: string) => {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
   }, [])
 
-  // 元のカレンダー・リストで公演を押したとき（元のまま作品ページへ）
-  const openScenario = useCallback((slugOrId: string) => {
+  // 公演スケジュールの「公演に参加する／貸切で遊ぶ」（貸切の区画と同じ案内を 2 回出さないため親で持つ）
+  // ?work=（貸切で遊ぶで選んだ作品）や ?tab=private（ログインの入口から戻った）なら貸切のタブで開く
+  const privateFromUrl = (() => { const q = new URLSearchParams(location.search); return !!q.get(PRIVATE_WORK_PARAM) || q.get('tab') === 'private' })()
+  const [scheduleTab, setScheduleTab] = useState<ScheduleTab>(privateFromUrl ? 'private' : 'public')
+  useEffect(() => {
+    if (privateFromUrl) setScheduleTab('private')
+  }, [privateFromUrl])
+  // アドレスで作品が決まった状態で開いたときは、公演スケジュールの欄まで送る
+  const openedWithWorkRef = useRef(privateFromUrl)
+  useEffect(() => {
+    if (!openedWithWorkRef.current || isLoading) return
+    openedWithWorkRef.current = false
+    window.setTimeout(() => document.getElementById('search')?.scrollIntoView({ block: 'start' }), 300)
+  }, [isLoading])
+  // 公演スケジュールは満席の回も薄く残す（既定は全部。空席ありで絞れる）
+  const [onlyAvailable, setOnlyAvailable] = useState(false)
+  const openPath = useCallback((path: string) => {
     saveScrollPositionForCurrentUrl()
-    navigate(`/${slug}/scenario/${slugOrId}`)
-  }, [navigate, slug])
+    navigate(path)
+  }, [navigate])
 
   const openCard = useCallback((card: ScenarioCardData) => {
     saveScrollPositionForCurrentUrl()
@@ -237,6 +242,26 @@ export function PublicBookingTop({ organizationSlug }: PublicBookingTopProps) {
     return { card, date, ...nextEventsNote(card, newArrivalNextQuery.stateOf(item.id), () => newArrivalNextQuery.retry(item.id)) }
   }), [newArrivalPicks, newArrivalCards, newArrivalNextQuery, privateData, privateDays, organizationId, slug, stores, isLoading, today])
 
+  // 予約サイトの公開承認前（none / pending）は、その組織のスタッフと MMQ 運営だけが確認できる
+  const bookingSiteNotPublic = organizationBookingSiteStatus === 'none' || organizationBookingSiteStatus === 'pending'
+  const viewerIsOperator = user?.role === 'license_admin' || (user?.role === 'admin' && !!viewerOrganization?.is_license_manager)
+  const canPreviewBookingSite = isStaff && (viewerIsOperator || (!!organizationId && viewerOrganization?.id === organizationId))
+
+  if (bookingSiteNotPublic && !canPreviewBookingSite) {
+    return (
+      <div className="booking-shell min-h-screen bg-background">
+        <Header />
+        <div className="container mx-auto max-w-7xl px-4 py-16 text-center md:px-6">
+          <h1 className="mb-4 text-2xl font-bold">{organizationName ? `${organizationName}の予約サイトは準備中です` : '予約サイトは準備中です'}</h1>
+          <p className="mb-8 text-muted-foreground">公開までもうしばらくお待ちください。</p>
+          <a href="/" className={`inline-flex items-center justify-center px-6 py-3 transition-colors ${BOOKING_THEME.classes.button}`}>
+            MMQトップページへ
+          </a>
+        </div>
+      </div>
+    )
+  }
+
   if (organizationNotFound) {
     return (
       <div className="booking-shell min-h-screen bg-background">
@@ -256,6 +281,13 @@ export function PublicBookingTop({ organizationSlug }: PublicBookingTopProps) {
     <div className="booking-shell min-h-screen bg-muted/40">
       <Header />
       {isStaff && <NavigationBar currentPage={organizationSlug ? `booking/${organizationSlug}` : 'customer-booking'} />}
+      {bookingSiteNotPublic && (
+        <div className="bg-amber-50 px-4 py-2 text-center text-sm text-amber-800">
+          {organizationBookingSiteStatus === 'pending'
+            ? 'この予約サイトは公開の申請中です。MMQ運営が確認するまで、お客様には表示されません（組織のスタッフにだけ見えています）。'
+            : 'この予約サイトはまだ公開されていません。お客様には表示されず、組織のスタッフにだけ見えています。公開は 設定 → 組織情報 から申請できます。'}
+        </div>
+      )}
 
       <TopHero
         name={organizationName || (isLoading ? '' : 'MMQ')}
@@ -264,7 +296,7 @@ export function PublicBookingTop({ organizationSlug }: PublicBookingTopProps) {
         headerImageUrl={organizationHeaderImageUrl}
         onFirstTime={() => navigate('/guide')}
         onAccess={() => scrollTo('store-access')}
-        onPrivate={() => scrollTo('private-booking')}
+        onPrivate={() => { setScheduleTab('private'); scrollTo('search') }}
         catalogPath={slug ? `/${slug}/catalog` : '/scenario'}
       />
 
@@ -277,54 +309,35 @@ export function PublicBookingTop({ organizationSlug }: PublicBookingTopProps) {
           marks={marks}
           onOpen={openCard}
         />
-        <PrivateBookingSection
-          text="4〜8 人集まれば、好きな作品を好きな日に。候補日を出して、メンバーの都合を聞いて、店舗に申し込むまでサイトで完結します。"
-          scenariosPath={`/${slug}/private-booking-select`}
-          guidePath={privateGuidePath(slug)}
-          primaryColor={primaryColor}
-        />
-        <StoreSearchSection
+        <OrgScheduleSection
+          organizationName={organizationName ?? ''}
           performances={performances}
           isLoading={isLoading}
-          state={search}
-          onChange={updateSearch}
           storeOptions={storeOptions}
-          today={today}
+          storeIds={search.storeIds}
+          onStoreIdsChange={(storeIds) => updateSearch({ storeIds })}
+          onlyAvailable={onlyAvailable}
+          onOnlyAvailableChange={setOnlyAvailable}
+          range={scheduleRange}
           nowMs={nowMs}
           primaryColor={primaryColor}
-          source={cardSource}
-          marks={marks}
-          onOpen={openCard}
-          windows={cardWindows}
-          onMore={() => updateSearch({ windows: cardWindows + 1 })}
-          moreUntil={limits.moreUntil}
-          extraState={search.view === 'cards' ? cardsExtraState : 'ready'}
+          onMore={limits.moreUntil && scheduleRange.to < limits.moreUntil ? () => updateSearch({ windows: cardWindows + 1 }) : undefined}
+          extraState={cardsExtraState}
           onRetryExtra={() => extraMonths.forEach((m) => { if (extra.status.get(m) === 'error') extra.retry(m) })}
-          classic={{
-            organizationId,
-            allEvents: mergedEvents,
-            blockedSlots: mergedBlocked,
-            stores,
-            scenarios,
-            organizationSlug: slug,
-            organizationName,
-            privateBookingDeadlineDays,
-            onCardClick: openScenario,
-            lastMonth: lastMonthDate,
-            limitReady: limitState === 'ready',
-            onVisibleMonthChange,
-            monthStatus,
-            onRetryMonth,
-          }}
+          tab={scheduleTab}
+          onTabChange={setScheduleTab}
+          privateText="4〜8 人集まれば、好きな作品を好きな日に。候補日を出して、メンバーの都合を聞いて、店舗に申し込むまでサイトで完結します。"
+          privatePicker={scheduleTab === 'private' ? <OrgPrivatePicker organizationId={organizationId ?? null} slug={slug} /> : null}
+          privateGuidePath={privateGuidePath(slug)}
+          onOpen={openPath}
         />
-        {scenarios.length > 0 && (
-          <ScenarioBrowseSection
-            scenarios={browseScenarios}
-            catalogPath={`/${slug}/catalog`}
-            searchPath={(q) => `/${slug}/catalog?q=${encodeURIComponent(q)}`}
-            marks={marks}
+        {/* 公演スケジュールで「貸切で遊ぶ」を選んでいるときは同じ案内がすぐ上にあるので出さない */}
+        {scheduleTab === 'public' && (
+          <PrivateBookingSection
+            text="4〜8 人集まれば、好きな作品を好きな日に。候補日を出して、メンバーの都合を聞いて、店舗に申し込むまでサイトで完結します。"
+            scenariosPath={`/${slug}/private-booking-select`}
+            guidePath={privateGuidePath(slug)}
             primaryColor={primaryColor}
-            onOpen={openCard}
           />
         )}
         <FirstTimeSection faqPath={slug ? `/${slug}/faq` : '/faq'} />

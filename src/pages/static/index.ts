@@ -12,6 +12,7 @@ export { GuidePage } from './GuidePage'
 export { PrivateGuidePage } from './PrivateGuidePage'
 export { CancelPolicyPage } from './CancelPolicyPage'
 export { StoreListPage } from './StoreListPage'
+export { StoreDetailPage } from './StoreDetailPage'
 export { AboutPage } from './AboutPage'
 
 // 組織向けページ

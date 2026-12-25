@@ -70,9 +70,9 @@ describe('MMQ 全体トップ「空いている公演を探す」（見本 TopMM
     expect(row?.[2] ?? '').not.toMatch(/aria-pressed="true"/)
   })
 
-  it('2 行目は エリア／店舗／空席あり／初心者向け（折り返し可）', () => {
+  it('2 行目は エリア／店舗（10店舗まではピル）／空席あり／初心者向け（折り返し可）', () => {
     const t = text(render())
-    for (const label of ['エリア', '店舗 すべて', '空席あり', '初心者向け']) expect(t).toContain(label)
+    for (const label of ['エリア', 'すべて', '空席あり', '初心者向け']) expect(t).toContain(label)
     expect(text(render({ ...base, area: '東京都' }))).toContain('エリア 東京都')
   })
 

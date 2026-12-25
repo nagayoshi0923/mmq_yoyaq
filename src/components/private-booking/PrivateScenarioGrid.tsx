@@ -1,9 +1,13 @@
 import { useMemo, useState } from 'react'
 import { Search } from 'lucide-react'
 import { Input } from '@/components/ui/input'
+import { normalizeSearchText } from '@/lib/normalizeSearchText'
 import { ChipButton } from '@/components/public-top/ChipButton'
 import { ScenarioCard } from '@/components/public-top/ScenarioCard'
 import type { ScenarioCardData } from '@/components/public-top/scenarioCards'
+
+/** 貸切まわりの色は紫で固定（src/lib/themePresets.ts の注記） */
+const PRIVATE_CHIP_COLOR = '#7c3aed'
 
 /** 貸切できる作品の一覧に出す作品（公開用の作品一覧の 1 行） */
 export interface PrivateScenario {
@@ -55,9 +59,9 @@ export function participantChoices(scenarios: readonly Pick<PrivateScenario, 'pl
 }
 
 export function filterPrivateScenarios<T extends PrivateScenario>(scenarios: readonly T[], term: string, count: number | null): T[] {
-  const q = term.trim().toLowerCase()
+  const q = normalizeSearchText(term)
   return scenarios.filter((s) => {
-    if (q && !(s.title ?? '').toLowerCase().includes(q) && !(s.author ?? '').toLowerCase().includes(q)) return false
+    if (q && !normalizeSearchText(s.title ?? '').includes(q) && !normalizeSearchText(s.author ?? '').includes(q)) return false
     if (count !== null && (count < s.player_count_min || count > s.player_count_max)) return false
     return true
   })
@@ -71,17 +75,26 @@ interface PrivateScenarioGridProps {
   onOpen: (s: PrivateScenario) => void
   /** 選ぶ使い方（日時を選んだあと）のときの選択中の作品 */
   selectedId?: string | null
+  /**
+   * 何も探していないときは、この作品だけ出す（組織トップの「貸切で遊ぶ」：人気の作品だけ＋名前で探す。えいきち 2026-11-15）。
+   * 「すべての作品を見る」で全部に広げる。空なら最初から全部
+   */
+  featuredIds?: ReadonlySet<string>
 }
 
 /**
  * 貸切できる作品の一覧（作品名・作者の検索、人数のチップ、作品カード）。
  * 日時なし: カードを押すと作品ページの貸切リクエストのタブへ。日時あり: カードを押すとその作品を選ぶ。
  */
-export function PrivateScenarioGrid({ scenarios, loading, pathFor, onOpen, selectedId }: PrivateScenarioGridProps) {
+export function PrivateScenarioGrid({ scenarios, loading, pathFor, onOpen, selectedId, featuredIds }: PrivateScenarioGridProps) {
   const [term, setTerm] = useState('')
   const [count, setCount] = useState<number | null>(null)
+  const [showAll, setShowAll] = useState(false)
   const choices = useMemo(() => participantChoices(scenarios), [scenarios])
-  const shown = useMemo(() => filterPrivateScenarios(scenarios, term, count), [scenarios, term, count])
+  const filtered = useMemo(() => filterPrivateScenarios(scenarios, term, count), [scenarios, term, count])
+  const featuredOnly = !showAll && !term.trim() && count === null && !!featuredIds && featuredIds.size > 0
+    && scenarios.some((s) => featuredIds.has(s.id))
+  const shown = useMemo(() => (featuredOnly ? filtered.filter((s) => featuredIds!.has(s.id)) : filtered), [featuredOnly, filtered, featuredIds])
   const selecting = selectedId !== undefined
 
   return (
@@ -92,9 +105,9 @@ export function PrivateScenarioGrid({ scenarios, loading, pathFor, onOpen, selec
       </div>
       {choices.length > 1 && (
         <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 scroll-row" role="group" aria-label="人数で絞る">
-          <ChipButton selected={count === null} onClick={() => setCount(null)}>人数すべて</ChipButton>
+          <ChipButton selected={count === null} primaryColor={PRIVATE_CHIP_COLOR} selectedStyle="fill" onClick={() => setCount(null)}>人数すべて</ChipButton>
           {choices.map((n) => (
-            <ChipButton key={n} selected={count === n} onClick={() => setCount(count === n ? null : n)}>{n}人</ChipButton>
+            <ChipButton key={n} selected={count === n} primaryColor={PRIVATE_CHIP_COLOR} selectedStyle="fill" onClick={() => setCount(count === n ? null : n)}>{n}人</ChipButton>
           ))}
         </div>
       )}
@@ -107,7 +120,14 @@ export function PrivateScenarioGrid({ scenarios, loading, pathFor, onOpen, selec
         </p>
       ) : (
         <>
-          <p className="text-xs text-muted-foreground">{shown.length === scenarios.length ? `全 ${scenarios.length} 作品` : `${shown.length} 作品（全 ${scenarios.length}）`}</p>
+          {featuredOnly ? (
+            <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground" data-testid="private-featured-note">
+              人気の作品 {shown.length} 件（ほかは作品名で探せます）
+              <button type="button" onClick={() => setShowAll(true)} className="font-bold text-purple-700 underline">すべての作品を見る（{scenarios.length}）</button>
+            </p>
+          ) : (
+            <p className="text-xs text-muted-foreground">{shown.length === scenarios.length ? `全 ${scenarios.length} 作品` : `${shown.length} 作品（全 ${scenarios.length}）`}</p>
+          )}
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4" data-testid="private-scenario-grid">
             {shown.map((s) => (
               <ScenarioCard

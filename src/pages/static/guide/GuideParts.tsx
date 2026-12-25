@@ -26,7 +26,7 @@ export function StepHeading({ n, title, lead }: { n: number | string; title: str
 
 export function Section({ children, id, tinted = false }: { children: ReactNode; id?: string; tinted?: boolean }) {
   return (
-    <section id={id} className={`scroll-mt-4 ${tinted ? 'bg-violet-50/60' : ''}`}>
+    <section id={id} className={`scroll-mt-16 ${tinted ? 'bg-violet-50/60' : ''}`}>
       <div className="max-w-3xl mx-auto px-4 py-8 md:py-10 space-y-4">{children}</div>
     </section>
   )

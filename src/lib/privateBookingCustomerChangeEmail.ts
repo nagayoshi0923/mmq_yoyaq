@@ -110,7 +110,7 @@ export async function sendPrivateBookingCustomerChangeEmail(params: {
         customer_name,
         display_customer_name,
         customers ( id, name, email ),
-        schedule_events!schedule_event_id (
+        schedule_events:schedule_events_customer_view!schedule_event_id (
           date,
           start_time,
           end_time,

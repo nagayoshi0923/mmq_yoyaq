@@ -90,7 +90,7 @@ export const RESERVATION_WITH_CUSTOMER_AND_EVENT_SELECT_FIELDS =
   `${RESERVATION_WITH_CUSTOMER_SELECT_FIELDS}, ${SCHEDULE_EVENT_EMBED_FOR_CANCEL}` as const
 
 const SCHEDULE_EVENT_EMBED_FOR_UPDATE_EMAIL =
-  'schedule_events!schedule_event_id(date, start_time, end_time, venue, scenario, store_id)'
+  'schedule_events:schedule_events_customer_view!schedule_event_id(date, start_time, end_time, venue, scenario, store_id)'
 
 /** 予約 + customers + schedule_events JOIN（予約変更確認メール用: is_private_booking 不要） */
 export const RESERVATION_FOR_UPDATE_EMAIL_SELECT_FIELDS =
@@ -316,7 +316,7 @@ export const reservationApi = {
         .select(`
           id, reservation_number, unit_price, schedule_event_id, participant_count, customer_id,
           customer_email, customer_name, title, organization_id, final_price, total_price,
-          schedule_events!schedule_event_id(date, start_time, end_time, scenario, store_id)
+          schedule_events:schedule_events_customer_view!schedule_event_id(date, start_time, end_time, scenario, store_id)
         `)
         .eq('id', reservationId)
         .single(),

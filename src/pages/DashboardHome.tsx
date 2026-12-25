@@ -66,14 +66,6 @@ export function DashboardHome({ onPageChange }: DashboardHomeProps) {
   // 予約サイトのベースパス
   const bookingBasePath = organization?.slug ? `/${organization.slug}` : ''
 
-  // 統計情報を遅延ロード（管理者向け情報として残す）
-  const [stats, setStats] = useState({
-    stores: 0,
-    performances: 0,
-    reservations: 0,
-    revenue: 0
-  })
-
   // スケジュール取得（useEventOperations の fetchSchedule としても使用）
   const fetchMyData = useCallback(async () => {
     if (!user?.id) return
@@ -140,20 +132,6 @@ export function DashboardHome({ onPageChange }: DashboardHomeProps) {
 
     return { count, salary }
   }, [mySchedule, currentMonth])
-
-  // 統計データ取得（管理者・スタッフ共通で表示しても良いが、優先度は下げる）
-  useEffect(() => {
-    // モックデータ
-    const timer = setTimeout(() => {
-      setStats({
-        stores: 6,
-        performances: 42,
-        reservations: 128,
-        revenue: 1250000
-      })
-    }, 100)
-    return () => clearTimeout(timer)
-  }, [])
 
   // オンボーディング: 店舗数を取得（管理者のみ）
   useEffect(() => {
@@ -277,7 +255,8 @@ export function DashboardHome({ onPageChange }: DashboardHomeProps) {
   }, [isAdmin, bookingBasePath])
 
   // オンボーディングが必要かどうか（管理者で店舗が0件）
-  const needsOnboarding = isAdmin && storeCount === 0
+  // 予約サイトの公開承認前の組織（他店が自分で登録した直後など）には「はじめの手順」を出す
+  const needsOnboarding = isAdmin && !!organization && organization.booking_site_status !== 'approved'
 
   return (
     <div className="space-y-8 pb-20">
@@ -286,7 +265,7 @@ export function DashboardHome({ onPageChange }: DashboardHomeProps) {
         description="今日の予定と組織の状況"
       />
 
-      {/* オンボーディングバナー */}
+      {/* はじめの手順（予約サイト公開の承認前だけ） */}
       {needsOnboarding && (
         <Card className="bg-gradient-to-r from-primary/5 to-primary/10 border-primary/20 rounded-2xl shadow-sm">
           <CardContent className="p-6">
@@ -294,40 +273,55 @@ export function DashboardHome({ onPageChange }: DashboardHomeProps) {
               <div className="p-3 rounded-2xl bg-primary/15">
                 <Sparkles className="h-6 w-6 text-primary" />
               </div>
-              <div className="flex-1">
-                <h3 className="text-lg font-bold mb-1">ようこそ、{organization?.name}さん！</h3>
-                <p className="text-muted-foreground mb-4">
-                  MMQを始めるために、まずは基本設定を行いましょう。
-                </p>
-                <div className="flex flex-wrap gap-3">
-                  <Button
-                    size="sm"
-                    onClick={() => onPageChange('stores')}
-                    className="gap-2"
-                  >
-                    <Store className="h-4 w-4" />
-                    店舗を登録する
-                    <ArrowRight className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => onPageChange('scenarios')}
-                    className="gap-2"
-                  >
-                    <BookOpen className="h-4 w-4" />
-                    シナリオを登録する
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => onPageChange('organization-settings')}
-                    className="gap-2"
-                  >
-                    <Settings className="h-4 w-4" />
-                    組織設定
-                  </Button>
+              <div className="flex-1 space-y-3">
+                <div>
+                  <h3 className="text-lg font-bold mb-1">ようこそ、{organization?.name}さん</h3>
+                  <p className="text-sm text-muted-foreground">
+                    管理機能はこのまま無料でお試しいただけます。予約サイトは、公開の申請を MMQ 運営が確認するまでお客様には表示されません。
+                  </p>
                 </div>
+                <ol className="space-y-2 text-sm">
+                  <li className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium">1. 店舗を確認する</span>
+                    <Button variant="outline" size="sm" className="h-7 gap-1" onClick={() => onPageChange('stores')}>
+                      <Store className="h-3.5 w-3.5" />店舗{storeCount !== null ? `（${storeCount}件）` : ''}
+                    </Button>
+                  </li>
+                  <li className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium">2. 公演する作品を追加する</span>
+                    <span className="text-muted-foreground">共通マスタから選べます</span>
+                    <Button variant="outline" size="sm" className="h-7 gap-1" onClick={() => onPageChange('scenarios')}>
+                      <BookOpen className="h-3.5 w-3.5" />シナリオ
+                    </Button>
+                  </li>
+                  <li className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium">3. 公演を入れる</span>
+                    <Button variant="outline" size="sm" className="h-7 gap-1" onClick={() => onPageChange('schedule')}>
+                      <CalendarIcon className="h-3.5 w-3.5" />スケジュール
+                    </Button>
+                  </li>
+                  <li className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium">4. 予約サイトを見てみる</span>
+                    <span className="text-muted-foreground">公開前は組織のスタッフにだけ見えます</span>
+                    {bookingBasePath && (
+                      <Button variant="outline" size="sm" className="h-7 gap-1" asChild>
+                        <a href={bookingBasePath} target="_blank" rel="noopener noreferrer">
+                          予約サイト<ArrowRight className="h-3.5 w-3.5" />
+                        </a>
+                      </Button>
+                    )}
+                  </li>
+                  <li className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium">5. 予約サイトの公開を申請する</span>
+                    {organization?.booking_site_status === 'pending' ? (
+                      <Badge variant="secondary">申請中・運営の確認待ち</Badge>
+                    ) : (
+                      <Button size="sm" className="h-7 gap-1" onClick={() => onPageChange('settings?tab=organization-info')}>
+                        <Settings className="h-3.5 w-3.5" />組織情報から申請
+                      </Button>
+                    )}
+                  </li>
+                </ol>
               </div>
             </div>
           </CardContent>
@@ -492,19 +486,6 @@ export function DashboardHome({ onPageChange }: DashboardHomeProps) {
           <StatCard label="報酬見込み" value={<span {...devDb('schedule_events.sum(gm_costs)')}>¥{myStats.salary.toLocaleString()}</span>} />
         </StatGrid>
       </section>
-
-      {/* 5. 管理者向け統計情報（控えめに表示） */}
-      {isAdmin && (
-        <section>
-          <h2 className="text-base font-semibold mb-4">管理者用データ</h2>
-          <StatGrid className="sm:grid-cols-4">
-            <StatCard label="今月の売上" value={<span {...devDb('reservations.sum(total_amount)')}>¥{stats.revenue.toLocaleString()}</span>} />
-            <StatCard label="予約件数" value={<span {...devDb('reservations.count()')}>{stats.reservations}件</span>} />
-            <StatCard label="公演数" value={<span {...devDb('schedule_events.count()')}>{stats.performances}回</span>} />
-            <StatCard label="稼働店舗" value={<span {...devDb('stores.count()')}>{stats.stores}店</span>} />
-          </StatGrid>
-        </section>
-      )}
 
       {/* 公演編集ダイアログ */}
       <PerformanceModal

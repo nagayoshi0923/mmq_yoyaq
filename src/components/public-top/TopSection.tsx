@@ -16,7 +16,7 @@ export function TopSection({ id, title, aside, tone = 'plain', className, childr
     <section
       id={id}
       className={cn(
-        'scroll-mt-4 rounded-lg border p-3 sm:p-4',
+        'scroll-mt-16 rounded-lg border p-3 sm:p-4',
         tone === 'accent' ? 'border-violet-200 bg-violet-50' : 'border-border bg-white',
         className,
       )}

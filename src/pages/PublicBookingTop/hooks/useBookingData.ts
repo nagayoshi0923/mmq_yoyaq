@@ -96,6 +96,8 @@ export interface BookingDataResult {
   organizationThemeColor: string | null
   /** DB の public_booking_hero_description（空ならフロントでデフォルト） */
   organizationPublicBookingHeroDescription: string | null
+  /** 予約サイト公開の承認状態（none / pending / approved）。approved 以外はお客様に出さない */
+  organizationBookingSiteStatus?: string | null
   organizationNotFound: boolean
   /** 公演を読めた期間の終わり（YYYY-MM-DD）。読めなかったときは今日の前日（どの月も「読んでいない」扱い） */
   loadedUntil?: string
@@ -227,6 +229,7 @@ async function fetchBookingData(organizationSlug?: string): Promise<BookingDataR
   let orgHeaderImageUrl: string | null = null
   let orgThemeColor: string | null = null
   let orgPublicBookingHeroDescription: string | null = null
+  let orgBookingSiteStatus: string | null = null
   const organizationNotFound = false
   let orgIsActive = false
   
@@ -260,6 +263,7 @@ async function fetchBookingData(organizationSlug?: string): Promise<BookingDataR
     orgHeaderImageUrl = orgData.header_image_url ?? null
     orgThemeColor = orgData.theme_color ?? null
     orgPublicBookingHeroDescription = orgData.public_booking_hero_description ?? null
+    orgBookingSiteStatus = orgData.booking_site_status ?? null
   }
   
   // 今日から 3 か月分（今月を含む）。それより先の月は、月送り・「もっと見る」で要るときに月ごとに読む（useExtraBookingMonths）
@@ -640,6 +644,7 @@ async function fetchBookingData(organizationSlug?: string): Promise<BookingDataR
     organizationHeaderImageUrl: orgHeaderImageUrl,
     organizationThemeColor: orgThemeColor,
     organizationPublicBookingHeroDescription: orgPublicBookingHeroDescription,
+    organizationBookingSiteStatus: orgBookingSiteStatus,
     organizationNotFound,
     // 公演を読めなかったときは「どの月も読んでいない」（空の月と区別する）
     loadedUntil: eventsResult?.error ? addJstDays(todayJST, -1) : endDate,
@@ -706,6 +711,7 @@ export function useBookingData(organizationSlug?: string) {
     organizationHeaderImageUrl: data?.organizationHeaderImageUrl ?? null,
     organizationThemeColor: data?.organizationThemeColor ?? null,
     organizationPublicBookingHeroDescription: data?.organizationPublicBookingHeroDescription ?? null,
+    organizationBookingSiteStatus: data?.organizationBookingSiteStatus ?? null,
     /** 読めた期間の終わり（前回の控えに無いときは既定の終わり） */
     loadedUntil: data?.loadedUntil ?? defaultEnd,
     /** 最初の 3 か月の公演を読めなかった */

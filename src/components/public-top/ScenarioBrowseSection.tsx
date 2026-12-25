@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Search, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { ScenarioMarks } from './useScenarioMarks'
@@ -53,11 +53,17 @@ interface ScenarioBrowseSectionProps {
   primaryColor: string
   /** 下のボタンの文字（既定「すべての作品を見る」） */
   allButtonLabel?: string
+  /**
+   * 細い帯（作品カードを出さない）。検索はカタログを開き、タグはカタログをそのジャンルで開く。
+   * トップで公演スケジュールまでを短くするため（2026-12-09 えいきち）
+   */
+  compact?: boolean
   onOpen: (card: ScenarioCardData) => void
 }
 
 /** 作品から探す（タグと、本番の作品カードを 2 列で。すべては既存のカタログへ） */
-export function ScenarioBrowseSection({ scenarios, catalogPath, allLabel = (n) => `すべて（${n}）›`, footnote, searchPath, marks, primaryColor, allButtonLabel = 'すべての作品を見る', onOpen }: ScenarioBrowseSectionProps) {
+export function ScenarioBrowseSection({ scenarios, catalogPath, allLabel = (n) => `すべて（${n}）›`, footnote, searchPath, marks, primaryColor, allButtonLabel = 'すべての作品を見る', compact = false, onOpen }: ScenarioBrowseSectionProps) {
+  const navigate = useNavigate()
   const [tagKey, setTagKey] = useState<string | null>(null)
   const [keyword, setKeyword] = useState('')
   const term = keyword.trim().toLowerCase()
@@ -94,6 +100,49 @@ export function ScenarioBrowseSection({ scenarios, catalogPath, allLabel = (n) =
   }, [activeTag, scenarios, term])
 
   const allPath = activeTag?.genre ? `${catalogPath}?genre=${encodeURIComponent(activeTag.genre)}` : catalogPath
+
+  if (compact) {
+    // カタログで絞れるジャンルのタグだけ（人気・人数はカタログの URL で渡せないので出さない）
+    const linkTags = tags.filter((t) => t.genre)
+    const submit = () => {
+      const q = keyword.trim()
+      navigate(q && searchPath ? searchPath(q) : catalogPath)
+    }
+    return (
+      <TopSection id="scenarios" title="作品から探す" aside={<Link to={catalogPath} className="hover:underline">{allLabel(scenarios.length)}</Link>}>
+        <form role="search" className="mb-2 flex gap-1.5" onSubmit={(e) => { e.preventDefault(); submit() }}>
+          <label className="flex min-w-0 flex-1 items-center gap-2 border border-input bg-white px-2.5 py-1.5">
+            <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+            <input
+              type="text"
+              enterKeyHint="search"
+              value={keyword}
+              onChange={(e) => setKeyword(e.target.value)}
+              placeholder="作品名・作者で検索"
+              aria-label="作品名・作者で検索"
+              className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground md:text-sm"
+            />
+          </label>
+          <button type="submit" className="shrink-0 px-3 text-sm font-medium text-white" style={{ backgroundColor: primaryColor }}>
+            探す
+          </button>
+        </form>
+        {linkTags.length > 0 && (
+          <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 scroll-row">
+            {linkTags.map((t) => (
+              <Link
+                key={t.key}
+                to={`${catalogPath}?genre=${encodeURIComponent(t.genre as string)}`}
+                className="shrink-0 border border-input bg-white px-2.5 py-1 text-xs hover:bg-muted"
+              >
+                {t.label}
+              </Link>
+            ))}
+          </div>
+        )}
+      </TopSection>
+    )
+  }
 
   return (
     <TopSection id="scenarios" title="作品から探す" aside={<Link to={allPath} className="hover:underline">{allLabel(scenarios.length)}</Link>}>
