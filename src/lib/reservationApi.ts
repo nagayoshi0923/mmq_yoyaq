@@ -3,7 +3,6 @@ import { supabase } from './supabase'
 import { getCurrentOrganizationId } from '@/lib/organization'
 import { apiClient } from '@/lib/apiClient'
 import { logger, generateCorrelationId, createCorrelatedLogger } from '@/utils/logger'
-import { recalculateCurrentParticipants } from '@/lib/participantUtils'
 import type { StaffParticipationPlan, StaffParticipationEntry, StaffParticipationReservation } from '@/types/schedule'
 import { isSenshinPrivateBooking } from '@/lib/senshinPrivateBooking'
 import type { Reservation, Customer, ReservationSummary } from '@/types'
@@ -372,13 +371,9 @@ export const reservationApi = {
     // 人数は保存済み。画面はここで先へ進めてよい（再計算・メールはこのあと送る。点検 36）
     try { options?.onSaved?.() } catch (callbackError) { logger.warn('人数変更保存後の画面更新に失敗:', callbackError) }
 
-    // schedule_eventsのcurrent_participantsを再計算
-    // ※ RPCで既に更新されているが、念のため再計算。メールとは独立なので同時に進める
-    const recalc = reservation.schedule_event_id
-      ? recalculateCurrentParticipants(reservation.schedule_event_id)
-        .then(() => logger.log('参加者数再計算完了'))
-        .catch((recalcError) => logger.warn('current_participants再計算エラー:', recalcError))
-      : Promise.resolve()
+    // 公演の参加人数（current_participants）は、RPC の予約更新で DB のトリガーが全予約から数え直す。
+    // ここで画面側から数え直すと、お客様は自分の予約しか読めないため、自分の人数だけで上書きしてしまう
+    // （2026-12-20 ANOMIA 12/28：実数7なのに5になり「残り2席」と出たまま満席で弾かれた）。
     const after = options?.afterSaved
       ? options.afterSaved().catch((afterError) => logger.error('人数変更後の処理エラー:', afterError))
       : Promise.resolve()
@@ -434,7 +429,7 @@ export const reservationApi = {
       }
     }
 
-    await Promise.all([recalc, after])
+    await after
     return true
   },
 
