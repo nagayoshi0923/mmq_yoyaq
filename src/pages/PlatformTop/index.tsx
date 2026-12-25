@@ -34,6 +34,7 @@ import { CampaignSection } from '@/components/public-top/CampaignSection'
 import { CAMPAIGN_GENRE, pickCampaignScenarios } from '@/components/public-top/campaign'
 import { fetchPrivateBookingData, fetchPrivateBookingDays, isPrivateBookingCandidate, platformPrivateBookingPath } from '@/components/public-top/privateBookingStatus'
 import type { BrowseScenario } from '@/components/public-top/ScenarioBrowseSection'
+import { FeatureBannerSection } from '@/components/public-top/FeatureBannerSection'
 import { useScenarioMarks } from '@/components/public-top/useScenarioMarks'
 import { indexUpcoming, type ScenarioCardData, type ScenarioCardMeta, type ScenarioCardSource } from '@/components/public-top/scenarioCards'
 import { TopHero } from '@/components/public-top/TopHero'
@@ -241,6 +242,8 @@ export function PlatformTop() {
         <NewArrivalsSection items={newArrivals} lead={areaLabel ? `${areaLabel}で遊べる作品から、新しい物語を見つけよう` : '全国の公開作品から、新しい物語を見つけよう'} allPath={newArrivalsPath()} marks={marks} onOpen={openCard} />
 
         <CampaignSection cards={campaignCards} lead={areaLabel ? `${areaLabel}の店舗のキャンペーン公演` : '各店舗のキャンペーン公演'} allPath={`/scenario?genre=${encodeURIComponent(CAMPAIGN_GENRE)}`} marks={marks} onOpen={openCard} />
+
+        <FeatureBannerSection />
 
         <NearlyFullStrip performances={nearlyFull} source={cardSource} marks={marks} aside={`${search.area ? shortPrefecture(search.area) : "全店舗"}・日付順`} onOpen={openCard} />
 

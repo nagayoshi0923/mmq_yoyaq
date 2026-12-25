@@ -42,6 +42,7 @@ import { CAMPAIGN_GENRE, pickCampaignScenarios } from '@/components/public-top/c
 import { fetchPrivateBookingData, fetchPrivateBookingDays, isPrivateBookingCandidate, orgPrivateBookingPath } from '@/components/public-top/privateBookingStatus'
 import { TopHero } from '@/components/public-top/TopHero'
 import type { BrowseScenario } from '@/components/public-top/ScenarioBrowseSection'
+import { FeatureBannerSection } from '@/components/public-top/FeatureBannerSection'
 import { useScenarioMarks } from '@/components/public-top/useScenarioMarks'
 import { indexUpcoming, withFirstEventPath, type ScenarioCardData, type ScenarioCardMeta, type ScenarioCardSource } from '@/components/public-top/scenarioCards'
 import { useBookingData } from './hooks/useBookingData'
@@ -322,6 +323,7 @@ export function PublicBookingTop({ organizationSlug }: PublicBookingTopProps) {
           marks={marks}
           onOpen={openCard}
         />
+        <FeatureBannerSection organizationSlug={slug || null} />
         <OrgScheduleSection
           organizationName={organizationName ?? ''}
           performances={performances}
