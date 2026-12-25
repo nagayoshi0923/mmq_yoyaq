@@ -37,6 +37,8 @@ import { NearlyFullStrip } from '@/components/public-top/NearlyFullStrip'
 import { NewArrivalsSection, type NewArrivalItem } from '@/components/public-top/NewArrivalsSection'
 import { buildOrgBrowseScenarios, orgNewArrivalPicks } from '@/components/public-top/newArrivalsSource'
 import { newArrivalsPath } from '@/pages/NewArrivals/paths'
+import { CampaignSection } from '@/components/public-top/CampaignSection'
+import { CAMPAIGN_GENRE, pickCampaignScenarios } from '@/components/public-top/campaign'
 import { fetchPrivateBookingData, fetchPrivateBookingDays, isPrivateBookingCandidate, orgPrivateBookingPath } from '@/components/public-top/privateBookingStatus'
 import { TopHero } from '@/components/public-top/TopHero'
 import type { BrowseScenario } from '@/components/public-top/ScenarioBrowseSection'
@@ -198,7 +200,11 @@ export function PublicBookingTop({ organizationSlug }: PublicBookingTopProps) {
     [scenarios, nextDates, slug, cardSource, organizationId],
   )
 
-  // 新作一覧: この組織の公開作品を、リリース日（無ければ掲載登録日）から 90 日以内のものだけ新しい順に。新作タグでは絞らない
+  // キャンペーン: この組織のカテゴリ「キャンペーン」の作品。次の公演の早い順（2026-12-26 えいきち）
+  const campaignCards = useMemo(() => pickCampaignScenarios(browseScenarios).map((b) => b.card), [browseScenarios])
+
+  // 新作一覧: この組織の公開作品を、リリース日（無ければ掲載登録日）から 90 日以内のものだけ新しい順に。新作タグでは絞らない。
+  // カテゴリ「キャンペーン」の作品は入れない（キャンペーン欄へ）
   const newArrivalPicks = useMemo(() => orgNewArrivalPicks(scenarios, browseScenarios, today), [scenarios, browseScenarios, today])
   // 新作のカードの次回公演は、最初の 3 か月より先でも作品ごとに次の 1〜2 件を読んで出す（検索・カレンダーの公演には足さない。2026-10-26 社長報告）
   const newArrivalIds = useMemo(() => newArrivalPicks.map(({ item }) => item.id), [newArrivalPicks])
@@ -306,6 +312,13 @@ export function PublicBookingTop({ organizationSlug }: PublicBookingTopProps) {
           items={newArrivals}
           lead="この組織で遊べる、新しく掲載された作品"
           allPath={newArrivalsPath(slug || null)}
+          marks={marks}
+          onOpen={openCard}
+        />
+        <CampaignSection
+          cards={campaignCards}
+          lead="この組織のキャンペーン公演"
+          allPath={`${slug ? `/${slug}/catalog` : '/scenario'}?genre=${encodeURIComponent(CAMPAIGN_GENRE)}`}
           marks={marks}
           onOpen={openCard}
         />

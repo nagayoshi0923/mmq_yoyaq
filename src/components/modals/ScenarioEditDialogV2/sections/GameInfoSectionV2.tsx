@@ -17,6 +17,7 @@ import { orgMasterApi } from '@/lib/api/orgMasterApi'
 import { getCurrentOrganizationId } from '@/lib/organization'
 import { useQueryClient } from '@tanstack/react-query'
 import { ConfirmDialog } from '@/components/patterns/modal'
+import { CAMPAIGN_GENRE } from '@/components/public-top/campaign'
 
 interface GameInfoSectionV2Props {
   formData: ScenarioFormData
@@ -45,6 +46,8 @@ export function GameInfoSectionV2({ formData, setFormData }: GameInfoSectionV2Pr
     orgGenres.forEach(genre => {
       genreMap.set(genre, { id: genre, name: genre })
     })
+    // 「キャンペーン」はどの組織でも選べる決まったカテゴリ（付けた作品は新作に入らず、トップのキャンペーン欄に出る。campaign.ts）
+    if (!genreMap.has(CAMPAIGN_GENRE)) genreMap.set(CAMPAIGN_GENRE, { id: CAMPAIGN_GENRE, name: CAMPAIGN_GENRE })
     // フォームデータ内のカテゴリも追加（テーブルに未登録のものがあれば）
     if (formData.genre && Array.isArray(formData.genre)) {
       formData.genre.forEach(genre => {

@@ -329,7 +329,7 @@ export function PlatformScenarioSearch() {
   const chipGenres = useMemo(() => [NEW_ARRIVAL_CHIP, ...genres.filter((g) => g !== NEW_ARRIVAL_CHIP)], [genres])
   // 新作の判定（トップの新作一覧と同じ関数）。今日は JST
   const today = todayJst(new Date())
-  const newDateById = useMemo(() => new Map(scenarios.map((s) => [s.id, newArrivalDateIfTarget({ new_arrival_target: s.new_arrival_target, release_date: s.release_date ?? null, listed_at: s.listed_at ?? null }, today)])), [scenarios, today])
+  const newDateById = useMemo(() => new Map(scenarios.map((s) => [s.id, newArrivalDateIfTarget({ new_arrival_target: s.new_arrival_target, genres: s.genre, release_date: s.release_date ?? null, listed_at: s.listed_at ?? null }, today)])), [scenarios, today])
 
   // 地域から抽出するヘルパー関数
   const extractRegionFromAddress = (address?: string): string => {
