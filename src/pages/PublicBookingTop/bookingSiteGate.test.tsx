@@ -11,6 +11,7 @@ const m = vi.hoisted(() => ({
   auth: { isStaff: false, user: null } as { isStaff: boolean; user: { role: string } | null },
   viewerOrg: null as { id: string; is_license_manager: boolean } | null,
 }))
+vi.mock('@/components/public-top/FeatureBannerSection', () => ({ FeatureBannerSection: () => null }))
 vi.mock('./hooks/useNewArrivalNextEvents', () => ({ useNewArrivalNextEvents: () => ({ events: [], stateOf: () => 'ready', retry: () => {} }) }))
 vi.mock('./hooks/useBookingData', () => ({ useBookingData: () => m.booking }))
 vi.mock('./hooks/useStoreTopPerformances', () => ({ useStoreTopPerformances: () => ({ performances: [], storeOptions: [], nextDates: new Map() }) }))

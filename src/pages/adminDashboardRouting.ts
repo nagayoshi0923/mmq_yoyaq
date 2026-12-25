@@ -82,6 +82,11 @@ export function parsePath(pathname: string): { page: string, scenarioId: string 
     return { page: 'private-booking-start', scenarioId: null, organizationSlug: null }
   }
 
+  // /features - キャンペーン・特集の一覧（QW-20261116-001。/blog は管理画面と重なるため別の名前）
+  if (segments.length === 1 && segments[0] === 'features') {
+    return { page: 'feature-list', scenarioId: null, organizationSlug: null }
+  }
+
   // /area/{都道府県}/{区市町村} - エリアページ（店舗一覧をそのエリアで絞る。#1361）。scenarioId に「都道府県/区市町村」を入れる
   if (segments[0] === 'area' && segments[1]) {
     const decode = (v: string) => { try { return decodeURIComponent(v) } catch { return v } }
