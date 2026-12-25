@@ -42,7 +42,7 @@ import { saveScrollPositionForCurrentUrl } from '@/hooks/useScrollRestoration'
 import { useReportRouteScrollRestoration } from '@/contexts/RouteScrollRestorationContext'
 import { isScenarioAcceptingPrivateBooking } from '@/lib/privateBookingAcceptance'
 import { usePageMeta } from '@/hooks/usePageMeta'
-import { scenarioPageDescription, scenarioPageTitle } from '@/lib/seo'
+import { scenarioCanonicalPath, scenarioPageDescription, scenarioPageTitle } from '@/lib/seo'
 import { loginUrlWithIntent } from '@/lib/authReturn'
 import { parseStoreIdsParam, privateGroupCreatePath } from '@/pages/PrivateBookingStart/paths'
 
@@ -92,7 +92,9 @@ export function ScenarioDetailPage({ scenarioId, onClose, organizationSlug }: Sc
     description: scenario
       ? scenarioPageDescription(scenario.scenario_title, scenario.synopsis || scenario.description)
       : undefined,
-    canonicalPath: scenario?.slug ? `/scenario/${scenario.slug}` : undefined,
+    // 団体のページ（/{団体}/scenario/{作品}）は自分自身を正規URLにする。サーバーが返す最初の HTML（api/seo.ts）と
+    // 同じにしないと、Google が画面を組み立てたあとに別URLの扱いになる（2026-12 Search Console）。
+    canonicalPath: scenario?.slug ? scenarioCanonicalPath(scenario.slug, organizationSlug) : undefined,
     image: scenario?.key_visual_url,
   })
 
