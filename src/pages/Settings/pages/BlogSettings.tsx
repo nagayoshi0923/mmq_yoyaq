@@ -590,8 +590,8 @@ export function BlogSettings() {
               </div>
               <div className="mb-2 flex flex-wrap items-center gap-1.5">
                 <div className="mr-1 inline-flex rounded-md border p-0.5" role="tablist">
-                  <button type="button" role="tab" aria-selected={bodyTab === 'write'} className={`rounded px-2.5 py-1 text-xs font-bold ${bodyTab === 'write' ? 'bg-primary text-white' : 'text-muted-foreground'}`} onClick={() => setBodyTab('write')}>書く</button>
-                  <button type="button" role="tab" aria-selected={bodyTab === 'preview'} className={`rounded px-2.5 py-1 text-xs font-bold ${bodyTab === 'preview' ? 'bg-primary text-white' : 'text-muted-foreground'}`} onClick={() => { pickTitleFromContent(); setBodyTab('preview') }}>プレビュー</button>
+                  <button type="button" role="tab" aria-selected={bodyTab === 'write'} className={`rounded-sm px-2.5 py-1 text-xs font-bold ${bodyTab === 'write' ? 'bg-primary text-white' : 'text-muted-foreground'}`} onClick={() => setBodyTab('write')}>書く</button>
+                  <button type="button" role="tab" aria-selected={bodyTab === 'preview'} className={`rounded-sm px-2.5 py-1 text-xs font-bold ${bodyTab === 'preview' ? 'bg-primary text-white' : 'text-muted-foreground'}`} onClick={() => { pickTitleFromContent(); setBodyTab('preview') }}>プレビュー</button>
                 </div>
                 {bodyTab === 'write' && (
                   <>
