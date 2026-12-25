@@ -47,7 +47,7 @@ export function CastingSection(props: CastingSectionProps) {
   if (confirmed) {
     // ④ 確定後
     return (
-      <div id="casting" className="scroll-mt-3">
+      <div id="casting" className="scroll-mt-16">
         <OverviewSection label="配役" testId="overview-casting" title={<>配役<Tag tone="green">確定</Tag></>}>
           <div className="grid grid-cols-2 gap-2" data-testid="casting-confirmed">
             {members.map(m => {
@@ -86,7 +86,7 @@ export function CastingSection(props: CastingSectionProps) {
       try { await onRemindSurvey(others.map(u => u.member_id)) } catch { /* 失敗はお知らせ側で表示 */ } finally { setReminding(false) }
     }
     return (
-      <div id="casting" className="scroll-mt-3">
+      <div id="casting" className="scroll-mt-16">
         <OverviewSection label="配役" testId="overview-casting" title={<>配役<Tag tone="green">事前配役アンケート</Tag></>} aside={changeMethod}>
           <div data-testid="casting-survey">
             <p className="text-sm leading-snug">
@@ -128,7 +128,7 @@ export function CastingSection(props: CastingSectionProps) {
   const picked = members.filter(m => assignments[m.memberId])
   const notPicked = members.filter(m => !assignments[m.memberId])
   return (
-    <div id="casting" className="scroll-mt-3">
+    <div id="casting" className="scroll-mt-16">
       <OverviewSection
         label="配役"
         testId="overview-casting"

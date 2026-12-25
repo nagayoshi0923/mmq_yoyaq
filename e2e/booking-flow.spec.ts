@@ -33,12 +33,12 @@ test.describe('予約サイト', () => {
     await expect(page).toHaveTitle(/MMQ|予約|Queens Waltz/)
   })
 
-  test('旧カレンダー・リストの URL は店舗トップのカレンダー・リストのチップで開く', async ({ page }) => {
-    // カレンダー・リストは元の部品を「空いている公演を探す」のチップから出す（2026-10-12 社長決定）
+  test('旧カレンダー・リストの URL は店舗トップの公演スケジュールで開く', async ({ page }) => {
+    // カレンダー・リストは置かず、日付順の公演スケジュールに置き換えた（2026-12-09 えいきち、#1393）
     await page.goto('/queens-waltz/calendar')
-    await expect(page).toHaveURL(/\/queens-waltz\?view=calendar$/)
+    await expect(page).toHaveURL(/\/queens-waltz$/)
     await page.goto('/queens-waltz/list')
-    await expect(page).toHaveURL(/\/queens-waltz\?view=list$/)
+    await expect(page).toHaveURL(/\/queens-waltz$/)
   })
 
   test('ログインページが表示される', async ({ page }) => {

@@ -82,6 +82,12 @@ export function parsePath(pathname: string): { page: string, scenarioId: string 
     return { page: 'private-booking-start', scenarioId: null, organizationSlug: null }
   }
 
+  // /area/{都道府県}/{区市町村} - エリアページ（店舗一覧をそのエリアで絞る。#1361）。scenarioId に「都道府県/区市町村」を入れる
+  if (segments[0] === 'area' && segments[1]) {
+    const decode = (v: string) => { try { return decodeURIComponent(v) } catch { return v } }
+    return { page: 'area', scenarioId: [segments[1], segments[2]].filter(Boolean).map(v => decode(v!)).join('/'), organizationSlug: null }
+  }
+
   // 特殊ページのチェック（組織スラッグなし）
   const specialPages = ['login', 'signup', 'reset-password', 'set-password', 'complete-profile', 'coupon-present', 'register', 'start', 'about',
     'accept-invitation', 'author-dashboard', 'author-login', 'mypage', 'my-page', 'scenario',
@@ -126,6 +132,11 @@ export function parsePath(pathname: string): { page: string, scenarioId: string 
     // /{slug}/scenario/{scenarioId} - 予約サイトのシナリオ詳細
     if (subPage === 'scenario' && segments[2]) {
       return { page: 'booking', scenarioId: segments[2], organizationSlug: orgSlug }
+    }
+
+    // /{org}/store/{店舗ID} - 店舗ページ（#1361）
+    if (subPage === 'store' && segments[2]) {
+      return { page: 'store-detail', scenarioId: segments[2], organizationSlug: orgSlug }
     }
 
     // /{org}/blog/{article-slug} - ブログ記事詳細（組織プレフィックス付きURL）

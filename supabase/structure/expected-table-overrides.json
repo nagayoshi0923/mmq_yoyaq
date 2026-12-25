@@ -747,7 +747,7 @@
    {
     "cmd": "a",
     "name": "reservations_insert_strict",
-    "check": "((organization_id = ( SELECT se.organization_id\n   FROM schedule_events se\n  WHERE (se.id = reservations.schedule_event_id))) AND (((get_user_organization_id() IS NOT NULL) AND (organization_id = get_user_organization_id())) OR is_org_admin() OR (EXISTS ( SELECT 1\n   FROM customers c\n  WHERE ((c.id = reservations.customer_id) AND (c.user_id = auth.uid()))))))",
+    "check": "((organization_id = schedule_event_organization_id(schedule_event_id)) AND (((get_user_organization_id() IS NOT NULL) AND (organization_id = get_user_organization_id())) OR is_org_admin() OR (EXISTS ( SELECT 1\n   FROM customers c\n  WHERE ((c.id = reservations.customer_id) AND (c.user_id = auth.uid()))))))",
     "roles": null,
     "using": null,
     "permissive": true
@@ -801,6 +801,10 @@
    {
     "def": "CREATE TRIGGER enforce_private_reservation_deadline BEFORE INSERT OR UPDATE OF candidate_datetimes, scenario_id, organization_id, reservation_source ON public.reservations FOR EACH ROW EXECUTE FUNCTION enforce_private_reservation_deadline()",
     "name": "enforce_private_reservation_deadline"
+   },
+   {
+    "def": "CREATE TRIGGER guard_booking_site_not_public BEFORE INSERT ON public.reservations FOR EACH ROW EXECUTE FUNCTION guard_booking_site_not_public()",
+    "name": "guard_booking_site_not_public"
    },
    {
     "def": "CREATE TRIGGER guard_new_reservation_event_alias BEFORE INSERT OR UPDATE OF event_id ON public.reservations FOR EACH ROW EXECUTE FUNCTION guard_new_reservation_event_alias()",
@@ -4841,6 +4845,946 @@
     "def": "PRIMARY KEY (request_id)",
     "name": "schedule_event_create_requests_pkey",
     "type": "p"
+   }
+  ]
+ },
+ "schedule_events": {
+  "rls": true,
+  "columns": [
+   {
+    "name": "id",
+    "type": "uuid",
+    "default": "gen_random_uuid()",
+    "not_null": true
+   },
+   {
+    "name": "date",
+    "type": "date",
+    "default": null,
+    "not_null": true
+   },
+   {
+    "name": "venue",
+    "type": "text",
+    "default": null,
+    "not_null": true
+   },
+   {
+    "name": "scenario",
+    "type": "text",
+    "default": null,
+    "not_null": true
+   },
+   {
+    "name": "gms",
+    "type": "text[]",
+    "default": "'{}'::text[]",
+    "not_null": false
+   },
+   {
+    "name": "start_time",
+    "type": "time without time zone",
+    "default": null,
+    "not_null": true
+   },
+   {
+    "name": "end_time",
+    "type": "time without time zone",
+    "default": null,
+    "not_null": true
+   },
+   {
+    "name": "category",
+    "type": "text",
+    "default": "'open'::text",
+    "not_null": true
+   },
+   {
+    "name": "reservation_info",
+    "type": "text",
+    "default": null,
+    "not_null": false
+   },
+   {
+    "name": "notes",
+    "type": "text",
+    "default": null,
+    "not_null": false
+   },
+   {
+    "name": "is_cancelled",
+    "type": "boolean",
+    "default": "false",
+    "not_null": false
+   },
+   {
+    "name": "scenario_id",
+    "type": "uuid",
+    "default": null,
+    "not_null": false
+   },
+   {
+    "name": "store_id",
+    "type": "uuid",
+    "default": null,
+    "not_null": false
+   },
+   {
+    "name": "start_at",
+    "type": "timestamp with time zone",
+    "default": null,
+    "not_null": false
+   },
+   {
+    "name": "end_at",
+    "type": "timestamp with time zone",
+    "default": null,
+    "not_null": false
+   },
+   {
+    "name": "published",
+    "type": "boolean",
+    "default": "true",
+    "not_null": false
+   },
+   {
+    "name": "capacity",
+    "type": "integer",
+    "default": null,
+    "not_null": false
+   },
+   {
+    "name": "status",
+    "type": "text",
+    "default": "'scheduled'::text",
+    "not_null": false
+   },
+   {
+    "name": "created_at",
+    "type": "timestamp with time zone",
+    "default": "now()",
+    "not_null": false
+   },
+   {
+    "name": "updated_at",
+    "type": "timestamp with time zone",
+    "default": "now()",
+    "not_null": false
+   },
+   {
+    "name": "max_participants",
+    "type": "integer",
+    "default": null,
+    "not_null": false
+   },
+   {
+    "name": "reservation_deadline_hours",
+    "type": "integer",
+    "default": "0",
+    "not_null": false
+   },
+   {
+    "name": "is_reservation_enabled",
+    "type": "boolean",
+    "default": "true",
+    "not_null": false
+   },
+   {
+    "name": "reservation_notes",
+    "type": "text",
+    "default": null,
+    "not_null": false
+   },
+   {
+    "name": "current_participants",
+    "type": "integer",
+    "default": "0",
+    "not_null": false
+   },
+   {
+    "name": "time_slot",
+    "type": "text",
+    "default": null,
+    "not_null": false
+   },
+   {
+    "name": "gm_roles",
+    "type": "jsonb",
+    "default": "'{}'::jsonb",
+    "not_null": false
+   },
+   {
+    "name": "organization_id",
+    "type": "uuid",
+    "default": null,
+    "not_null": true
+   },
+   {
+    "name": "venue_rental_fee",
+    "type": "integer",
+    "default": "12000",
+    "not_null": false
+   },
+   {
+    "name": "total_revenue",
+    "type": "integer",
+    "default": "0",
+    "not_null": false
+   },
+   {
+    "name": "gm_cost",
+    "type": "integer",
+    "default": null,
+    "not_null": false
+   },
+   {
+    "name": "license_cost",
+    "type": "integer",
+    "default": "0",
+    "not_null": false
+   },
+   {
+    "name": "participant_count",
+    "type": "integer",
+    "default": "0",
+    "not_null": false
+   },
+   {
+    "name": "reservation_name",
+    "type": "text",
+    "default": null,
+    "not_null": false
+   },
+   {
+    "name": "is_tentative",
+    "type": "boolean",
+    "default": "false",
+    "not_null": false
+   },
+   {
+    "name": "reservation_id",
+    "type": "uuid",
+    "default": null,
+    "not_null": false
+   },
+   {
+    "name": "is_reservation_name_overwritten",
+    "type": "boolean",
+    "default": "false",
+    "not_null": false
+   },
+   {
+    "name": "is_private_request",
+    "type": "boolean",
+    "default": "false",
+    "not_null": false
+   },
+   {
+    "name": "organization_scenario_id",
+    "type": "uuid",
+    "default": null,
+    "not_null": false
+   },
+   {
+    "name": "is_recruitment_extended",
+    "type": "boolean",
+    "default": "false",
+    "not_null": false
+   },
+   {
+    "name": "is_private_booking",
+    "type": "boolean",
+    "default": "false",
+    "not_null": false
+   },
+   {
+    "name": "is_extended",
+    "type": "boolean",
+    "default": "false",
+    "not_null": false
+   },
+   {
+    "name": "extended_at",
+    "type": "timestamp with time zone",
+    "default": null,
+    "not_null": false
+   },
+   {
+    "name": "cancellation_reason",
+    "type": "text",
+    "default": null,
+    "not_null": false
+   },
+   {
+    "name": "cancelled_at",
+    "type": "timestamp with time zone",
+    "default": null,
+    "not_null": false
+   },
+   {
+    "name": "scenario_master_id",
+    "type": "uuid",
+    "default": null,
+    "not_null": false
+   },
+   {
+    "name": "reservation_confirmation_template",
+    "type": "text",
+    "default": null,
+    "not_null": false
+   },
+   {
+    "name": "private_confirm_template",
+    "type": "text",
+    "default": null,
+    "not_null": false
+   },
+   {
+    "name": "booking_cutoff_minutes",
+    "type": "integer",
+    "default": null,
+    "not_null": false
+   },
+   {
+    "name": "gm_cancel_epoch",
+    "type": "uuid",
+    "default": "gen_random_uuid()",
+    "not_null": false
+   }
+  ],
+  "indexes": [
+   {
+    "def": "CREATE INDEX idx_schedule_events_date ON public.schedule_events USING btree (date)",
+    "name": "idx_schedule_events_date"
+   },
+   {
+    "def": "CREATE INDEX idx_schedule_events_is_cancelled ON public.schedule_events USING btree (is_cancelled) WHERE (is_cancelled = false)",
+    "name": "idx_schedule_events_is_cancelled"
+   },
+   {
+    "def": "CREATE INDEX idx_schedule_events_is_tentative ON public.schedule_events USING btree (is_tentative) WHERE (is_tentative = true)",
+    "name": "idx_schedule_events_is_tentative"
+   },
+   {
+    "def": "CREATE INDEX idx_schedule_events_org_date ON public.schedule_events USING btree (organization_id, date)",
+    "name": "idx_schedule_events_org_date"
+   },
+   {
+    "def": "CREATE INDEX idx_schedule_events_org_scenario_id ON public.schedule_events USING btree (organization_scenario_id)",
+    "name": "idx_schedule_events_org_scenario_id"
+   },
+   {
+    "def": "CREATE INDEX idx_schedule_events_organization_id ON public.schedule_events USING btree (organization_id)",
+    "name": "idx_schedule_events_organization_id"
+   },
+   {
+    "def": "CREATE INDEX idx_schedule_events_reservation_id ON public.schedule_events USING btree (reservation_id) WHERE (reservation_id IS NOT NULL)",
+    "name": "idx_schedule_events_reservation_id"
+   },
+   {
+    "def": "CREATE INDEX idx_schedule_events_scenario_master_id ON public.schedule_events USING btree (scenario_master_id)",
+    "name": "idx_schedule_events_scenario_master_id"
+   },
+   {
+    "def": "CREATE INDEX idx_schedule_events_slot ON public.schedule_events USING btree (date, store_id, time_slot, organization_id) WHERE (is_cancelled = false)",
+    "name": "idx_schedule_events_slot"
+   },
+   {
+    "def": "CREATE INDEX idx_schedule_events_store_date ON public.schedule_events USING btree (store_id, date)",
+    "name": "idx_schedule_events_store_date"
+   },
+   {
+    "def": "CREATE INDEX idx_schedule_events_venue ON public.schedule_events USING btree (venue)",
+    "name": "idx_schedule_events_venue"
+   },
+   {
+    "def": "CREATE UNIQUE INDEX schedule_events_id_organization_id_key ON public.schedule_events USING btree (id, organization_id)",
+    "name": "schedule_events_id_organization_id_key"
+   },
+   {
+    "def": "CREATE UNIQUE INDEX schedule_events_pkey ON public.schedule_events USING btree (id)",
+    "name": "schedule_events_pkey"
+   }
+  ],
+  "policies": [
+   {
+    "cmd": "d",
+    "name": "org_scope_restrict_delete",
+    "check": null,
+    "roles": [
+     "authenticated"
+    ],
+    "using": "((NOT ( SELECT is_staff_or_admin() AS is_staff_or_admin)) OR ( SELECT is_platform_master() AS is_platform_master) OR (organization_id = ( SELECT get_user_organization_id() AS get_user_organization_id)) OR ((organization_id IS NULL) AND (( SELECT get_user_organization_id() AS get_user_organization_id) = 'a0000000-0000-0000-0000-000000000001'::uuid)))",
+    "permissive": false
+   },
+   {
+    "cmd": "a",
+    "name": "org_scope_restrict_insert",
+    "check": "((NOT ( SELECT is_staff_or_admin() AS is_staff_or_admin)) OR ( SELECT is_platform_master() AS is_platform_master) OR (organization_id = ( SELECT get_user_organization_id() AS get_user_organization_id)) OR ((organization_id IS NULL) AND (( SELECT get_user_organization_id() AS get_user_organization_id) = 'a0000000-0000-0000-0000-000000000001'::uuid)))",
+    "roles": [
+     "authenticated"
+    ],
+    "using": null,
+    "permissive": false
+   },
+   {
+    "cmd": "w",
+    "name": "org_scope_restrict_update",
+    "check": "((NOT ( SELECT is_staff_or_admin() AS is_staff_or_admin)) OR ( SELECT is_platform_master() AS is_platform_master) OR (organization_id = ( SELECT get_user_organization_id() AS get_user_organization_id)) OR ((organization_id IS NULL) AND (( SELECT get_user_organization_id() AS get_user_organization_id) = 'a0000000-0000-0000-0000-000000000001'::uuid)))",
+    "roles": [
+     "authenticated"
+    ],
+    "using": "((NOT ( SELECT is_staff_or_admin() AS is_staff_or_admin)) OR ( SELECT is_platform_master() AS is_platform_master) OR (organization_id = ( SELECT get_user_organization_id() AS get_user_organization_id)) OR ((organization_id IS NULL) AND (( SELECT get_user_organization_id() AS get_user_organization_id) = 'a0000000-0000-0000-0000-000000000001'::uuid)))",
+    "permissive": false
+   },
+   {
+    "cmd": "d",
+    "name": "schedule_events_delete_staff_or_admin",
+    "check": null,
+    "roles": null,
+    "using": "(is_staff_or_admin() AND (organization_id = get_user_organization_id()))",
+    "permissive": true
+   },
+   {
+    "cmd": "a",
+    "name": "schedule_events_insert_strict",
+    "check": "((organization_id = get_user_organization_id()) OR is_org_admin())",
+    "roles": null,
+    "using": null,
+    "permissive": true
+   },
+   {
+    "cmd": "r",
+    "name": "schedule_events_select_public",
+    "check": null,
+    "roles": null,
+    "using": "((category = ANY (ARRAY['open'::text, 'offsite'::text])) OR (auth.uid() IS NOT NULL))",
+    "permissive": true
+   },
+   {
+    "cmd": "r",
+    "name": "schedule_events_select_public_safe",
+    "check": null,
+    "roles": null,
+    "using": "(((is_cancelled = false) AND (is_reservation_enabled = true) AND (category = ANY (ARRAY['open'::text, 'offsite'::text])) AND ((is_private_booking IS NULL) OR (is_private_booking = false)) AND ((is_tentative IS NULL) OR (is_tentative = false))) OR ((auth.uid() IS NOT NULL) AND (organization_id = get_user_organization_id())))",
+    "permissive": true
+   },
+   {
+    "cmd": "r",
+    "name": "schedule_events_select_restrict",
+    "check": null,
+    "roles": [
+     "authenticated"
+    ],
+    "using": "(is_staff_or_admin() AND ((organization_id = get_user_organization_id()) OR is_license_admin()))",
+    "permissive": false
+   },
+   {
+    "cmd": "w",
+    "name": "schedule_events_update_strict",
+    "check": "((organization_id = get_user_organization_id()) OR is_org_admin())",
+    "roles": null,
+    "using": "((organization_id = get_user_organization_id()) OR is_org_admin())",
+    "permissive": true
+   }
+  ],
+  "triggers": [
+   {
+    "def": "CREATE TRIGGER close_recruitment_on_event_cancellation AFTER UPDATE OF is_cancelled ON public.schedule_events FOR EACH ROW WHEN ((new.is_cancelled IS TRUE)) EXECUTE FUNCTION close_recruitment_on_event_cancellation()",
+    "name": "close_recruitment_on_event_cancellation"
+   },
+   {
+    "def": "CREATE TRIGGER gm_assignment_released AFTER DELETE OR UPDATE OF gms, is_cancelled ON public.schedule_events FOR EACH ROW EXECUTE FUNCTION gm_assignment_released_trigger()",
+    "name": "gm_assignment_released"
+   },
+   {
+    "def": "CREATE TRIGGER private_cancellation_event BEFORE DELETE OR UPDATE OF is_cancelled ON public.schedule_events FOR EACH ROW EXECUTE FUNCTION private_cancellation_event_trigger()",
+    "name": "private_cancellation_event"
+   },
+   {
+    "def": "CREATE TRIGGER sync_event_datetime_to_current_bookings AFTER UPDATE OF date, start_time, end_time, time_slot ON public.schedule_events FOR EACH ROW EXECUTE FUNCTION sync_event_datetime_to_current_bookings()",
+    "name": "sync_event_datetime_to_current_bookings"
+   },
+   {
+    "def": "CREATE TRIGGER sync_event_staff_identity AFTER INSERT OR UPDATE OF gms, gm_roles, organization_id ON public.schedule_events FOR EACH ROW EXECUTE FUNCTION sync_event_staff_identity()",
+    "name": "sync_event_staff_identity"
+   },
+   {
+    "def": "CREATE TRIGGER trg_sync_schedule_events_scenario_ids BEFORE INSERT OR UPDATE ON public.schedule_events FOR EACH ROW EXECUTE FUNCTION fn_sync_schedule_events_scenario_ids()",
+    "name": "trg_sync_schedule_events_scenario_ids"
+   },
+   {
+    "def": "CREATE TRIGGER trigger_audit_schedule_events AFTER INSERT OR DELETE OR UPDATE ON public.schedule_events FOR EACH ROW EXECUTE FUNCTION audit_generic_changes()",
+    "name": "trigger_audit_schedule_events"
+   },
+   {
+    "def": "CREATE TRIGGER update_schedule_events_updated_at BEFORE UPDATE ON public.schedule_events FOR EACH ROW EXECUTE FUNCTION update_updated_at_column()",
+    "name": "update_schedule_events_updated_at"
+   }
+  ],
+  "constraints": [
+   {
+    "def": "CHECK (((booking_cutoff_minutes >= 0) AND (booking_cutoff_minutes <= 1440)))",
+    "name": "schedule_events_booking_cutoff_minutes_check",
+    "type": "c"
+   },
+   {
+    "def": "CHECK ((category = ANY (ARRAY['open'::text, 'private'::text, 'gmtest'::text, 'testplay'::text, 'offsite'::text, 'venue_rental'::text, 'venue_rental_free'::text, 'package'::text, 'mtg'::text, 'memo'::text, 'unpublished'::text, 'tentative'::text])))",
+    "name": "schedule_events_category_check",
+    "type": "c"
+   },
+   {
+    "def": "FOREIGN KEY (organization_id) REFERENCES organizations(id)",
+    "name": "schedule_events_organization_id_fkey",
+    "type": "f"
+   },
+   {
+    "def": "FOREIGN KEY (organization_scenario_id) REFERENCES organization_scenarios(id)",
+    "name": "schedule_events_organization_scenario_id_fkey",
+    "type": "f"
+   },
+   {
+    "def": "PRIMARY KEY (id)",
+    "name": "schedule_events_pkey",
+    "type": "p"
+   },
+   {
+    "def": "FOREIGN KEY (reservation_id) REFERENCES reservations(id) ON DELETE SET NULL",
+    "name": "schedule_events_reservation_id_fkey",
+    "type": "f"
+   },
+   {
+    "def": "FOREIGN KEY (scenario_master_id) REFERENCES scenario_masters(id) ON DELETE SET NULL",
+    "name": "schedule_events_scenario_master_id_fkey",
+    "type": "f"
+   },
+   {
+    "def": "FOREIGN KEY (store_id) REFERENCES stores(id) ON DELETE RESTRICT",
+    "name": "schedule_events_store_id_fkey",
+    "type": "f"
+   },
+   {
+    "def": "FOREIGN KEY (store_id, organization_id) REFERENCES stores(id, organization_id) ON DELETE RESTRICT NOT VALID",
+    "name": "schedule_events_store_organization_fkey",
+    "type": "f"
+   }
+  ]
+ },
+ "waitlist": {
+  "rls": true,
+  "columns": [
+   {
+    "name": "id",
+    "type": "uuid",
+    "default": "gen_random_uuid()",
+    "not_null": true
+   },
+   {
+    "name": "organization_id",
+    "type": "uuid",
+    "default": null,
+    "not_null": true
+   },
+   {
+    "name": "schedule_event_id",
+    "type": "uuid",
+    "default": null,
+    "not_null": true
+   },
+   {
+    "name": "customer_id",
+    "type": "uuid",
+    "default": null,
+    "not_null": true
+   },
+   {
+    "name": "customer_name",
+    "type": "character varying(255)",
+    "default": null,
+    "not_null": true
+   },
+   {
+    "name": "customer_email",
+    "type": "character varying(255)",
+    "default": null,
+    "not_null": true
+   },
+   {
+    "name": "customer_phone",
+    "type": "character varying(50)",
+    "default": null,
+    "not_null": false
+   },
+   {
+    "name": "participant_count",
+    "type": "integer",
+    "default": "1",
+    "not_null": true
+   },
+   {
+    "name": "status",
+    "type": "character varying(50)",
+    "default": "'waiting'::character varying",
+    "not_null": true
+   },
+   {
+    "name": "notified_at",
+    "type": "timestamp with time zone",
+    "default": null,
+    "not_null": false
+   },
+   {
+    "name": "expires_at",
+    "type": "timestamp with time zone",
+    "default": null,
+    "not_null": false
+   },
+   {
+    "name": "notes",
+    "type": "text",
+    "default": null,
+    "not_null": false
+   },
+   {
+    "name": "created_at",
+    "type": "timestamp with time zone",
+    "default": "now()",
+    "not_null": false
+   },
+   {
+    "name": "updated_at",
+    "type": "timestamp with time zone",
+    "default": "now()",
+    "not_null": false
+   }
+  ],
+  "indexes": [
+   {
+    "def": "CREATE INDEX idx_waitlist_customer_email ON public.waitlist USING btree (customer_email)",
+    "name": "idx_waitlist_customer_email"
+   },
+   {
+    "def": "CREATE INDEX idx_waitlist_organization_id ON public.waitlist USING btree (organization_id)",
+    "name": "idx_waitlist_organization_id"
+   },
+   {
+    "def": "CREATE INDEX idx_waitlist_schedule_event_id ON public.waitlist USING btree (schedule_event_id)",
+    "name": "idx_waitlist_schedule_event_id"
+   },
+   {
+    "def": "CREATE INDEX idx_waitlist_status ON public.waitlist USING btree (status)",
+    "name": "idx_waitlist_status"
+   },
+   {
+    "def": "CREATE UNIQUE INDEX waitlist_pkey ON public.waitlist USING btree (id)",
+    "name": "waitlist_pkey"
+   }
+  ],
+  "policies": [
+   {
+    "cmd": "a",
+    "name": "Authenticated users can insert waitlist",
+    "check": "((auth.uid() IS NOT NULL) AND (((customer_id IN ( SELECT customers.id\n   FROM customers\n  WHERE (customers.user_id = auth.uid()))) AND ((customer_email)::text = auth.email())) OR (organization_id IN ( SELECT staff.organization_id\n   FROM staff\n  WHERE (staff.user_id = auth.uid())))))",
+    "roles": null,
+    "using": null,
+    "permissive": true
+   },
+   {
+    "cmd": "d",
+    "name": "Users can delete own or org waitlist",
+    "check": null,
+    "roles": null,
+    "using": "(((customer_email)::text = auth.email()) OR (organization_id IN ( SELECT staff.organization_id\n   FROM staff\n  WHERE (staff.user_id = auth.uid()))))",
+    "permissive": true
+   },
+   {
+    "cmd": "w",
+    "name": "Users can update own or org waitlist",
+    "check": "((organization_id = schedule_event_organization_id(schedule_event_id)) AND (((customer_email)::text = auth.email()) OR (organization_id IN ( SELECT staff.organization_id\n   FROM staff\n  WHERE (staff.user_id = auth.uid()))) OR is_org_admin() OR is_admin()))",
+    "roles": null,
+    "using": "(((customer_email)::text = auth.email()) OR (organization_id IN ( SELECT staff.organization_id\n   FROM staff\n  WHERE (staff.user_id = auth.uid()))) OR is_org_admin() OR is_admin())",
+    "permissive": true
+   },
+   {
+    "cmd": "r",
+    "name": "Users can view own or org waitlist",
+    "check": null,
+    "roles": null,
+    "using": "(((customer_email)::text = auth.email()) OR (organization_id IN ( SELECT staff.organization_id\n   FROM staff\n  WHERE (staff.user_id = auth.uid()))))",
+    "permissive": true
+   },
+   {
+    "cmd": "*",
+    "name": "org_scope_restrict",
+    "check": "((NOT ( SELECT is_staff_or_admin() AS is_staff_or_admin)) OR ( SELECT is_platform_master() AS is_platform_master) OR (organization_id = ( SELECT get_user_organization_id() AS get_user_organization_id)) OR ((organization_id IS NULL) AND (( SELECT get_user_organization_id() AS get_user_organization_id) = 'a0000000-0000-0000-0000-000000000001'::uuid)))",
+    "roles": [
+     "authenticated"
+    ],
+    "using": "((NOT ( SELECT is_staff_or_admin() AS is_staff_or_admin)) OR ( SELECT is_platform_master() AS is_platform_master) OR (organization_id = ( SELECT get_user_organization_id() AS get_user_organization_id)) OR ((organization_id IS NULL) AND (( SELECT get_user_organization_id() AS get_user_organization_id) = 'a0000000-0000-0000-0000-000000000001'::uuid)))",
+    "permissive": false
+   }
+  ],
+  "triggers": [
+   {
+    "def": "CREATE TRIGGER trigger_notify_on_waitlist_available AFTER UPDATE ON public.waitlist FOR EACH ROW EXECUTE FUNCTION notify_on_waitlist_available()",
+    "name": "trigger_notify_on_waitlist_available"
+   },
+   {
+    "def": "CREATE TRIGGER trigger_update_waitlist_updated_at BEFORE UPDATE ON public.waitlist FOR EACH ROW EXECUTE FUNCTION update_waitlist_updated_at()",
+    "name": "trigger_update_waitlist_updated_at"
+   }
+  ],
+  "constraints": [
+   {
+    "def": "FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE SET NULL",
+    "name": "waitlist_customer_id_fkey",
+    "type": "f"
+   },
+   {
+    "def": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "name": "waitlist_organization_id_fkey",
+    "type": "f"
+   },
+   {
+    "def": "PRIMARY KEY (id)",
+    "name": "waitlist_pkey",
+    "type": "p"
+   },
+   {
+    "def": "FOREIGN KEY (schedule_event_id) REFERENCES schedule_events(id) ON DELETE CASCADE",
+    "name": "waitlist_schedule_event_id_fkey",
+    "type": "f"
+   }
+  ]
+ },
+ "private_booking_requests": {
+  "rls": true,
+  "columns": [
+   {
+    "name": "id",
+    "type": "uuid",
+    "default": "gen_random_uuid()",
+    "not_null": true
+   },
+   {
+    "name": "scenario_id",
+    "type": "uuid",
+    "default": null,
+    "not_null": false
+   },
+   {
+    "name": "scenario_title",
+    "type": "text",
+    "default": null,
+    "not_null": true
+   },
+   {
+    "name": "customer_name",
+    "type": "text",
+    "default": null,
+    "not_null": true
+   },
+   {
+    "name": "customer_email",
+    "type": "text",
+    "default": null,
+    "not_null": true
+   },
+   {
+    "name": "customer_phone",
+    "type": "text",
+    "default": null,
+    "not_null": true
+   },
+   {
+    "name": "preferred_dates",
+    "type": "timestamp with time zone[]",
+    "default": null,
+    "not_null": true
+   },
+   {
+    "name": "preferred_stores",
+    "type": "uuid[]",
+    "default": null,
+    "not_null": true
+   },
+   {
+    "name": "participant_count",
+    "type": "integer",
+    "default": null,
+    "not_null": true
+   },
+   {
+    "name": "notes",
+    "type": "text",
+    "default": null,
+    "not_null": false
+   },
+   {
+    "name": "status",
+    "type": "text",
+    "default": "'pending_gm'::text",
+    "not_null": true
+   },
+   {
+    "name": "gm_responses",
+    "type": "jsonb",
+    "default": "'[]'::jsonb",
+    "not_null": false
+   },
+   {
+    "name": "rejection_reason",
+    "type": "text",
+    "default": null,
+    "not_null": false
+   },
+   {
+    "name": "approved_date",
+    "type": "timestamp with time zone",
+    "default": null,
+    "not_null": false
+   },
+   {
+    "name": "approved_store_id",
+    "type": "uuid",
+    "default": null,
+    "not_null": false
+   },
+   {
+    "name": "created_at",
+    "type": "timestamp with time zone",
+    "default": "now()",
+    "not_null": false
+   },
+   {
+    "name": "updated_at",
+    "type": "timestamp with time zone",
+    "default": "now()",
+    "not_null": false
+   },
+   {
+    "name": "organization_id",
+    "type": "uuid",
+    "default": null,
+    "not_null": true
+   },
+   {
+    "name": "scenario_master_id",
+    "type": "uuid",
+    "default": null,
+    "not_null": false
+   }
+  ],
+  "indexes": [
+   {
+    "def": "CREATE INDEX idx_private_booking_created ON public.private_booking_requests USING btree (created_at)",
+    "name": "idx_private_booking_created"
+   },
+   {
+    "def": "CREATE INDEX idx_private_booking_email ON public.private_booking_requests USING btree (customer_email)",
+    "name": "idx_private_booking_email"
+   },
+   {
+    "def": "CREATE INDEX idx_private_booking_requests_organization_id ON public.private_booking_requests USING btree (organization_id)",
+    "name": "idx_private_booking_requests_organization_id"
+   },
+   {
+    "def": "CREATE INDEX idx_private_booking_scenario ON public.private_booking_requests USING btree (scenario_id)",
+    "name": "idx_private_booking_scenario"
+   },
+   {
+    "def": "CREATE INDEX idx_private_booking_status ON public.private_booking_requests USING btree (status)",
+    "name": "idx_private_booking_status"
+   },
+   {
+    "def": "CREATE UNIQUE INDEX private_booking_requests_pkey ON public.private_booking_requests USING btree (id)",
+    "name": "private_booking_requests_pkey"
+   }
+  ],
+  "policies": [
+   {
+    "cmd": "*",
+    "name": "org_scope_restrict",
+    "check": "((NOT ( SELECT is_staff_or_admin() AS is_staff_or_admin)) OR ( SELECT is_platform_master() AS is_platform_master) OR (organization_id = ( SELECT get_user_organization_id() AS get_user_organization_id)) OR ((organization_id IS NULL) AND (( SELECT get_user_organization_id() AS get_user_organization_id) = 'a0000000-0000-0000-0000-000000000001'::uuid)))",
+    "roles": [
+     "authenticated"
+    ],
+    "using": "((NOT ( SELECT is_staff_or_admin() AS is_staff_or_admin)) OR ( SELECT is_platform_master() AS is_platform_master) OR (organization_id = ( SELECT get_user_organization_id() AS get_user_organization_id)) OR ((organization_id IS NULL) AND (( SELECT get_user_organization_id() AS get_user_organization_id) = 'a0000000-0000-0000-0000-000000000001'::uuid)))",
+    "permissive": false
+   },
+   {
+    "cmd": "d",
+    "name": "private_booking_requests_delete",
+    "check": null,
+    "roles": null,
+    "using": "false",
+    "permissive": true
+   },
+   {
+    "cmd": "a",
+    "name": "private_booking_requests_insert",
+    "check": "(((auth.uid() IS NOT NULL) AND (customer_email = auth.email())) OR (organization_id = get_user_organization_id()) OR is_org_admin())",
+    "roles": null,
+    "using": null,
+    "permissive": true
+   },
+   {
+    "cmd": "r",
+    "name": "private_booking_requests_select",
+    "check": null,
+    "roles": null,
+    "using": "((customer_email = auth.email()) OR (organization_id = get_user_organization_id()) OR is_org_admin())",
+    "permissive": true
+   },
+   {
+    "cmd": "w",
+    "name": "private_booking_requests_update",
+    "check": "((organization_id = get_user_organization_id()) OR is_org_admin())",
+    "roles": null,
+    "using": "((organization_id = get_user_organization_id()) OR is_org_admin())",
+    "permissive": true
+   }
+  ],
+  "triggers": [
+   {
+    "def": "CREATE TRIGGER guard_booking_site_not_public BEFORE INSERT ON public.private_booking_requests FOR EACH ROW EXECUTE FUNCTION guard_booking_site_not_public()",
+    "name": "guard_booking_site_not_public"
+   },
+   {
+    "def": "CREATE TRIGGER update_private_booking_updated_at BEFORE UPDATE ON public.private_booking_requests FOR EACH ROW EXECUTE FUNCTION update_updated_at_column()",
+    "name": "update_private_booking_updated_at"
+   }
+  ],
+  "constraints": [
+   {
+    "def": "FOREIGN KEY (approved_store_id) REFERENCES stores(id) ON DELETE SET NULL",
+    "name": "private_booking_requests_approved_store_id_fkey",
+    "type": "f"
+   },
+   {
+    "def": "FOREIGN KEY (organization_id) REFERENCES organizations(id)",
+    "name": "private_booking_requests_organization_id_fkey",
+    "type": "f"
+   },
+   {
+    "def": "CHECK ((participant_count > 0))",
+    "name": "private_booking_requests_participant_count_check",
+    "type": "c"
+   },
+   {
+    "def": "PRIMARY KEY (id)",
+    "name": "private_booking_requests_pkey",
+    "type": "p"
+   },
+   {
+    "def": "FOREIGN KEY (scenario_master_id) REFERENCES scenario_masters(id) ON DELETE SET NULL",
+    "name": "private_booking_requests_scenario_master_id_fkey",
+    "type": "f"
+   },
+   {
+    "def": "CHECK ((status = ANY (ARRAY['pending_gm'::text, 'pending_store'::text, 'approved'::text, 'rejected'::text])))",
+    "name": "private_booking_requests_status_check",
+    "type": "c"
    }
   ]
  }

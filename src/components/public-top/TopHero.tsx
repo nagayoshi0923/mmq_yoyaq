@@ -1,4 +1,6 @@
-import { Link } from 'react-router-dom'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { Search } from 'lucide-react'
 import { getOptimizedImageUrl } from '@/utils/imageUtils'
 
 interface TopHeroProps {
@@ -13,6 +15,16 @@ interface TopHeroProps {
   onPrivate: () => void
   /** 「カタログ」の行き先（全体トップは全体カタログ /scenario、店舗トップはその組織の /{org}/catalog） */
   catalogPath: string
+  /**
+   * エリアを選ぶ帯（全体トップだけ）。選んだエリアは下の「残りわずか」「空いている公演を探す」「参加店舗」と同じ条件。
+   * 2026-12-09 えいきち「ヒーローにあるエリア選択、今のUIにも出したい（形をかえて）」
+   */
+  area?: { value: string | null; options: { value: string; label: string }[]; onChange: (value: string | null) => void }
+  /**
+   * 作品の検索欄（全体トップだけ）。入れた言葉でカタログを開く。
+   * 2026-12-09 えいきち「MMQTOPの作品から探すは、ヒーローエリアにいれて」
+   */
+  scenarioSearchPath?: (keyword: string) => string
 }
 
 const heroButton = 'inline-flex items-center justify-center rounded-md border border-white/40 bg-white/10 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-white/20'
@@ -23,7 +35,9 @@ const heroButton = 'inline-flex items-center justify-center rounded-md border bo
  * 2026-10-23（QW-20261023-001、Figma 改善案 611-80）: 「貸切で遊ぶ」の隣に「カタログ」。
  * PC は 4 つを横一列、スマホは 2 列 × 2 行（下段が「貸切で遊ぶ」「カタログ」）。
  */
-export function TopHero({ name, tagline, accessLabel = '店舗とアクセス', backgroundColor, headerImageUrl, onFirstTime, onAccess, onPrivate, catalogPath }: TopHeroProps) {
+export function TopHero({ name, tagline, accessLabel = '店舗とアクセス', backgroundColor, headerImageUrl, onFirstTime, onAccess, onPrivate, catalogPath, area, scenarioSearchPath }: TopHeroProps) {
+  const navigate = useNavigate()
+  const [keyword, setKeyword] = useState('')
   return (
     <section className="relative overflow-hidden text-white" style={{ backgroundColor }}>
       {headerImageUrl && (
@@ -35,6 +49,56 @@ export function TopHero({ name, tagline, accessLabel = '店舗とアクセス', 
       <div className="relative mx-auto max-w-4xl px-3.5 pb-3.5 pt-4 sm:px-4">
         <h1 className="text-xl font-bold leading-snug">{name}</h1>
         <p className="mt-0.5 min-h-[1.25rem] text-sm opacity-85">{tagline}</p>
+        {area && area.options.length > 0 && (
+          <div className="mt-2.5 flex items-center gap-2" data-testid="top-hero-area">
+            <span className="shrink-0 text-xs font-medium opacity-85">エリア</span>
+            <div className="-mr-3.5 flex min-w-0 gap-1.5 overflow-x-auto pb-0.5 pr-3.5 scroll-row" role="group" aria-label="エリア">
+              {[{ value: '', label: '全国' }, ...area.options].map((o) => {
+                const selected = (area.value ?? '') === o.value
+                return (
+                  <button
+                    key={o.value || 'all'}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => area.onChange(o.value || null)}
+                    className={selected
+                      ? 'shrink-0 border border-white bg-white px-3 py-1 text-xs font-bold'
+                      : 'shrink-0 border border-white/40 bg-white/10 px-3 py-1 text-xs font-medium text-white hover:bg-white/20'}
+                    style={selected ? { color: backgroundColor } : undefined}
+                  >
+                    {o.label}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )}
+        {scenarioSearchPath && (
+          <form
+            role="search"
+            className="mt-2.5 flex gap-1.5"
+            data-testid="top-hero-search"
+            onSubmit={(e) => {
+              e.preventDefault()
+              const q = keyword.trim()
+              navigate(q ? scenarioSearchPath(q) : catalogPath)
+            }}
+          >
+            <label className="flex min-w-0 flex-1 items-center gap-2 bg-white px-2.5 py-1.5 text-foreground">
+              <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+              <input
+                type="text"
+                enterKeyHint="search"
+                value={keyword}
+                onChange={(e) => setKeyword(e.target.value)}
+                placeholder="作品名・作者で探す"
+                aria-label="作品名・作者で探す"
+                className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground md:text-sm"
+              />
+            </label>
+            <button type="submit" className="shrink-0 border border-white px-3 text-sm font-bold text-white hover:bg-white/10">探す</button>
+          </form>
+        )}
         <div className="mt-2.5 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap" data-testid="top-hero-buttons">
           <button type="button" className={heroButton} onClick={onFirstTime}>はじめての方へ</button>
           <button type="button" className={heroButton} onClick={onAccess}>{accessLabel}</button>
