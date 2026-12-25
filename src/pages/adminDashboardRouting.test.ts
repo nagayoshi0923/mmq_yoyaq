@@ -21,4 +21,11 @@ describe('URL から表示するページを決める', () => {
     const paths = ['/', '/mypage', '/mypage/reservation/r1', '/queens-waltz', '/queens-waltz/private-booking-management', '/blog/abc', '/org/queens-waltz/contact', '/dev/components', '/group/create', '/group/manage/g1', '/admin/scenario-masters', '/scenarios/edit/s1']
     expect(Object.fromEntries(paths.map(p => [p, parsePath(p)]))).toMatchSnapshot()
   })
+
+  it('エリアページと店舗ページ（#1361）', () => {
+    expect(parsePath('/area/' + encodeURIComponent('東京都') + '/' + encodeURIComponent('新宿区'))).toEqual({ page: 'area', scenarioId: '東京都/新宿区', organizationSlug: null })
+    expect(parsePath('/area/' + encodeURIComponent('埼玉県'))).toEqual({ page: 'area', scenarioId: '埼玉県', organizationSlug: null })
+    expect(parsePath('/queens-waltz/store/s1')).toEqual({ page: 'store-detail', scenarioId: 's1', organizationSlug: 'queens-waltz' })
+    expect(ADMIN_PATHS).not.toContain('area')
+  })
 })

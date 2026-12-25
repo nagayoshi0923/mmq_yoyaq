@@ -17,3 +17,10 @@ it('公開中の店舗を、店舗の多い都道府県から順に店舗ごと�
   expect(items.map(i => i.id)).toEqual(['s1', 's2', 's3'])
   expect(items[0]).toMatchObject({ organizationSlug: 'qw', prefecture: '東京都' })
 })
+
+it('エリアページ用に区市町村も持つ（#1361）', () => {
+  const { items } = buildStoreList([{ id: 'o1', slug: 'qw', name: 'クインズワルツ' }], [
+    { id: 's1', organization_id: 'o1', name: '大宮店', address: '埼玉県さいたま市大宮区大宮町3-15', status: 'active', access_info: ' 大宮駅 ' },
+  ])
+  expect(items[0]).toMatchObject({ prefecture: '埼玉県', city: 'さいたま市大宮区', accessInfo: '大宮駅' })
+})

@@ -14,36 +14,18 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { PublicLayout } from '@/components/layout/PublicLayout'
 import { TopSection } from '@/components/public-top/TopSection'
-import { PrivateScenarioGrid, type PrivateScenario } from '@/components/private-booking/PrivateScenarioGrid'
-import { participationFeeRange, type ParticipationCost } from '@/pages/ScenarioDetailPage/utils/pricingUtils'
+import { PrivateScenarioGrid } from '@/components/private-booking/PrivateScenarioGrid'
 import { usePageMeta } from '@/hooks/usePageMeta'
 import { saveScrollPositionForCurrentUrl } from '@/hooks/useScrollRestoration'
 import { useReportRouteScrollRestoration } from '@/contexts/RouteScrollRestorationContext'
-import { scenarioApi } from '@/lib/api'
-import { isPrivateBookingPeriodOpen, isScenarioAcceptingPrivateBooking } from '@/lib/privateBookingAcceptance'
 import { STATIC_PUBLIC_META } from '@/lib/seo'
 import { MYPAGE_THEME as THEME } from '@/lib/theme'
 import { fetchPlatformOrganizations } from '@/pages/PlatformTop/hooks/platformTopData'
 import { privateGuidePath } from '@/pages/static/guide/privateGuidePath'
 import { OrganizationList, SelectedOrganization } from './components/OrganizationPicker'
-import { PRIVATE_BOOKING_START_PATH, parseStoreIdsParam, privateScenarioTabPath } from './paths'
+import { parseStoreIdsParam, privateScenarioTabPath } from './paths'
 import { scenariosForStores } from './scenariosForStores'
-
-interface PrivateScenarioRow extends PrivateScenario {
-  available_stores?: string[] | null
-  booking_start_date?: string | null
-  booking_end_date?: string | null
-  participation_costs?: ParticipationCost[] | null
-}
-
-function todayJst(): string {
-  return new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10)
-}
-
-/** 貸切募集期間の中か（判定はトップ・作品ページの「貸切受付中」と同じ isPrivateBookingPeriodOpen） */
-function isBookingOpen(s: PrivateScenarioRow, today: string): boolean {
-  return isPrivateBookingPeriodOpen(s, today)
-}
+import { fetchOrgPrivateScenarios } from './orgPrivateScenarios'
 
 interface PrivateBookingStartProps {
   /** /{org}/private-booking-select から開いたときの組織（選んだ状態で開く） */
@@ -85,25 +67,13 @@ export function PrivateBookingStart({ organizationSlug }: PrivateBookingStartPro
       return p
     }, { replace: true })
   }
-  const chooseAnother = () => {
-    if (fixedOrg) navigate(PRIVATE_BOOKING_START_PATH)
-    else updateParams({ org: null, stores: [] })
-  }
+  // 組織トップから来たとき（fixedOrg）は別の組織に切り替えさせない（えいきち 2026-12-09）
+  const chooseAnother = () => updateParams({ org: null, stores: [] })
 
   const scenarioQuery = useQuery({
     queryKey: ['private-booking-start', 'scenarios', org?.id],
     enabled: Boolean(org?.id),
-    queryFn: async () => {
-      const rows = (await scenarioApi.getPublic(org!.id)) as unknown as PrivateScenarioRow[]
-      const today = todayJst()
-      return rows
-        .filter((s) => isScenarioAcceptingPrivateBooking(s as Parameters<typeof isScenarioAcceptingPrivateBooking>[0]))
-        // 日付はまだ決まっていないので、曜日・祝日で料金が変わる作品は幅で出す（平日の料金だけを出さない）
-        .map((s) => {
-          const range = s.participation_fee != null ? participationFeeRange(s.participation_fee, s.participation_costs ?? undefined) : null
-          return { ...s, participation_fee: range?.min ?? s.participation_fee, participation_fee_max: range?.max ?? null, closed: !isBookingOpen(s, today) }
-        })
-    },
+    queryFn: () => fetchOrgPrivateScenarios(org!.id),
   })
   const scenarios = useMemo(() => scenariosForStores(scenarioQuery.data ?? [], storeIds), [scenarioQuery.data, storeIds])
 
@@ -157,7 +127,7 @@ export function PrivateBookingStart({ organizationSlug }: PrivateBookingStartPro
               org={org}
               storeIds={storeIds}
               onStoreIdsChange={(ids) => updateParams({ stores: ids })}
-              onChangeOrganization={chooseAnother}
+              onChangeOrganization={fixedOrg ? undefined : chooseAnother}
             />
           ) : (
             <>

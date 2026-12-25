@@ -1,6 +1,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { hasPublicStore } from './_lib/seoShell.js'
 import { db, getMissingEnvError } from './_lib/db.js'
+import { listPublicOrganizations, listPublicStores } from './_lib/publicListings.js'
+import { areaPath, storePagePath } from '../src/lib/storeArea.js'
 
 const SITE_ORIGIN = 'https://mmq.game'
 
@@ -66,6 +68,23 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const slug = (org as { slug: string | null }).slug
     if (!slug || !hasPublicStore(org.stores)) continue
     entries.push(urlEntry(`/${slug}`, 'daily', '0.8', (org as { updated_at?: string }).updated_at))
+  }
+
+  // 店舗ページとエリアページ（#1361）。店舗の基準は画面と同じ（臨時・休止・事務所を除く）
+  try {
+    const stores = await listPublicStores(db, await listPublicOrganizations(db))
+    const areas = new Set<string>()
+    for (const store of stores) {
+      entries.push(urlEntry(storePagePath(store.organization.slug, store.id), 'daily', '0.7'))
+      if (store.area) {
+        areas.add(areaPath(store.area.prefecture))
+        if (store.area.city) areas.add(areaPath(store.area.prefecture, store.area.city))
+      }
+    }
+    for (const path of areas) entries.push(urlEntry(path, 'daily', '0.7'))
+  } catch {
+    res.setHeader('Cache-Control', 'no-store')
+    return res.status(503).send('sitemap temporarily unavailable')
   }
 
   const { data: scenarios, error: scenariosError } = await db
