@@ -124,6 +124,7 @@ export function PlatformSearchSection({
         <b className="text-sm text-foreground">{isLoading && results.length === 0 ? '…' : `${results.length} 件`}</b>
       </p>
       <PerformanceResultList
+        wide
         performances={results}
         source={source}
         marks={marks}
