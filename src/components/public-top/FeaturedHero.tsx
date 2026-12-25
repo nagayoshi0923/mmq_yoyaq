@@ -109,7 +109,7 @@ export function FeaturedHero({ items, loading }: { items: FeaturedHeroItem[]; lo
               />
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/50 to-transparent pb-3 pt-10 sm:pb-5 sm:pt-16">
                 <div className="mx-auto max-w-[1200px] px-3.5 sm:px-4">
-                {item.isNew && <span className="mb-1 inline-block bg-[#E60012] px-1.5 py-0.5 text-[11px] font-bold leading-none">新作</span>}
+                {item.isNew && <span className="mb-1 inline-block bg-[#E60012] px-1.5 py-0.5 text-xs font-bold leading-none">新作</span>}
                 <h2 className="text-lg font-bold leading-snug drop-shadow sm:text-2xl">{item.title}</h2>
                 <div className="mt-1 flex items-end justify-between gap-3">
                   <p className="min-w-0 text-xs opacity-90 sm:text-sm">{nextLine(item)}</p>
