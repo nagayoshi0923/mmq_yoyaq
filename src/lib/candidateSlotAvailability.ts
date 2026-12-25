@@ -95,6 +95,26 @@ export function availableSlotsForDate(availability: CandidateSlotAvailability, d
   return (availability.slotsByDate[date] ?? []).filter(slot => !availability.unavailableReasons[`${date}-${slot.label}`])
 }
 
+/**
+ * 候補日の時間帯の選択肢が 1 つも無いときに出す文。
+ * 読み終わって選べる枠が無い日に「読み込み中です」と出し続けると、お客様は待ち続けてしまう
+ * （2026-12-20 毎日点検: 埋まっている日曜で「希望店舗の営業時間を読み込み中です」のまま）。
+ */
+export function emptyPickerMessage(
+  availability: CandidateSlotAvailability,
+  date: string,
+  state: { loading: boolean; ready: boolean; error: string | null },
+): string {
+  if (state.error) return '空き状況を読み込めませんでした。画面を再読み込みしてください'
+  if (!date) return '先に日付を選んでください'
+  if (state.loading || !state.ready) return '空き状況を読み込み中です'
+  const slots = availability.slotsByDate[date] ?? []
+  if (slots.length === 0) return 'この日は希望店舗で貸切を受け付けていません。別の日を選んでください'
+  const reasons = [...new Set(slots.map(slot => availability.unavailableReasons[`${date}-${slot.label}`]).filter(Boolean))]
+  const reasonText = reasons.length === 1 ? `（${reasons[0]}）` : ''
+  return `この日は選べる時間帯がありません${reasonText}。別の日を選んでください`
+}
+
 export type CandidateSlotAvailabilityTarget =
   | { kind: 'group'; groupId: string }
   | { kind: 'scenario'; organizationId: string; scenarioId: string; storeIds: string[] }
