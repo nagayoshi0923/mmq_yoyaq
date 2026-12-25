@@ -200,7 +200,8 @@ export const Header = memo(function Header({ onPageChange, backgroundColor, vari
         style={{ zIndex: 40, ...(onOrg ? { backgroundColor: backgroundColor ?? themePreset.primary } : {}) }}
         data-testid="customer-header"
       >
-        <div className="mx-auto flex h-full max-w-5xl items-center justify-between gap-2 px-4">
+        {/* MMQ 全体トップ（/）だけ中身を 1200px に広げたので、ヘッダーも同じ幅にそろえる（えいきち 2026-12-26） */}
+        <div className={`mx-auto flex h-full ${location.pathname === '/' ? 'max-w-[1200px]' : 'max-w-5xl'} items-center justify-between gap-2 px-4`}>
           {urlOrg ? (
             <div className="flex min-w-0 items-baseline gap-3">
               <button

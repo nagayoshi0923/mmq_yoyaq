@@ -37,6 +37,8 @@ import type { BrowseScenario } from '@/components/public-top/ScenarioBrowseSecti
 import { useScenarioMarks } from '@/components/public-top/useScenarioMarks'
 import { indexUpcoming, type ScenarioCardData, type ScenarioCardMeta, type ScenarioCardSource } from '@/components/public-top/scenarioCards'
 import { TopHero } from '@/components/public-top/TopHero'
+import { FeaturedHero } from '@/components/public-top/FeaturedHero'
+import { FEATURED_AUTO_ORG_SLUGS, pickFeaturedHero } from '@/components/public-top/featuredHero'
 import { TopSection } from '@/components/public-top/TopSection'
 import { shortPrefecture } from '@/lib/publicStoreName'
 import { usePerformanceSearchParams } from '@/components/public-top/usePerformanceSearchParams'
@@ -65,6 +67,8 @@ import { ParticipatingLogoStrip } from './components/ParticipatingLogoStrip'
 import { PRIVATE_BOOKING_START_PATH } from '@/pages/PrivateBookingStart/paths'
 
 const HERO_COLOR = '#1f2a2e'
+/** 中身の幅（任天堂のトップと同じ 1200px。えいきち 2026-12-26「任天堂と比べて、画面幅が狭くない？」。以前は max-w-4xl = 896px） */
+const CONTENT_WIDTH = 'max-w-[1200px]'
 
 export function PlatformTop() {
   const navigate = useNavigate()
@@ -213,6 +217,19 @@ export function PlatformTop() {
     navigate(card.path)
   }, [navigate])
 
+  // いちばん上の大きな作品画像: 承認なしで入れ替えてよい組織（本店）の作品から毎日自動で選ぶ（えいきち 2026-12-26）
+  const featured = useMemo(() => {
+    const allowed = new Set(organizations.filter((o) => FEATURED_AUTO_ORG_SLUGS.includes(o.slug)).map((o) => o.id))
+    return pickFeaturedHero({
+      scenarios: data?.scenarios ?? [],
+      performances: performances.filter((p) => isBookableNow(p, nowMs)),
+      allowedOrganizationIds: allowed,
+      today,
+      pathOf: (s) => `/scenario/${encodeURIComponent(s.slug)}`,
+    })
+  }, [organizations, data, performances, nowMs, today])
+  const featuredLoading = isLoading && !data
+
   const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 
   return (
@@ -220,7 +237,11 @@ export function PlatformTop() {
       <JsonLd data={buildWebsiteJsonLd()} />
       <Header />
 
+      <FeaturedHero items={featured} loading={featuredLoading} />
+
       <TopHero
+        hideHeading={featuredLoading || featured.length > 0}
+        widthClassName={CONTENT_WIDTH}
         name="全国のマーダーミステリー公演を、ここから予約"
         tagline={isLoading && !data ? '' : search.area ? `${shortPrefecture(search.area)}の公演 ${upcomingCount} 件（今後 2 週間）` : `参加店舗 ${storeCount} ・ 公演 ${upcomingCount} 件（今後 2 週間）`}
         accessLabel="参加店舗"
@@ -240,7 +261,7 @@ export function PlatformTop() {
 
       <ParticipatingLogoStrip organizations={organizations} />
 
-      <main className="mx-auto max-w-4xl space-y-3 px-3.5 py-3 sm:px-4 md:py-5">
+      <main className={`mx-auto ${CONTENT_WIDTH} space-y-3 px-3.5 py-3 sm:px-4 md:py-5`}>
         <NewArrivalsSection items={newArrivals} lead={areaLabel ? `${areaLabel}で遊べる作品から、新しい物語を見つけよう` : '全国の公開作品から、新しい物語を見つけよう'} allPath={newArrivalsPath()} marks={marks} onOpen={openCard} />
 
         <CampaignSection cards={campaignCards} lead={areaLabel ? `${areaLabel}の店舗のキャンペーン公演` : '各店舗のキャンペーン公演'} allPath={`/scenario?genre=${encodeURIComponent(CAMPAIGN_GENRE)}`} marks={marks} onOpen={openCard} />

@@ -14,7 +14,7 @@ export function ParticipatingLogoStrip({ organizations }: ParticipatingLogoStrip
   if (organizations.length === 0) return null
   return (
     <nav aria-label="参加店舗" className="border-b border-border bg-white" data-testid="participating-logo-strip">
-      <div className="mx-auto max-w-4xl overflow-x-auto px-3.5 py-2.5 scroll-row sm:px-4">
+      <div className="mx-auto max-w-[1200px] overflow-x-auto px-3.5 py-2.5 scroll-row sm:px-4">
         <ul className="mx-auto flex w-max gap-2">
           {organizations.map((o) => (
             <li key={o.id} className="shrink-0">
