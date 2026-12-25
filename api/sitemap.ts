@@ -53,7 +53,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   const { data: orgs, error: orgsError } = await db
     .from('organizations')
-    .select('slug, updated_at, stores(status, ownership_type)')
+    .select('id, slug, updated_at, stores(status, ownership_type)')
     .eq('is_active', true)
     .not('slug', 'is', null)
 
@@ -62,15 +62,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(503).send('sitemap temporarily unavailable')
   }
 
+  const publicOrgSlugById = new Map<string, string>()
   for (const org of orgs ?? []) {
     const slug = (org as { slug: string | null }).slug
     if (!slug || !hasPublicStore(org.stores)) continue
+    publicOrgSlugById.set((org as { id: string }).id, slug)
     entries.push(urlEntry(`/${slug}`, 'daily', '0.8', (org as { updated_at?: string }).updated_at))
   }
 
   const { data: scenarios, error: scenariosError } = await db
     .from('public_scenarios')
-    .select('slug, updated_at')
+    .select('slug, updated_at, organization_id')
     .not('slug', 'is', null)
 
   if (scenariosError) {
@@ -84,6 +86,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (!slug || seenSlug.has(slug)) continue
     seenSlug.add(slug)
     entries.push(urlEntry(`/scenario/${slug}`, 'daily', '0.9', (row as { updated_at?: string }).updated_at))
+  }
+
+  // 団体ごとの作品ページ（/{団体}/scenario/{作品}）。画面・最初の HTML とも自分自身を正規URLにしている（2026-12）
+  const seenOrgScenario = new Set<string>()
+  for (const row of scenarios ?? []) {
+    const { slug, organization_id: orgId, updated_at: updatedAt } = row as { slug: string | null; organization_id?: string | null; updated_at?: string }
+    const orgSlug = orgId ? publicOrgSlugById.get(orgId) : undefined
+    if (!slug || !orgSlug) continue
+    const path = `/${orgSlug}/scenario/${slug}`
+    if (seenOrgScenario.has(path)) continue
+    seenOrgScenario.add(path)
+    entries.push(urlEntry(path, 'daily', '0.8', updatedAt))
   }
 
   const { data: posts, error: postsError } = await db
