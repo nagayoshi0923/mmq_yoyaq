@@ -55,6 +55,7 @@ import { addJstDays } from '@/utils/jstDate'
 import { fetchPlatformTopData, PLATFORM_RANGE_DAYS } from './hooks/platformTopData'
 import { PlatformSearchSection } from './components/PlatformSearchSection'
 import { OrganizationDirectory } from './components/OrganizationDirectory'
+import { ParticipatingLogoStrip } from './components/ParticipatingLogoStrip'
 import { PRIVATE_BOOKING_START_PATH } from '@/pages/PrivateBookingStart/paths'
 
 const HERO_COLOR = '#1f2a2e'
@@ -213,6 +214,8 @@ export function PlatformTop() {
         onPrivate={() => scrollTo('private-booking')}
         catalogPath="/scenario"
       />
+
+      <ParticipatingLogoStrip organizations={organizations} />
 
       <main className="mx-auto max-w-4xl space-y-3 px-3.5 py-3 sm:px-4 md:py-5">
         <NearlyFullStrip performances={nearlyFull} source={cardSource} marks={marks} aside="全店舗・日付順" onOpen={openCard} />
