@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
-import { availableSlotsForDate, buildCandidateSlotAvailability } from './candidateSlotAvailability'
+import { availableSlotsForDate, buildCandidateSlotAvailability, emptyPickerMessage } from './candidateSlotAvailability'
 import { scenarioStoreHintText, playableStoresForScenario } from './scenarioStoreHint'
 
 describe('buildCandidateSlotAvailability', () => {
@@ -55,5 +55,35 @@ describe('作品の開始時刻は絶対（2026-10-15 社長決定）', () => {
     ])
     expect(a.unavailableReasons['2026-12-26-午後']).toBe('この作品の開始時刻 14:30 では前後の公演と重なります')
     expect(availableSlotsForDate(a, '2026-12-26')).toEqual([])
+  })
+})
+
+describe('emptyPickerMessage', () => {
+  const done = { loading: false, ready: true, error: null }
+  it('読み終わって全部の枠が選べない日は「読み込み中」と言わず、別の日を促す（2026-12-20 点検）', () => {
+    const a = buildCandidateSlotAvailability([
+      { date: '2027-02-07', time_slot: 'afternoon', available: false, reason: 'conflict', start_time: null, end_time: null },
+      { date: '2027-02-07', time_slot: 'evening', available: false, reason: 'conflict', start_time: null, end_time: null },
+    ])
+    const text = emptyPickerMessage(a, '2027-02-07', done)
+    expect(text).toBe('この日は選べる時間帯がありません（他の公演と重なります）。別の日を選んでください')
+    expect(text).not.toContain('読み込み中')
+  })
+  it('理由がばらばらなら理由は書かない', () => {
+    const a = buildCandidateSlotAvailability([
+      { date: '2027-02-07', time_slot: 'afternoon', available: false, reason: 'conflict', start_time: null, end_time: null },
+      { date: '2027-02-07', time_slot: 'evening', available: false, reason: 'blocked', start_time: null, end_time: null },
+    ])
+    expect(emptyPickerMessage(a, '2027-02-07', done)).toBe('この日は選べる時間帯がありません。別の日を選んでください')
+  })
+  it('枠そのものが無い日は受付していないと出す', () => {
+    expect(emptyPickerMessage(buildCandidateSlotAvailability([]), '2027-02-07', done))
+      .toBe('この日は希望店舗で貸切を受け付けていません。別の日を選んでください')
+  })
+  it('読み込み中・失敗・日付なしはそれぞれの文', () => {
+    const empty = buildCandidateSlotAvailability([])
+    expect(emptyPickerMessage(empty, '2027-02-07', { loading: true, ready: false, error: null })).toBe('空き状況を読み込み中です')
+    expect(emptyPickerMessage(empty, '2027-02-07', { loading: false, ready: false, error: 'x' })).toContain('読み込めませんでした')
+    expect(emptyPickerMessage(empty, '', done)).toBe('先に日付を選んでください')
   })
 })

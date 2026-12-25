@@ -32,6 +32,8 @@ interface Store {
   name: string
   short_name?: string
   region?: string
+  /** フランチャイズ店（埼玉大宮店など）はバッジの色を変えて、直営店と見分けられるようにする */
+  ownership_type?: string | null
 }
 
 interface StoreMultiSelectProps {
@@ -238,12 +240,23 @@ export const StoreMultiSelect = memo(function StoreMultiSelect({
         <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="選択中の店舗" data-testid="selected-store-badges">
           {selectedStores.map(store => (
             <li key={store.id} className="min-w-0 max-w-full">
-              <Badge variant="purple" className="max-w-full gap-1 py-1 pl-2.5 pr-1 font-medium">
+              {/* フランチャイズ店（埼玉大宮店）は色を変える（2026-12-17 えいきち指示「この埼玉のバッジの色を変えて」） */}
+              <Badge
+                variant="purple"
+                data-franchise={store.ownership_type === 'franchise' ? 'true' : undefined}
+                className={cn(
+                  'max-w-full gap-1 py-1 pl-2.5 pr-1 font-medium',
+                  store.ownership_type === 'franchise' && 'bg-amber-100 text-amber-800 hover:bg-amber-200'
+                )}
+              >
                 <span className="min-w-0 break-all">{store.name}</span>
                 <button
                   type="button"
                   onClick={() => onStoreIdsChange(selectedStoreIds.filter(id => id !== store.id))}
-                  className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full hover:bg-purple-200"
+                  className={cn(
+                    'flex h-5 w-5 shrink-0 items-center justify-center rounded-full',
+                    store.ownership_type === 'franchise' ? 'hover:bg-amber-200' : 'hover:bg-purple-200'
+                  )}
                   aria-label={`${store.name}を解除`}
                 >
                   <X className="h-3 w-3" aria-hidden="true" />
