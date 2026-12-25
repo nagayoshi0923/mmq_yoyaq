@@ -13,6 +13,11 @@ Disallow: /admin
 Disallow: /admin/
 Disallow: /dev/
 Disallow: /api/
+# 公開ページの画面を組み立てるのに使う読み取り用API。
+# 塞ぐと Googlebot が画面を組み立てられず「シナリオが見つかりませんでした」だけのページに見え、
+# 作品ページがまとめて「重複」扱いになる（2026-12 Search Console 262件）。
+Allow: /api/scenarios
+Allow: /api/cancellation-billing?action=public-policy
 
 Disallow: /*/dashboard
 Disallow: /*/store-dashboard
