@@ -110,7 +110,7 @@ interface ScenarioDetailData {
   favoriteScenarioId: string
   redirectSlug: string | null
   /** 組織ごとの公開店舗（エリア＝店舗の地域）。公演が無い組織もエリアを出すため */
-  orgStores: Record<string, Array<{ name: string; region: string | null }>>
+  orgStores: Record<string, Array<{ id: string; name: string; region: string | null }>>
 }
 
 async function fetchScenarioDetail(scenarioSlug: string): Promise<ScenarioDetailData | null> {
@@ -256,7 +256,7 @@ async function fetchScenarioDetail(scenarioSlug: string): Promise<ScenarioDetail
     ;(orgStoreRows || []).forEach((st) => {
       if (st.status && st.status !== 'active') return
       const orgName = st.organization_id ? orgMap[st.organization_id]?.name : null
-      ;(orgStores[st.organization_id] ??= []).push({ name: storeDisplayName(st, { organizationName: orgName }), region: st.region || null })
+      ;(orgStores[st.organization_id] ??= []).push({ id: st.id, name: storeDisplayName(st, { organizationName: orgName }), region: st.region || null })
     })
   }
 
@@ -403,12 +403,12 @@ export function ScenarioDetailGlobal({ scenarioSlug, onClose }: ScenarioDetailGl
 
   // この作品を遊べる店舗: 組織×エリア（店舗の地域）の枠。公演が近い順。公演が無くても受付中の組織は枠を出す
   const playGroups = useMemo(() => {
-    type Group = { key: string; orgName: string; orgSlug: string; region: string | null; stores: string[]; events: EventWithOrg[]; privateOk: boolean }
+    type Group = { key: string; orgId: string; orgName: string; orgSlug: string; region: string | null; stores: string[]; storeIds: string[]; events: EventWithOrg[]; privateOk: boolean }
     const map = new Map<string, Group>()
     const ensure = (orgId: string, orgName: string, orgSlug: string, region: string | null) => {
       const key = `${orgId}_${region ?? ''}`
       let g = map.get(key)
-      if (!g) { g = { key, orgName, orgSlug, region, stores: [], events: [], privateOk: true }; map.set(key, g) }
+      if (!g) { g = { key, orgId, orgName, orgSlug, region, stores: [], storeIds: [], events: [], privateOk: true }; map.set(key, g) }
       return g
     }
     // 受付中の組織は、店舗の地域ごとに枠を出す（公演が無くてもエリアが分かるように）
@@ -417,22 +417,34 @@ export function ScenarioDetailGlobal({ scenarioSlug, onClose }: ScenarioDetailGl
       const regions = [...new Set(stores.map((st) => st.region))]
       for (const r of regions.length > 0 ? regions : [null]) {
         const g = ensure(o.id, o.name, o.slug, r)
-        stores.filter((st) => st.region === r).forEach((st) => { if (!g.stores.includes(st.name)) g.stores.push(st.name) })
+        stores.filter((st) => st.region === r).forEach((st) => {
+          if (!g.stores.includes(st.name)) g.stores.push(st.name)
+          if (!g.storeIds.includes(st.id)) g.storeIds.push(st.id)
+        })
       }
     }
     for (const e of events) {
       const g = ensure(e.organization_id, e.organization_name, e.organization_slug, e.store_region)
       if (!g.stores.includes(e.store_short_name)) g.stores.push(e.store_short_name)
+      if (e.store_id && !g.storeIds.includes(e.store_id)) g.storeIds.push(e.store_id)
       g.events.push(e)
     }
     const groups = [...map.values()].sort((a, b) => (a.events[0]?.date ?? '9999').localeCompare(b.events[0]?.date ?? '9999'))
     const regions = [...new Set(groups.map((g) => g.region).filter((r): r is string => !!r))]
-    return { groups, regions, orgCount: new Set(groups.map((g) => g.orgSlug)).size }
+    // 1つの組織がエリアで分かれているときだけ、枠ごとの店舗を貸切の空きへ渡す（分かれていない組織は組織側の初期選択のまま）
+    const groupCountByOrg = new Map<string, number>()
+    groups.forEach((g) => groupCountByOrg.set(g.orgId, (groupCountByOrg.get(g.orgId) ?? 0) + 1))
+    return { groups, regions, orgCount: new Set(groups.map((g) => g.orgSlug)).size, groupCountByOrg }
   }, [events, availableOrganizations, orgStores])
   const playableCharacters = useMemo(() => characters.filter((c) => !c.is_npc).sort((a, b) => a.sort_order - b.sort_order), [characters])
-  const openOrg = (orgSlug: string, privateTab = false) => {
+  const openOrg = (orgSlug: string, privateTab = false, storeIds: string[] = []) => {
     saveScrollPositionForCurrentUrl()
-    navigate(`/${orgSlug}/scenario/${canonicalSlug}${privateTab ? '?tab=private' : ''}`)
+    const params = new URLSearchParams()
+    if (privateTab) params.set('tab', 'private')
+    // 「埼玉エリア」の枠から来たら埼玉の店舗だけ、のように選んだ枠の店舗で貸切の空きを開く（2026-12-26 えいきち）
+    if (privateTab && storeIds.length > 0) params.set('stores', storeIds.join(','))
+    const query = params.toString()
+    navigate(`/${orgSlug}/scenario/${canonicalSlug}${query ? `?${query.replace(/%2C/g, ',')}` : ''}`)
   }
   const seatText = (e: EventWithOrg) => {
     // 色の段階はほかの画面の「あと N 席」と同じ（renewal/labels の seatsLabel）
@@ -604,7 +616,7 @@ export function ScenarioDetailGlobal({ scenarioSlug, onClose }: ScenarioDetailGl
                     <div className="mt-3 flex gap-2">
                       <button type="button" onClick={() => openOrg(g.orgSlug)} className="flex h-11 flex-1 items-center justify-center border border-gray-300 text-sm font-bold hover:bg-gray-50">公演を見る ›</button>
                       {g.privateOk && (
-                        <button type="button" onClick={() => openOrg(g.orgSlug, true)} className="flex h-11 flex-1 items-center justify-center text-sm font-bold text-white hover:opacity-90" style={{ backgroundColor: PRIVATE_PURPLE }}>
+                        <button type="button" onClick={() => openOrg(g.orgSlug, true, (playGroups.groupCountByOrg.get(g.orgId) ?? 0) > 1 ? g.storeIds : [])} className="flex h-11 flex-1 items-center justify-center text-sm font-bold text-white hover:opacity-90" style={{ backgroundColor: PRIVATE_PURPLE }}>
                           貸切の空きを見る ›
                         </button>
                       )}
