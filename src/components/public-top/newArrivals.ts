@@ -16,6 +16,7 @@
  * 日付がどちらも無い作品は出さない。
  */
 import { formatDateJST } from '@/utils/dateUtils'
+import { isCampaignScenario } from './campaign'
 
 export const NEW_ARRIVALS_LIMIT = 12
 /** 新作の期間（基準日を 1 日目として 90 日間。経過 0〜89 日） */
@@ -29,6 +30,8 @@ export interface NewArrivalCandidate {
   release_date: string | null
   /** 組織が作品を一覧に登録した日時（ISO。organization_scenarios.created_at） */
   listed_at: string | null
+  /** カテゴリ。「キャンペーン」の作品は新作にしない（campaign.ts） */
+  genres?: readonly string[] | null
 }
 
 export type NewArrivalDateKind = 'release' | 'listed'
@@ -80,7 +83,7 @@ export function compareNewArrivals(a: { date: NewArrivalDate; title: string }, b
 /** 新作一覧に出す作品と日付（期間内だけ、日付の新しい順）。todayYmd は JST の今日 */
 export function pickNewArrivals<T extends NewArrivalCandidate>(items: readonly T[], todayYmd: string, limit = NEW_ARRIVALS_LIMIT): Array<{ item: T; date: NewArrivalDate }> {
   return items
-    .map((item) => ({ item, date: item.new_arrival_target === false ? null : newArrivalDateIfNew(item, todayYmd) }))
+    .map((item) => ({ item, date: item.new_arrival_target === false || isCampaignScenario(item.genres) ? null : newArrivalDateIfNew(item, todayYmd) }))
     .filter((x): x is { item: T; date: NewArrivalDate } => x.date !== null)
     .sort((a, b) => compareNewArrivals({ date: a.date, title: a.item.title }, { date: b.date, title: b.item.title }))
     .slice(0, limit)
@@ -150,10 +153,10 @@ export function newArrivalBasis(
 
 /** 新作の対象の作品だけ判定する（対象外は、リリース日があっても新作にしない） */
 export function newArrivalDateIfTarget(
-  item: { new_arrival_target?: boolean; release_date: string | null; listed_at: string | null },
+  item: { new_arrival_target?: boolean; release_date: string | null; listed_at: string | null; genres?: readonly string[] | null },
   todayYmd: string,
 ): NewArrivalDate | null {
-  return item.new_arrival_target ? newArrivalDateIfNew(item, todayYmd) : null
+  return item.new_arrival_target && !isCampaignScenario(item.genres) ? newArrivalDateIfNew(item, todayYmd) : null
 }
 
 /** カタログのカテゴリのチップで「新作」を表す値（URL は既存のカテゴリと同じ ?genre=新作） */

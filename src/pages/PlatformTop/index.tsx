@@ -30,6 +30,8 @@ import { NearlyFullStrip } from '@/components/public-top/NearlyFullStrip'
 import { NewArrivalsSection, type NewArrivalItem } from '@/components/public-top/NewArrivalsSection'
 import { buildPlatformBrowseScenarios, platformNewArrivalPicks } from '@/components/public-top/newArrivalsSource'
 import { newArrivalsPath } from '@/pages/NewArrivals/paths'
+import { CampaignSection } from '@/components/public-top/CampaignSection'
+import { CAMPAIGN_GENRE, pickCampaignScenarios } from '@/components/public-top/campaign'
 import { fetchPrivateBookingData, fetchPrivateBookingDays, isPrivateBookingCandidate, platformPrivateBookingPath } from '@/components/public-top/privateBookingStatus'
 import type { BrowseScenario } from '@/components/public-top/ScenarioBrowseSection'
 import { useScenarioMarks } from '@/components/public-top/useScenarioMarks'
@@ -147,8 +149,23 @@ export function PlatformTop() {
     [data, cardSource, today],
   )
 
-  // 新作一覧: 全国の公開作品を、リリース日（無ければ掲載登録日）から 90 日以内のものだけ新しい順に。新作タグでは絞らない
-  const newArrivalPicks = useMemo(() => platformNewArrivalPicks(data?.scenarios ?? [], browseScenarios, today), [data, browseScenarios, today])
+  // ヒーローでエリアを選んだら、新作・キャンペーンもそのエリアに店舗がある組織で公開している作品だけにする（2026-12-26 えいきち「エリアを絞っても新作の欄は絞られない」）
+  const areaScenarios = useMemo(() => {
+    const all = data?.scenarios ?? []
+    if (!search.area) return all
+    const orgsInArea = new Set(organizations.filter((o) => o.prefectures.includes(search.area!)).map((o) => o.id))
+    return all.filter((s) => s.organizations.some((o) => orgsInArea.has(o.organization_id)))
+  }, [data, organizations, search.area])
+  const areaLabel = search.area ? shortPrefecture(search.area) : null
+
+  // 新作一覧: 全国（エリアを選んだらそのエリア）の公開作品を、リリース日（無ければ掲載登録日）から 90 日以内のものだけ新しい順に。
+  // 新作タグでは絞らない。カテゴリ「キャンペーン」の作品は入れない（キャンペーン欄へ）
+  const newArrivalPicks = useMemo(() => platformNewArrivalPicks(areaScenarios, browseScenarios, today), [areaScenarios, browseScenarios, today])
+  // キャンペーン: カテゴリ「キャンペーン」の作品。次の公演の早い順（2026-12-26 えいきち「キャンペーンというカテゴリにして、その欄を設けよう」）
+  const campaignCards = useMemo(() => {
+    const ids = new Set(areaScenarios.map((s) => s.id))
+    return pickCampaignScenarios(browseScenarios.filter((b) => ids.has(b.id))).map((b) => b.card)
+  }, [areaScenarios, browseScenarios])
   // 新作のカードの次回公演は、55 日・「もっと見る」の期間より先でも作品ごとに次の 1〜2 件を読んで出す（検索の公演には足さない。2026-10-26 社長報告）
   const newArrivalIds = useMemo(() => newArrivalPicks.map(({ item }) => item.id), [newArrivalPicks])
   const newArrivalNextQuery = usePlatformNewArrivalNext({ scenarioIds: newArrivalIds, today, context: data?.context ?? null })
@@ -224,7 +241,9 @@ export function PlatformTop() {
       <ParticipatingLogoStrip organizations={organizations} />
 
       <main className="mx-auto max-w-4xl space-y-3 px-3.5 py-3 sm:px-4 md:py-5">
-        <NewArrivalsSection items={newArrivals} lead="全国の公開作品から、新しい物語を見つけよう" allPath={newArrivalsPath()} marks={marks} onOpen={openCard} />
+        <NewArrivalsSection items={newArrivals} lead={areaLabel ? `${areaLabel}で遊べる作品から、新しい物語を見つけよう` : '全国の公開作品から、新しい物語を見つけよう'} allPath={newArrivalsPath()} marks={marks} onOpen={openCard} />
+
+        <CampaignSection cards={campaignCards} lead={areaLabel ? `${areaLabel}の店舗のキャンペーン公演` : '各店舗のキャンペーン公演'} allPath={`/scenario?genre=${encodeURIComponent(CAMPAIGN_GENRE)}`} marks={marks} onOpen={openCard} />
 
         <NearlyFullStrip performances={nearlyFull} source={cardSource} marks={marks} aside={`${search.area ? shortPrefecture(search.area) : "全店舗"}・日付順`} onOpen={openCard} />
 
