@@ -88,12 +88,16 @@ export const CategoryGmStatsBar = memo(function CategoryGmStatsBar({
         {/* カテゴリバッジ（クリックでフィルター、複数選択可） */}
         <div className="flex gap-0.5 shrink-0">
           {categories.map(cat => {
+            // eventCount は中止を除いた公演数、cancelledCount はそのカテゴリの中止数
             const eventCount = categoryCounts[cat.id] || 0
+            const cancelledCount = cat.id === 'all'
+              ? categoryCounts.cancelled || 0
+              : categoryCounts[`cancelled_${cat.id}`] || 0
             const gmStatKey = categoryToGmStatKey[cat.id]
             const gmCount = gmStatKey ? gmStats.totals[gmStatKey] : undefined
 
-            // 全てカテゴリ以外で公演数0ならスキップ
-            if (cat.id !== 'all' && eventCount === 0) return null
+            // 全てカテゴリ以外で公演数0（中止も0）ならスキップ
+            if (cat.id !== 'all' && eventCount === 0 && cancelledCount === 0) return null
 
             const isSelected = cat.id === 'all'
               ? selectedCategories.length === 0
@@ -112,9 +116,12 @@ export const CategoryGmStatsBar = memo(function CategoryGmStatsBar({
                 )}
               >
                 {cat.label}
-                <span className="opacity-60">{eventCount}</span>
+                <span className="opacity-60" title="公演数（中止を除く）">{eventCount}</span>
                 {gmCount !== undefined && gmCount > 0 && (
-                  <span className="opacity-80 font-bold">/{gmCount}</span>
+                  <span className="opacity-80 font-bold" title="GM出勤ののべ人数（サブGM・受付を含む）">/{gmCount}</span>
+                )}
+                {cancelledCount > 0 && (
+                  <span className="text-muted-foreground line-through" title="中止の公演数">{cancelledCount}</span>
                 )}
               </button>
             )
