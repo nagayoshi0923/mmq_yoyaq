@@ -29,6 +29,8 @@ import { usePrivateBookingDeadlineDays } from '@/hooks/usePrivateBookingDeadline
 import { ScenarioHero } from './components/ScenarioHero'
 import { EventList } from './components/EventList'
 import { PrivateBookingForm } from './components/PrivateBookingForm'
+import { FranchiseStoreConfirmDialog } from './components/FranchiseStoreConfirmDialog'
+import { franchiseStoresToConfirm } from './utils/franchiseStoreConfirm'
 import { BookingPanel } from './components/BookingPanel'
 import { PrivateBookingPanel } from './components/PrivateBookingPanel'
 import { VenueAccess } from './components/VenueAccess'
@@ -68,6 +70,8 @@ export function ScenarioDetailPage({ scenarioId, onClose, organizationSlug }: Sc
     slotKey: PrivateBookingUrlSlotKey
   } | null>(null)
   const [showStickyInfo, setShowStickyInfo] = useState(false)
+  /** 埼玉大宮店（フランチャイズ店）を含めたまま貸切リクエストへ進むかの確認 */
+  const [franchiseConfirmOpen, setFranchiseConfirmOpen] = useState(false)
   // 公演日程用の店舗フィルタ
   const [scheduleStoreFilter, setScheduleStoreFilter] = useState<string[]>([])
   
@@ -842,12 +846,33 @@ export function ScenarioDetailPage({ scenarioId, onClose, organizationSlug }: Sc
                         selectedTimeSlotsCount={selectedTimeSlots.length}
                         isLoggedIn={!!user}
                         availabilityReady={isAvailabilityReady}
-                        onRequestBooking={() => { void handlePrivateBookingRequest(!!user, `「${scenario.scenario_title}」の貸切リクエスト`) }}
+                        onRequestBooking={() => {
+                          // 埼玉大宮店が希望店舗に入っていたら、進む前に確かめる（2026-12-17 えいきち指示）。未ログインはログイン後に押し直すので、そこで確かめる
+                          if (user && franchiseStoresToConfirm(availableStores, selectedStoreIds).length > 0) {
+                            setFranchiseConfirmOpen(true)
+                            return
+                          }
+                          void handlePrivateBookingRequest(!!user, `「${scenario.scenario_title}」の貸切リクエスト`)
+                        }}
                         reservationDeadlineHours={events[0]?.reservation_deadline_hours ?? 0}
                         hasPreReading={scenario.has_pre_reading}
                         scenarioId={scenario.scenario_master_id}
                         organizationSlug={organizationSlug}
                         preferredStoreIds={privateStoreIdsForLinks}
+                      />
+                      <FranchiseStoreConfirmDialog
+                        open={franchiseConfirmOpen}
+                        onOpenChange={setFranchiseConfirmOpen}
+                        stores={franchiseStoresToConfirm(availableStores, selectedStoreIds)}
+                        onProceed={() => {
+                          setFranchiseConfirmOpen(false)
+                          void handlePrivateBookingRequest(!!user, `「${scenario.scenario_title}」の貸切リクエスト`)
+                        }}
+                        onRemove={() => {
+                          const franchiseIds = new Set(franchiseStoresToConfirm(availableStores, selectedStoreIds).map((s) => s.id))
+                          setSelectedStoreIds(selectedStoreIds.filter((id) => !franchiseIds.has(id)))
+                          setFranchiseConfirmOpen(false)
+                        }}
                       />
                     </div>
                   )
