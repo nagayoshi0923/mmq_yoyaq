@@ -591,7 +591,7 @@ export function OrganizationDesignSettings() {
           <div className="flex items-center gap-4">
             {logoUrl ? (
               <div className="relative">
-                <div className="h-16 w-40 rounded border bg-white flex items-center justify-center overflow-hidden p-2">
+                <div className="h-16 w-40 rounded-md border bg-white flex items-center justify-center overflow-hidden p-2">
                   <img src={logoUrl} alt="ロゴ" className="max-w-full max-h-full object-contain" />
                 </div>
                 <button
@@ -604,8 +604,8 @@ export function OrganizationDesignSettings() {
                 </button>
               </div>
             ) : (
-              <div className="h-16 w-40 rounded border-2 border-dashed border-gray-300 flex items-center justify-center bg-gray-50">
-                <span className="text-xs text-gray-400">未設定（店名で表示）</span>
+              <div className="h-16 w-40 rounded-md border-2 border-dashed border-gray-300 flex items-center justify-center bg-gray-50">
+                <span className="text-xs text-muted-foreground">未設定（店名で表示）</span>
               </div>
             )}
             <Button

@@ -27,7 +27,7 @@ export function ParticipatingLogoStrip({ organizations }: ParticipatingLogoStrip
                 {o.logo_url ? (
                   <img src={o.logo_url} alt="" className="h-full w-full object-contain" loading="lazy" />
                 ) : (
-                  <span className="flex h-full w-full items-center justify-center bg-slate-800 p-0.5 text-center text-[9px] font-bold leading-[1.15] text-white [overflow-wrap:anywhere]" aria-hidden>
+                  <span className="flex h-full w-full items-center justify-center bg-slate-800 p-0.5 text-center text-2xs font-bold leading-tight text-white [overflow-wrap:anywhere]" aria-hidden>
                     <span className="line-clamp-3">{o.name}</span>
                   </span>
                 )}
