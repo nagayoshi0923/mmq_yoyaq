@@ -39,13 +39,6 @@ const categories = [
   { id: 'mtg', label: 'MTG', color: 'text-cyan-700', bgColor: 'bg-cyan-100' },
 ] as const
 
-// カテゴリIDとGM統計キーのマッピング
-const categoryToGmStatKey: Record<string, keyof GmStatsData['totals']> = {
-  open: 'openWorking',
-  private: 'privateWorking',
-  gmtest: 'gmtestWorking',
-}
-
 // 役割統計の定義
 const roleStats = [
   { key: 'participant', label: '参加', color: 'text-green-700', bgColor: 'bg-green-100' },
@@ -93,8 +86,6 @@ export const CategoryGmStatsBar = memo(function CategoryGmStatsBar({
             const cancelledCount = cat.id === 'all'
               ? categoryCounts.cancelled || 0
               : categoryCounts[`cancelled_${cat.id}`] || 0
-            const gmStatKey = categoryToGmStatKey[cat.id]
-            const gmCount = gmStatKey ? gmStats.totals[gmStatKey] : undefined
 
             // 全てカテゴリ以外で公演数0（中止も0）ならスキップ
             if (cat.id !== 'all' && eventCount === 0 && cancelledCount === 0) return null
@@ -116,12 +107,11 @@ export const CategoryGmStatsBar = memo(function CategoryGmStatsBar({
                 )}
               >
                 {cat.label}
-                <span className="opacity-60" title="公演数（中止を除く）">{eventCount}</span>
-                {gmCount !== undefined && gmCount > 0 && (
-                  <span className="opacity-80 font-bold" title="GM出勤ののべ人数（サブGM・受付を含む）">/{gmCount}</span>
-                )}
+                <span className="font-bold" title="公演数（中止を除く）">{eventCount}</span>
                 {cancelledCount > 0 && (
-                  <span className="text-muted-foreground line-through" title="中止の公演数">{cancelledCount}</span>
+                  <span className="ml-0.5 text-muted-foreground font-normal" title="中止の公演数">
+                    中止{cancelledCount}
+                  </span>
                 )}
               </button>
             )
