@@ -25,7 +25,7 @@ export function StoreDetailPage({ organizationSlug, storeId }: { organizationSlu
   })
 
   return (
-    <PublicLayout>
+    <PublicLayout headerWidthClassName="max-w-6xl px-4">
       <section className="relative overflow-hidden py-12" style={{ backgroundColor: THEME.primary }}>
         <div
           className="absolute top-0 right-0 w-48 h-48 opacity-20"

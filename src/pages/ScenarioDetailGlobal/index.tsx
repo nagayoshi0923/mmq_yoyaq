@@ -452,7 +452,7 @@ export function ScenarioDetailGlobal({ scenarioSlug, onClose }: ScenarioDetailGl
   if (isLoading) {
     return (
       <div className="min-h-screen flex flex-col" style={{ backgroundColor: THEME.background }}>
-        <Header />
+        <Header widthClassName="max-w-4xl px-4" />
         <PageBar title="作品紹介" onBack={() => (onClose ? onClose() : navigate(-1))} />
         <div className="flex-1 flex items-center justify-center py-20">
           <div className="animate-spin h-8 w-8 border-4 border-t-transparent rounded-full" style={{ borderColor: `${THEME.primary} transparent ${THEME.primary} ${THEME.primary}` }} />
@@ -465,7 +465,7 @@ export function ScenarioDetailGlobal({ scenarioSlug, onClose }: ScenarioDetailGl
   if (error || !scenario) {
     return (
       <div className="min-h-screen flex flex-col" style={{ backgroundColor: THEME.background }}>
-        <Header />
+        <Header widthClassName="max-w-4xl px-4" />
         <PageBar title="作品紹介" onBack={() => navigate('/')} />
         <div className="flex-1 max-w-4xl mx-auto px-4 py-16 text-center">
           <h2 className="text-2xl font-bold text-gray-900 mb-4">{data === null ? 'シナリオが見つかりません' : 'データの読み込みに失敗しました'}</h2>
@@ -495,7 +495,7 @@ export function ScenarioDetailGlobal({ scenarioSlug, onClose }: ScenarioDetailGl
           storeName: event.store_name,
         })),
       })} />
-      <Header />
+      <Header widthClassName="max-w-4xl px-4" />
       <PageBar
         title="作品紹介"
         onBack={() => (onClose ? onClose() : navigate(-1))}

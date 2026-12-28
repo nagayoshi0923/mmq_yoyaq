@@ -12,7 +12,7 @@ import { buildPublicCancellationPolicyPath, getOrganizationSlugFromPath } from '
 export function LegalPage() {
   const organizationSlug = getOrganizationSlugFromPath()
   return (
-    <PublicLayout organizationSlug={organizationSlug || undefined}>
+    <PublicLayout headerWidthClassName="max-w-4xl px-4" organizationSlug={organizationSlug || undefined}>
       {/* ヒーロー */}
       <section 
         className="relative overflow-hidden py-12"

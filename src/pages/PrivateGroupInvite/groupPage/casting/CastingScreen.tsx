@@ -244,7 +244,7 @@ export function CastingScreen(props: CastingScreenProps) {
 
   return (
     <div className="min-h-screen bg-background flex flex-col" data-testid="casting-screen" data-sheet={sheet}>
-      <Header />
+      <Header widthClassName="max-w-lg px-4" />
       <div className="container mx-auto max-w-lg px-4 py-4 flex-1">
         <button type="button" onClick={onBack} className="mb-3 flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />

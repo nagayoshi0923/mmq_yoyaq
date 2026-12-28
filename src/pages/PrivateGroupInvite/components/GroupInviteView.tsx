@@ -144,7 +144,7 @@ export function GroupInviteView({
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      <Header />
+      <Header widthClassName="max-w-lg px-4" />
       <NavigationBar currentPage="/" />
 
       <div className="container mx-auto max-w-lg px-4 py-6">

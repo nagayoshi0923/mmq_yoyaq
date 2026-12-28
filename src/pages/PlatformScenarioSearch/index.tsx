@@ -461,7 +461,7 @@ export function PlatformScenarioSearch() {
 
   return (
     <div className="min-h-screen flex flex-col" style={{ backgroundColor: THEME.background }}>
-      <Header />
+      <Header widthClassName="max-w-7xl px-4" />
 
       {/* ヒーローセクション */}
       <section 
