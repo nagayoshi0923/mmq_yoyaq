@@ -9,7 +9,7 @@ import { Link } from 'react-router-dom'
 
 export function TermsPage() {
   return (
-    <PublicLayout>
+    <PublicLayout headerWidthClassName="max-w-4xl px-4">
       {/* ヒーロー */}
       <section 
         className="relative overflow-hidden py-12"

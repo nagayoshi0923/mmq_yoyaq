@@ -155,7 +155,7 @@ export function OrganizationContactPage() {
   // ローディング中
   if (loading) {
     return (
-      <PublicLayout>
+      <PublicLayout headerWidthClassName="max-w-2xl px-4">
         <div className="flex items-center justify-center min-h-[60vh]">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
         </div>
@@ -166,7 +166,7 @@ export function OrganizationContactPage() {
   // エラー
   if (error || !organization) {
     return (
-      <PublicLayout>
+      <PublicLayout headerWidthClassName="max-w-2xl px-4">
         <div className="flex flex-col items-center justify-center min-h-[60vh] text-center px-4">
           <AlertCircle className="h-16 w-16 text-muted-foreground mb-4" />
           <h1 className="text-2xl font-bold mb-2">お問い合わせページが見つかりません</h1>
@@ -189,7 +189,7 @@ export function OrganizationContactPage() {
   // 送信完了
   if (isSubmitted) {
     return (
-      <PublicLayout organizationSlug={slug} organizationName={organization.name}>
+      <PublicLayout headerWidthClassName="max-w-2xl px-4" organizationSlug={slug} organizationName={organization.name}>
         <div className="max-w-2xl mx-auto px-4 py-12">
           <div className="bg-green-50 border border-green-200 rounded-lg p-8 text-center">
             <CheckCircle className="h-16 w-16 text-green-600 mx-auto mb-4" />
@@ -208,7 +208,7 @@ export function OrganizationContactPage() {
   }
 
   return (
-    <PublicLayout>
+    <PublicLayout headerWidthClassName="max-w-2xl px-4">
       <div className="max-w-2xl mx-auto px-4 py-8">
         {/* ヘッダー */}
         <div className="text-center mb-8">

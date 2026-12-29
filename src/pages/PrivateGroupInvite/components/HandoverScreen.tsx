@@ -95,7 +95,7 @@ export function HandoverScreen({ requestId, user, onBack, onFinished }: Handover
 
   const frame = (children: ReactNode) => (
     <div className="min-h-screen bg-background flex flex-col">
-      <Header />
+      <Header widthClassName="max-w-lg px-4" />
       <div className="container mx-auto max-w-lg px-4 py-4 flex-1 space-y-3" data-testid="handover-screen">
         {back}
         {children}

@@ -428,7 +428,7 @@ export function ScenarioDetailPage({ scenarioId, onClose, organizationSlug }: Sc
   if (isLoading) {
     return (
       <div className="booking-shell min-h-screen bg-background overflow-x-clip">
-        <Header />
+        <Header widthClassName="max-w-7xl px-4" />
         {shouldShowNavigation && (
           <NavigationBar currentPage={organizationSlug ? `booking/${organizationSlug}` : 'customer-booking'} />
         )}
@@ -494,7 +494,7 @@ export function ScenarioDetailPage({ scenarioId, onClose, organizationSlug }: Sc
   if (!scenario) {
     return (
       <div className="booking-shell min-h-screen bg-background overflow-x-clip">
-        <Header />
+        <Header widthClassName="max-w-7xl px-4" />
         {shouldShowNavigation && (
           <NavigationBar currentPage={organizationSlug ? `booking/${organizationSlug}` : 'customer-booking'} />
         )}
@@ -529,7 +529,7 @@ export function ScenarioDetailPage({ scenarioId, onClose, organizationSlug }: Sc
 
   return (
     <div className="booking-shell min-h-screen bg-background overflow-x-clip">
-      <Header />
+      <Header widthClassName="max-w-7xl px-4" />
       {shouldShowNavigation && (
         <NavigationBar currentPage={organizationSlug ? `booking/${organizationSlug}` : 'customer-booking'} />
       )}

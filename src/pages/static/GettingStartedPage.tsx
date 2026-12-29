@@ -107,7 +107,7 @@ const SUPPORT_ITEMS = [
 
 export function GettingStartedPage() {
   return (
-    <PublicLayout>
+    <PublicLayout headerWidthClassName="max-w-4xl px-4">
       {/* ヒーロー */}
       <section 
         className="relative overflow-hidden py-16"

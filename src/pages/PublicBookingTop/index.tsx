@@ -257,7 +257,7 @@ export function PublicBookingTop({ organizationSlug }: PublicBookingTopProps) {
   if (bookingSiteNotPublic && !canPreviewBookingSite) {
     return (
       <div className="booking-shell min-h-screen bg-background">
-        <Header />
+        <Header widthClassName="max-w-7xl px-4 md:px-6" />
         <div className="container mx-auto max-w-7xl px-4 py-16 text-center md:px-6">
           <h1 className="mb-4 text-2xl font-bold">{organizationName ? `${organizationName}の予約サイトは準備中です` : '予約サイトは準備中です'}</h1>
           <p className="mb-8 text-muted-foreground">公開までもうしばらくお待ちください。</p>
@@ -272,7 +272,7 @@ export function PublicBookingTop({ organizationSlug }: PublicBookingTopProps) {
   if (organizationNotFound) {
     return (
       <div className="booking-shell min-h-screen bg-background">
-        <Header />
+        <Header widthClassName="max-w-7xl px-4 md:px-6" />
         <div className="container mx-auto max-w-7xl px-4 py-16 text-center md:px-6">
           <h1 className="mb-4 text-2xl font-bold">ページが見つかりません</h1>
           <p className="mb-8 text-muted-foreground">指定されたページは存在しないか、現在利用できません。</p>
@@ -286,7 +286,7 @@ export function PublicBookingTop({ organizationSlug }: PublicBookingTopProps) {
 
   return (
     <div className="booking-shell min-h-screen bg-muted/40">
-      <Header />
+      <Header widthClassName="max-w-4xl px-3.5 sm:px-4" />
       {isStaff && <NavigationBar currentPage={organizationSlug ? `booking/${organizationSlug}` : 'customer-booking'} />}
       {bookingSiteNotPublic && (
         <div className="bg-amber-50 px-4 py-2 text-center text-sm text-amber-800">

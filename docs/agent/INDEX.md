@@ -34,7 +34,7 @@
 
 | 状況 | スキル |
 |------|--------|
-| 本番反映 | `/deploy` |
+| 本番反映 | `/deploy`（PR に「## お知らせ」欄→ `docs/agent/release-announce.md`） |
 | DB変更 | `/db-change` |
 | push後確認項目 | `/smoke` |
 | ドメイン確認 | `/yoyaq-domain` |

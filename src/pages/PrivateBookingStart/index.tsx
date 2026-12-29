@@ -97,7 +97,7 @@ export function PrivateBookingStart({ organizationSlug }: PrivateBookingStartPro
   const missingOrg = Boolean(orgSlug) && !isLoading && !org
 
   return (
-    <PublicLayout organizationSlug={organizationSlug}>
+    <PublicLayout headerWidthClassName="max-w-4xl px-4" organizationSlug={organizationSlug}>
       <section className="relative overflow-hidden py-8 md:py-10" style={{ backgroundColor: THEME.primary }}>
         <div className="absolute top-0 right-0 h-48 w-48 opacity-20" style={{ background: `radial-gradient(circle at center, ${THEME.accent} 0%, transparent 70%)`, transform: 'translate(30%, -30%)' }} />
         <div className="relative mx-auto max-w-4xl px-4">

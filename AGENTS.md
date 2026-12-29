@@ -5,6 +5,7 @@ Codex / Claude Code 共通のエントリ。指示はここにだけ書く（`CL
 
 - 不具合報告（GitHub Issue）は記録として残し、修正は社長の指示で Codex / Claude が行う。Cursor による自動整理・自動実装・自動レビューは 2026-09-30 に廃止。
 - 貸切の受付判定に関わる変更は、先に `docs/product-spec/貸切受付ルール.md` を読み、同じ PR で更新する（`npm run check:private-booking-rules`）。
+- main（本番）へ出す PR の本文には「## お知らせ」欄を書く。本番デプロイ後に Discord へ画像付きで流れる（書き方: `docs/agent/release-announce.md`）。
 - データ構造（テーブル・関連・画面対応）の正本は **MMQ 構造アトラス**：https://github.com/nagayoshi0923/mmq-model-atlas （`atlas/index.html`、2026-09-28 本番構造照合版）。`docs/design/database-design.md` は 2026-01 の旧版。
 
 ---

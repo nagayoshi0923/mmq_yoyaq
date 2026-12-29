@@ -19,6 +19,9 @@ export function OrganizationDesignSettings() {
   const [themeColor, setThemeColor] = useState(DEFAULT_PRESET.primary)
   const [headerImageUrl, setHeaderImageUrl] = useState('')
   const [faviconUrl, setFaviconUrl] = useState('')
+  const [logoUrl, setLogoUrl] = useState('')
+  const [uploadingLogo, setUploadingLogo] = useState(false)
+  const logoInputRef = useRef<HTMLInputElement>(null)
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [uploadingFavicon, setUploadingFavicon] = useState(false)
@@ -31,6 +34,7 @@ export function OrganizationDesignSettings() {
       setThemeColor(organization.theme_color || DEFAULT_PRESET.primary)
       setHeaderImageUrl(organization.header_image_url || '')
       setFaviconUrl(organization.favicon_url || '')
+      setLogoUrl(organization.logo_url || '')
     }
   }, [organization])
 
@@ -110,6 +114,37 @@ export function OrganizationDesignSettings() {
     setFaviconUrl('')
   }
 
+  // ロゴアップロード（MMQトップの「参加店舗」に出す）
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    const validation = validateImageFile(file, 2)
+    if (!validation.valid) {
+      showToast.error(validation.error || 'ファイルが無効です')
+      return
+    }
+
+    setUploadingLogo(true)
+    try {
+      const result = await uploadImage(file, 'key-visuals', 'organization-logos', true)
+      if (result) {
+        setLogoUrl(result.url)
+        showToast.success('ロゴをアップロードしました。「保存」で反映されます')
+      } else {
+        showToast.error('ロゴのアップロードに失敗しました')
+      }
+    } catch (error) {
+      logger.error('ロゴアップロードエラー:', error)
+      showToast.error('ロゴのアップロードに失敗しました')
+    } finally {
+      setUploadingLogo(false)
+      if (logoInputRef.current) {
+        logoInputRef.current.value = ''
+      }
+    }
+  }
+
   // 保存
   const handleSave = async () => {
     if (!organization) return
@@ -119,7 +154,8 @@ export function OrganizationDesignSettings() {
       const result = await updateOrganization(organization.id, {
         theme_color: themeColor,
         header_image_url: headerImageUrl || null,
-        favicon_url: faviconUrl || null
+        favicon_url: faviconUrl || null,
+        logo_url: logoUrl || null
       })
       if (result) {
         showToast.success('デザイン設定を保存しました')
@@ -146,7 +182,7 @@ export function OrganizationDesignSettings() {
   return (
     <div className="space-y-6 max-w-4xl pb-12">
       <PageHeader title="デザイン設定" description="予約サイトの見た目・ブランド表示を管理します">
-        <Button size="sm" onClick={handleSave} disabled={saving || uploading || uploadingFavicon}>
+        <Button size="sm" onClick={handleSave} disabled={saving || uploading || uploadingFavicon || uploadingLogo}>
           {saving && <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />}
           {!saving && <Save className="w-3.5 h-3.5 mr-1.5" />}
           保存
@@ -537,6 +573,56 @@ export function OrganizationDesignSettings() {
       </section>
 
       {/* ファビコン */}
+      <section className="bg-white rounded-xl border p-6">
+        <SectionTitle
+          icon={Image}
+          label="ロゴ"
+          description="MMQトップ（mmq.game）の「参加店舗」の帯と一覧に表示されます。横長・正方形どちらでも、背景が透明か白の画像がきれいに見えます。"
+        />
+        <div className="space-y-1.5">
+          <input
+            ref={logoInputRef}
+            type="file"
+            accept="image/png,image/jpeg"
+            onChange={handleLogoUpload}
+            className="hidden"
+            id="logo-upload"
+          />
+          <div className="flex items-center gap-4">
+            {logoUrl ? (
+              <div className="relative">
+                <div className="h-16 w-40 rounded border bg-white flex items-center justify-center overflow-hidden p-2">
+                  <img src={logoUrl} alt="ロゴ" className="max-w-full max-h-full object-contain" />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setLogoUrl('')}
+                  className="absolute -top-2 -right-2 p-1 bg-red-500 hover:bg-red-600 rounded-full text-white transition-colors"
+                  title="削除"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </div>
+            ) : (
+              <div className="h-16 w-40 rounded border-2 border-dashed border-gray-300 flex items-center justify-center bg-gray-50">
+                <span className="text-xs text-gray-400">未設定（店名で表示）</span>
+              </div>
+            )}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => logoInputRef.current?.click()}
+              disabled={uploadingLogo}
+            >
+              {uploadingLogo ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Upload className="w-4 h-4 mr-2" />}
+              {logoUrl ? 'ロゴを変更' : 'ロゴをアップロード'}
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground">PNG, JPG形式（2MB以下。背景を透明にしたいときはPNG）。設定後に上の「保存」を押してください。</p>
+        </div>
+      </section>
+
       <section className="bg-white rounded-xl border p-6">
         <SectionTitle
           icon={Image}

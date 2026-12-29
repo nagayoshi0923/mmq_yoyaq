@@ -518,7 +518,7 @@ export function PrivateBookingRequest({
 
   return (
     <div className="booking-shell min-h-screen bg-background overflow-x-clip">
-      <Header />
+      <Header widthClassName="max-w-5xl px-2 md:px-4" />
       <NavigationBar currentPage={bookingBasePath} />
 
       {/* 戻るボタン */}

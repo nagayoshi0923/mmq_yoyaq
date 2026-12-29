@@ -18,7 +18,7 @@ export const ORGANIZATION_SELECT_STANDARD =
 
 /** 管理画面（FAQ・アンケ設定等）で使う拡張セット */
 export const ORGANIZATION_SELECT_STAFF_APP =
-  `${ORGANIZATION_SELECT_STANDARD}, faq_items, common_faq_items, post_performance_survey_url, post_performance_survey_enabled` as const
+  `${ORGANIZATION_SELECT_STANDARD}, faq_items, common_faq_items, post_performance_survey_url, post_performance_survey_enabled, logo_url` as const
 
 /** PostgREST / Postgres の「列なし・スキーマキャッシュ」系エラー（select フォールバック用） */
 export function isMissingColumnOrSchemaSelectError(err: unknown): boolean {

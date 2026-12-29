@@ -10,7 +10,7 @@ import { Link } from 'react-router-dom'
 
 export function SecurityPage() {
   return (
-    <PublicLayout>
+    <PublicLayout headerWidthClassName="max-w-4xl px-4">
       <section
         className="relative overflow-hidden py-12"
         style={{ backgroundColor: THEME.primary }}
