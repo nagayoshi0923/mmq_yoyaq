@@ -33,6 +33,40 @@ export const squareLast = <T extends { category: string }>(rows: T[]): T[] =>
 export const squareFirst = <T,>(rows: Array<[string, T]>): Array<[string, T]> =>
   [...rows.filter(([category]) => isSquareCategory(category)), ...rows.filter(([category]) => !isSquareCategory(category))]
 
+/**
+ * 支出の表のまとまり（えいきち 12/30「制作費って大事な項目だからちゃんと分けて」「色を入れて」）。
+ * 色は仕分け表と同じ: 制作費=オレンジ、ライセンス=紫、人件費=青、家賃・光熱費=緑。
+ * 知らない名前は「その他」に入る（表から消えない・合計から漏れない）。
+ */
+export interface ExpenseGroup {
+  key: 'production' | 'license' | 'people' | 'place' | 'other' | 'square'
+  label: string
+  dotClass: string
+  rowClass: string
+}
+export const EXPENSE_GROUPS: ExpenseGroup[] = [
+  { key: 'production', label: '制作費', dotClass: 'bg-orange-500', rowClass: 'bg-orange-50 dark:bg-orange-950/30' },
+  { key: 'license', label: 'ライセンス', dotClass: 'bg-purple-500', rowClass: '' },
+  { key: 'people', label: '人件費', dotClass: 'bg-blue-500', rowClass: '' },
+  { key: 'place', label: '家賃・光熱費', dotClass: 'bg-green-600', rowClass: '' },
+  { key: 'other', label: 'その他', dotClass: 'bg-muted-foreground/40', rowClass: '' },
+  { key: 'square', label: 'Square（売上から天引き・銀行の出金ではない）', dotClass: 'bg-muted-foreground', rowClass: '' },
+]
+
+export function expenseGroupOf(category: string): ExpenseGroup {
+  const key: ExpenseGroup['key'] = isSquareCategory(category) ? 'square'
+    : /ライセンス/.test(category) ? 'license'
+    : /制作/.test(category) ? 'production'
+    : /GM報酬|社員|給与|人件費/.test(category) ? 'people'
+    : /家賃|光熱|電気|ガス|水道|通信/.test(category) ? 'place'
+    : 'other'
+  return EXPENSE_GROUPS.find(group => group.key === key)!
+}
+
+/** まとまりの順に並べ替える（まとまりの中の順は変えない） */
+export const orderByExpenseGroup = <T extends { category: string }>(rows: T[]): T[] =>
+  EXPENSE_GROUPS.flatMap(group => rows.filter(row => expenseGroupOf(row.category).key === group.key))
+
 export const groupCalcItems = (calcItems: Array<[string, number]>): Array<[string, number]> => {
   const grouped = new Map<string, number>()
   for (const [category, amount] of calcItems) {
@@ -50,7 +84,7 @@ export function buildExpenseComparison(calcItems: Array<[string, number]>, actua
   calcItems = groupCalcItems(calcItems)
   const actual = new Map(actualItems)
   const calcNames = new Set(calcItems.map(([category]) => category))
-  return squareLast([
+  return orderByExpenseGroup([
     ...calcItems.map(([category, amount]) => ({ category, calc: amount, actual: actual.get(category) ?? null })),
     ...actualItems.filter(([category]) => !calcNames.has(category)).map(([category, amount]) => ({ category, calc: null, actual: amount })),
   ])
