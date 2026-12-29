@@ -181,7 +181,7 @@ export const SalesBalanceOverview: React.FC<SalesBalanceOverviewProps> = ({
               ) : (
                 <div className="text-sm divide-y divide-border/50">
                   {squareFirst(sumByCategory(incomeRows)).map(([category, amount]) => <Row key={category} label={category} value={yen(amount)} />)}
-                  <Row label="合計" value={yen(actualIncome)} strong />
+                  <Row label="実際の入金の合計（これが収入）" value={yen(actualIncome)} strong />
                 </div>
               )}
               {discountRows.length > 0 && (
@@ -195,11 +195,12 @@ export const SalesBalanceOverview: React.FC<SalesBalanceOverviewProps> = ({
             </div>
           )}
           <div className="space-y-1">
-            <SubHeading>計算上の売上（公演から・開催済みの満席か貸切）</SubHeading>
+            <SubHeading>{showActualNumbers ? '参考：計算上の売上（公演から・開催済みの満席か貸切）' : '計算上の売上（公演から・開催済みの満席か貸切）'}</SubHeading>
             <div className="text-sm divide-y divide-border/50">
               <Row label={`公演 ${heldEvents}件${heldEvents > 0 ? `（平均 ${yen((revenue - adjustmentIncome) / heldEvents)}）` : ''}`} value={yen(revenue - adjustmentIncome)} />
               {adjustmentIncome > 0 && <Row label="調整の収入" value={yen(adjustmentIncome)} />}
-              <Row label="合計" value={yen(revenue)} strong />
+              {/* 「合計」が2つ並ぶと紛らわしい（えいきち 12/30「合計ってどっちが合計」）。計算上は参考の数字として出す */}
+              {(adjustmentIncome > 0 || !showActualNumbers) && <Row label={showActualNumbers ? '計算上の売上（参考）' : '合計'} value={yen(revenue)} strong={!showActualNumbers} muted={showActualNumbers} />}
               {showActualNumbers && incomeComplete && <Row label="実際の入金との差" value={signedYen(actualIncome - revenue)} muted />}
             </div>
           </div>
