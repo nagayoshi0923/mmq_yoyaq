@@ -27,59 +27,16 @@ function ResizedImage({ url, width, srcSet, sizes, className, eager }: { url: st
 }
 
 /**
- * 絵の動かし方（えいきち 2026-12-29「静止画じゃなくて、少しKVが動いてる感じ」）。見比べのため 3 種類。
- * - zoom: 絵全体がゆっくり寄る
- * - depth: 手前の絵と奥のぼかしが逆向きに流れて奥行きが出る
- * - light: ゆっくり寄る＋光の筋と光の粒がうっすら漂う
- * 確認サイトで ?hero-motion=zoom|depth|light|off で切り替えられる。動きを減らす設定の端末では動かさない（motion-safe）。
+ * 絵の動かし方（えいきち 2026-12-29「静止画じゃなくて、少しKVが動いてる感じ」→ 見本の「ゆっくり寄る」で「もう少しましな動き」）。
+ * 作品ごとに寄る・引く・横に流れるを順に変え、表示中（入れ替えの重なりも含む 9 秒）は止まらず等速で動き続ける。
+ * Tailwind が拾えるようクラス名は省略せずに書く。動きを減らす設定の端末では動かさない（motion-safe）。
  */
-export type HeroMotion = 'zoom' | 'depth' | 'light' | 'off'
-export const DEFAULT_HERO_MOTION: HeroMotion = 'zoom'
-
-function readHeroMotion(): HeroMotion {
-  if (typeof window === 'undefined') return DEFAULT_HERO_MOTION
-  const v = new URLSearchParams(window.location.search).get('hero-motion')
-  return v === 'zoom' || v === 'depth' || v === 'light' || v === 'off' ? v : DEFAULT_HERO_MOTION
-}
-
-/** 光の粒（位置・大きさ・速さは固定。毎回同じ見え方にする） */
-const PARTICLES = [
-  { left: 8, bottom: 10, size: 4, d: 7, delay: 0, dx: 14, o: 0.7 },
-  { left: 18, bottom: 30, size: 3, d: 9, delay: 2.5, dx: -10, o: 0.6 },
-  { left: 27, bottom: 5, size: 5, d: 8, delay: 1.2, dx: 18, o: 0.5 },
-  { left: 39, bottom: 22, size: 3, d: 10, delay: 4, dx: 8, o: 0.7 },
-  { left: 48, bottom: 12, size: 4, d: 7.5, delay: 0.6, dx: -16, o: 0.6 },
-  { left: 57, bottom: 35, size: 2, d: 9, delay: 3.2, dx: 10, o: 0.8 },
-  { left: 66, bottom: 8, size: 5, d: 8.5, delay: 1.8, dx: -12, o: 0.5 },
-  { left: 74, bottom: 26, size: 3, d: 7, delay: 5, dx: 14, o: 0.7 },
-  { left: 83, bottom: 14, size: 4, d: 9.5, delay: 2, dx: -8, o: 0.6 },
-  { left: 92, bottom: 32, size: 3, d: 8, delay: 3.8, dx: 12, o: 0.7 },
-]
-
-function LightLayer() {
-  return (
-    <div className="pointer-events-none absolute inset-0 hidden overflow-hidden mix-blend-screen motion-safe:block" aria-hidden data-testid="featured-hero-light">
-      <div className="absolute -inset-y-1/4 left-0 w-full animate-hero-light-sweep bg-gradient-to-r from-transparent via-white/20 to-transparent blur-2xl" />
-      {PARTICLES.map((p, i) => (
-        <span
-          key={i}
-          className="absolute animate-hero-float rounded-full bg-amber-100 shadow-[0_0_8px_2px_rgba(255,236,190,0.7)]"
-          style={{
-            left: `${p.left}%`,
-            bottom: `${p.bottom}%`,
-            width: p.size,
-            height: p.size,
-            opacity: 0,
-            ['--d' as string]: `${p.d}s`,
-            ['--delay' as string]: `${p.delay}s`,
-            ['--dx' as string]: `${p.dx}px`,
-            ['--o' as string]: String(p.o),
-          }}
-        />
-      ))}
-    </div>
-  )
-}
+const KEN_BURNS = [
+  'motion-safe:animate-hero-kb-1',
+  'motion-safe:animate-hero-kb-2',
+  'motion-safe:animate-hero-kb-3',
+  'motion-safe:animate-hero-kb-4',
+] as const
 
 function nextLine(item: FeaturedHeroItem): string {
   const { date, startTime, storeName, seats } = item.next
@@ -98,7 +55,6 @@ export function FeaturedHero({ items, loading }: { items: FeaturedHeroItem[]; lo
   // prev: ひとつ前の作品。流れて出ていく間も動きを止めず、拡大が急に戻って見えないようにする
   const [{ index, prev }, setPos] = useState({ index: 0, prev: -1 })
   const [paused, setPaused] = useState(false)
-  const [motion] = useState<HeroMotion>(readHeroMotion)
   const touchX = useRef<number | null>(null)
   const count = items.length
   const current = count > 0 ? Math.min(index, count - 1) : 0
@@ -153,8 +109,7 @@ export function FeaturedHero({ items, loading }: { items: FeaturedHeroItem[]; lo
           {items.map((item, i) => {
             const active = i === current
             const moving = active || i === prev
-            const frontMotion = !moving || motion === 'off' ? '' : motion === 'depth' ? 'motion-safe:animate-hero-depth-front' : 'motion-safe:animate-hero-zoom'
-            const backMotion = moving && motion === 'depth' ? 'motion-safe:animate-hero-depth-back' : ''
+            const frontMotion = moving ? KEN_BURNS[i % KEN_BURNS.length] : ''
             return (
             <Link
               key={item.scenarioId}
@@ -167,7 +122,7 @@ export function FeaturedHero({ items, loading }: { items: FeaturedHeroItem[]; lo
               data-testid="featured-hero-slide"
             >
               {/* 余白を埋める、同じ画像のぼかし（小さい画像で足りる） */}
-              <ResizedImage url={item.imageUrl} width={160} className={`absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-2xl will-change-transform ${backMotion}`} eager={i === 0} />
+              <ResizedImage url={item.imageUrl} width={160} className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-2xl" eager={i === 0} />
               <ResizedImage
                 url={item.imageUrl}
                 width={960}
@@ -176,7 +131,6 @@ export function FeaturedHero({ items, loading }: { items: FeaturedHeroItem[]; lo
                 className={`absolute inset-0 h-full w-full object-contain will-change-transform ${frontMotion}`}
                 eager={i === 0}
               />
-              {active && motion === 'light' && <LightLayer />}
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/50 to-transparent pb-3 pt-10 sm:pb-5 sm:pt-16">
                 <div className="mx-auto max-w-[1200px] px-3.5 sm:px-4">
                 {item.isNew && <span className="mb-1 inline-block bg-[#E60012] px-1.5 py-0.5 text-xs font-bold leading-none">新作</span>}

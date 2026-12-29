@@ -121,40 +121,31 @@ export default {
           from: { height: "var(--radix-accordion-content-height)" },
           to: { height: "0" },
         },
-        // MMQトップの大きな作品画像（FeaturedHero）をゆっくり動かす
-        "hero-zoom": {
-          from: { transform: "scale(1) translate(0, 0)" },
-          to: { transform: "scale(1.08) translate(-1.2%, -1%)" },
+        // MMQトップの大きな作品画像（FeaturedHero）をゆっくり動かす。作品ごとに 4 通りの寄り方・流れ方を順に使う
+        "hero-kb-1": {
+          from: { transform: "scale(1.02) translate(0, 0)" },
+          to: { transform: "scale(1.16) translate(-2.5%, 1.5%)" },
         },
-        "hero-depth-front": {
-          from: { transform: "scale(1.02) translateX(1.5%)" },
-          to: { transform: "scale(1.06) translateX(-1.5%)" },
+        "hero-kb-2": {
+          from: { transform: "scale(1.16) translate(2.5%, -1%)" },
+          to: { transform: "scale(1.03) translate(0, 0)" },
         },
-        "hero-depth-back": {
-          from: { transform: "scale(1.3) translateX(-5%)" },
-          to: { transform: "scale(1.3) translateX(5%)" },
+        "hero-kb-3": {
+          from: { transform: "scale(1.1) translate(-3.5%, 0)" },
+          to: { transform: "scale(1.13) translate(3.5%, -1%)" },
         },
-        "hero-light-sweep": {
-          "0%": { transform: "translateX(-60%) rotate(12deg)", opacity: "0" },
-          "20%": { opacity: "1" },
-          "80%": { opacity: "1" },
-          "100%": { transform: "translateX(60%) rotate(12deg)", opacity: "0" },
-        },
-        "hero-float": {
-          "0%": { transform: "translate3d(0, 0, 0)", opacity: "0" },
-          "15%": { opacity: "var(--o, 0.8)" },
-          "85%": { opacity: "var(--o, 0.8)" },
-          "100%": { transform: "translate3d(var(--dx, 12px), -120px, 0)", opacity: "0" },
+        "hero-kb-4": {
+          from: { transform: "scale(1.03) translate(0, 0)" },
+          to: { transform: "scale(1.15) translate(2%, -2%)" },
         },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
-        "hero-zoom": "hero-zoom 7s ease-out forwards",
-        "hero-depth-front": "hero-depth-front 7s ease-in-out forwards",
-        "hero-depth-back": "hero-depth-back 7s ease-in-out forwards",
-        "hero-light-sweep": "hero-light-sweep 6s ease-in-out infinite",
-        "hero-float": "hero-float var(--d, 6s) linear var(--delay, 0s) infinite",
+        "hero-kb-1": "hero-kb-1 9s linear forwards",
+        "hero-kb-2": "hero-kb-2 9s linear forwards",
+        "hero-kb-3": "hero-kb-3 9s linear forwards",
+        "hero-kb-4": "hero-kb-4 9s linear forwards",
       },
     },
   },
