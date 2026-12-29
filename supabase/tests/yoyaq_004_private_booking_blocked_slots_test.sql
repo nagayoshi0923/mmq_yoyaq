@@ -4,6 +4,32 @@
 
 BEGIN;
 
+-- 候補日は今日（日本時間）から動く相対日にする（2026-12-29）。
+-- 以前は 2027-01-10〜15 の固定日で、締切（PRIVATE_BOOKING_DEADLINE_PASSED）を過ぎた 12/28 から必ず落ちていた。
+-- 本文の日付は読みやすさのため 2027-01-10〜15 のまま書き、pg_temp.d / pg_temp.s で
+-- 「今日から30日後以降で、2027-01-10 と同じ曜日」を起点に、同じ週数だけずらして使う（曜日は変わらない）。
+SELECT set_config(
+  'yoyaq_test.shift_days',
+  (ceil((((CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Tokyo')::DATE + 30) - DATE '2027-01-10') / 7.0)::INTEGER * 7)::TEXT,
+  FALSE
+);
+
+-- 日付1つ（'2027-01-10' など）をずらした日付にする
+CREATE FUNCTION pg_temp.d(p_date TEXT) RETURNS DATE LANGUAGE sql STABLE AS $f$
+  SELECT p_date::DATE + current_setting('yoyaq_test.shift_days')::INTEGER
+$f$;
+
+-- 文字列（JSON など）の中の 2027-01-10〜15 をすべてずらす
+CREATE FUNCTION pg_temp.s(p_text TEXT) RETURNS TEXT LANGUAGE plpgsql STABLE AS $f$
+DECLARE v_out TEXT := p_text; v_day INTEGER;
+BEGIN
+  FOR v_day IN 10..15 LOOP
+    v_out := replace(v_out, '2027-01-' || v_day, '@@' || to_char(pg_temp.d('2027-01-' || v_day), 'YYYY-MM-DD') || '@@');
+  END LOOP;
+  RETURN replace(v_out, '@@', '');
+END
+$f$;
+
 INSERT INTO public.organizations (id, name, slug, plan, is_active)
 VALUES
   ('14000000-0000-0000-0000-000000000001', 'YOYAQ-004 org A', 'yoyaq-004-org-a', 'pro', TRUE),
@@ -162,32 +188,32 @@ VALUES
   (
     '95000000-0000-0000-0000-000000000001',
     '94000000-0000-0000-0000-000000000001',
-    '2027-01-10', '午後', '13:00', '17:00', 1, 'active'
+    pg_temp.d('2027-01-10'), '午後', '13:00', '17:00', 1, 'active'
   ),
   (
     '95000000-0000-0000-0000-000000000002',
     '94000000-0000-0000-0000-000000000001',
-    '2027-01-11', '午前', '10:00', '14:00', 2, 'active'
+    pg_temp.d('2027-01-11'), '午前', '10:00', '14:00', 2, 'active'
   ),
   (
     '95000000-0000-0000-0000-000000000003',
     '94000000-0000-0000-0000-000000000001',
-    '2027-01-12', '午後', '13:00', '17:00', 3, 'active'
+    pg_temp.d('2027-01-12'), '午後', '13:00', '17:00', 3, 'active'
   ),
   (
     '95000000-0000-0000-0000-000000000004',
     '94000000-0000-0000-0000-000000000001',
-    '2027-01-13', '夜間', '18:00', '22:00', 4, 'active'
+    pg_temp.d('2027-01-13'), '夜間', '18:00', '22:00', 4, 'active'
   ),
   (
     '95000000-0000-0000-0000-000000000005',
     '94000000-0000-0000-0000-000000000001',
-    '2027-01-14', '午前', '10:00', '14:00', 5, 'active'
+    pg_temp.d('2027-01-14'), '午前', '10:00', '14:00', 5, 'active'
   ),
   (
     '95000000-0000-0000-0000-000000000006',
     '94000000-0000-0000-0000-000000000002',
-    '2027-01-15', '午後', '13:00', '17:00', 1, 'active'
+    pg_temp.d('2027-01-15'), '午後', '13:00', '17:00', 1, 'active'
   );
 
 INSERT INTO public.staff (
@@ -219,28 +245,28 @@ INSERT INTO public.schedule_blocked_slots (
 VALUES
   (
     '14000000-0000-0000-0000-000000000001',
-    '2027-01-10',
+    pg_temp.d('2027-01-10'),
     '24000000-0000-0000-0000-000000000001',
     'afternoon',
     '2026-12-01 00:00:00+00'
   ),
   (
     '14000000-0000-0000-0000-000000000001',
-    '2027-01-11',
+    pg_temp.d('2027-01-11'),
     '24000000-0000-0000-0000-000000000001',
     'morning',
     '2026-12-01 00:00:00+00'
   ),
   (
     '14000000-0000-0000-0000-000000000001',
-    '2027-01-11',
+    pg_temp.d('2027-01-11'),
     '24000000-0000-0000-0000-000000000002',
     'morning',
     '2026-12-01 00:00:00+00'
   ),
   (
     '14000000-0000-0000-0000-000000000002',
-    '2027-01-10',
+    pg_temp.d('2027-01-10'),
     '24000000-0000-0000-0000-000000000004',
     'afternoon',
     '2026-12-01 00:00:00+00'
@@ -268,12 +294,12 @@ BEGIN
       'foreign-caller@example.invalid',
       '09000000000',
       4,
-      '{
+      pg_temp.s('{
         "requestedStores":[{"storeId":"24000000-0000-0000-0000-000000000001"}],
         "candidates":[
           {"date":"2027-01-13","startTime":"18:00","endTime":"22:00","timeSlot":"夜間"}
         ]
-      }'::JSONB,
+      }')::JSONB,
       NULL,
       'YOYAQ-004-FOREIGN-CUSTOMER',
       NULL
@@ -291,7 +317,7 @@ BEGIN
       'foreign-organizer@example.invalid',
       '09000000000',
       4,
-      '{
+      pg_temp.s('{
         "requestedStores":[
           {"storeId":"24000000-0000-0000-0000-000000000001"},
           {"storeId":"24000000-0000-0000-0000-000000000002"}
@@ -299,7 +325,7 @@ BEGIN
         "candidates":[
           {"date":"2027-01-13","startTime":"18:00","endTime":"22:00","timeSlot":"夜間"}
         ]
-      }'::JSONB,
+      }')::JSONB,
       NULL,
       'YOYAQ-004-FOREIGN-ORGANIZER',
       '94000000-0000-0000-0000-000000000001'
@@ -337,7 +363,7 @@ BEGIN
       'foreign-store@example.invalid',
       '09000000000',
       4,
-      '{
+      pg_temp.s('{
         "requestedStores":[
           {"storeId":"24000000-0000-0000-0000-000000000001"},
           {"storeId":"24000000-0000-0000-0000-000000000004"}
@@ -345,7 +371,7 @@ BEGIN
         "candidates":[
           {"date":"2027-01-13","startTime":"18:00","endTime":"22:00","timeSlot":"夜間"}
         ]
-      }'::JSONB,
+      }')::JSONB,
       NULL,
       'YOYAQ-004-INJECT-STORE',
       '94000000-0000-0000-0000-000000000001'
@@ -363,7 +389,7 @@ BEGIN
       'foreign-candidate@example.invalid',
       '09000000000',
       4,
-      '{
+      pg_temp.s('{
         "requestedStores":[
           {"storeId":"24000000-0000-0000-0000-000000000001"},
           {"storeId":"24000000-0000-0000-0000-000000000002"}
@@ -371,7 +397,7 @@ BEGIN
         "candidates":[
           {"date":"2027-01-15","startTime":"13:00","endTime":"17:00","timeSlot":"午後"}
         ]
-      }'::JSONB,
+      }')::JSONB,
       NULL,
       'YOYAQ-004-INJECT-CANDIDATE',
       '94000000-0000-0000-0000-000000000001'
@@ -389,7 +415,7 @@ BEGIN
       'foreign-time-slot@example.invalid',
       '09000000000',
       4,
-      '{
+      pg_temp.s('{
         "requestedStores":[
           {"storeId":"24000000-0000-0000-0000-000000000001"},
           {"storeId":"24000000-0000-0000-0000-000000000002"}
@@ -397,7 +423,7 @@ BEGIN
         "candidates":[
           {"date":"2027-01-10","startTime":"13:00","endTime":"17:00","timeSlot":"夜間"}
         ]
-      }'::JSONB,
+      }')::JSONB,
       NULL,
       'YOYAQ-004-INJECT-TIME-SLOT',
       '94000000-0000-0000-0000-000000000001'
@@ -424,7 +450,7 @@ DECLARE
     ),
     'candidates', jsonb_build_array(
       jsonb_build_object(
-        'date', '2027-01-10',
+        'date', pg_temp.d('2027-01-10'),
         'startTime', '13:00',
         'endTime', '17:00',
         'timeSlot', '午後'
@@ -468,7 +494,7 @@ INSERT INTO public.schedule_blocked_slots (
 )
 VALUES (
   '14000000-0000-0000-0000-000000000001',
-  '2027-01-10',
+  pg_temp.d('2027-01-10'),
   '24000000-0000-0000-0000-000000000002',
   'afternoon',
   clock_timestamp()
@@ -521,7 +547,7 @@ BEGIN
   BEGIN
     PERFORM public.approve_private_booking(
       v_reservation.id,
-      '2027-01-10',
+      pg_temp.d('2027-01-10'),
       '13:00',
       '17:00',
       '24000000-0000-0000-0000-000000000002',
@@ -589,7 +615,7 @@ BEGIN
   BEGIN
     PERFORM public.approve_private_booking(
       v_reservation.id,
-      '2027-01-10',
+      pg_temp.d('2027-01-10'),
       '13:00',
       '17:00',
       '24000000-0000-0000-0000-000000000002',
@@ -635,7 +661,7 @@ BEGIN
       'fixture@example.invalid',
       '09000000000',
       4,
-      '{
+      pg_temp.s('{
         "requestedStores": [
           {"storeId":"24000000-0000-0000-0000-000000000001"},
           {"storeId":"24000000-0000-0000-0000-000000000002"}
@@ -648,7 +674,7 @@ BEGIN
             "timeSlot":"午前"
           }
         ]
-      }'::JSONB,
+      }')::JSONB,
       NULL,
       'YOYAQ-004-ALL-BLOCKED',
       '94000000-0000-0000-0000-000000000001'
@@ -678,7 +704,7 @@ BEGIN
       'fixture@example.invalid',
       '09000000000',
       4,
-      '{
+      pg_temp.s('{
         "requestedStores": [
           {"storeId":"24000000-0000-0000-0000-000000000002"}
         ],
@@ -690,7 +716,7 @@ BEGIN
             "timeSlot":"午前"
           }
         ]
-      }'::JSONB,
+      }')::JSONB,
       NULL,
       'YOYAQ-004-NO-GROUP',
       NULL
@@ -717,7 +743,7 @@ BEGIN
       'fixture@example.invalid',
       '09000000000',
       4,
-      '{
+      pg_temp.s('{
         "requestedStores": [
           {"storeId":"24000000-0000-0000-0000-000000000004"}
         ],
@@ -729,7 +755,7 @@ BEGIN
             "timeSlot":"evening"
           }
         ]
-      }'::JSONB,
+      }')::JSONB,
       NULL,
       'YOYAQ-004-OTHER-TENANT',
       '94000000-0000-0000-0000-000000000001'
@@ -749,7 +775,7 @@ INSERT INTO public.schedule_events (
 VALUES
   (
     '54000000-0000-0000-0000-000000000001',
-    '2027-01-12',
+    pg_temp.d('2027-01-12'),
     'A1',
     'existing',
     '12:30',
@@ -761,7 +787,7 @@ VALUES
   ),
   (
     '54000000-0000-0000-0000-000000000002',
-    '2027-01-12',
+    pg_temp.d('2027-01-12'),
     'A2',
     'existing',
     '12:30',
@@ -782,7 +808,7 @@ BEGIN
       'fixture@example.invalid',
       '09000000000',
       4,
-      '{
+      pg_temp.s('{
         "requestedStores": [
           {"storeId":"24000000-0000-0000-0000-000000000001"},
           {"storeId":"24000000-0000-0000-0000-000000000002"}
@@ -795,7 +821,7 @@ BEGIN
             "timeSlot":"afternoon"
           }
         ]
-      }'::JSONB,
+      }')::JSONB,
       NULL,
       'YOYAQ-004-EVENT-CONFLICT',
       '94000000-0000-0000-0000-000000000001'
@@ -822,7 +848,7 @@ BEGIN
       'fixture@example.invalid',
       '09000000000',
       4,
-      '{
+      pg_temp.s('{
         "requestedStores":[
           {"storeId":"24000000-0000-0000-0000-000000000001"}
         ],
@@ -830,7 +856,7 @@ BEGIN
           {"date":"2027-01-14","startTime":"10:00","endTime":"14:00","timeSlot":"morning"},
           {"date":"2027-01-13","startTime":"18:00","endTime":"22:00","timeSlot":"evening"}
         ]
-      }'::JSONB,
+      }')::JSONB,
       NULL,
       'YOYAQ-004-SHEET-ORDER',
       '94000000-0000-0000-0000-000000000001'
@@ -841,9 +867,9 @@ BEGIN
     THEN
       RAISE EXCEPTION '希望店舗の一部だけの申請が保持されません: %', v_cd;
     END IF;
-    IF v_cd->'candidates'->0->>'date' IS DISTINCT FROM '2027-01-14'
+    IF v_cd->'candidates'->0->>'date' IS DISTINCT FROM pg_temp.s('2027-01-14')
        OR (v_cd->'candidates'->0->>'order')::INTEGER IS DISTINCT FROM 1
-       OR v_cd->'candidates'->1->>'date' IS DISTINCT FROM '2027-01-13'
+       OR v_cd->'candidates'->1->>'date' IS DISTINCT FROM pg_temp.s('2027-01-13')
        OR (v_cd->'candidates'->1->>'order')::INTEGER IS DISTINCT FROM 2
     THEN
       RAISE EXCEPTION '候補日の order が送られた並びになっていません: %', v_cd;
@@ -870,7 +896,7 @@ BEGIN
     'fixture@example.invalid',
     '09000000000',
     4,
-    '{
+    pg_temp.s('{
       "requestedStores":[
         {
           "storeId":"24000000-0000-0000-0000-000000000001",
@@ -896,7 +922,7 @@ BEGIN
           "status":"caller-confirmed"
         }
       ]
-    }'::JSONB,
+    }')::JSONB,
     NULL,
     'YOYAQ-004-APPROVE-SUCCESS',
     '94000000-0000-0000-0000-000000000001'
@@ -906,7 +932,7 @@ BEGIN
 
   v_schedule_event_id := public.approve_private_booking(
     v_reservation_id,
-    '2027-01-13',
+    pg_temp.d('2027-01-13'),
     '18:00',
     '22:00',
     '24000000-0000-0000-0000-000000000001',
@@ -953,14 +979,14 @@ BEGIN
      OR NOT EXISTS (
        SELECT 1
        FROM jsonb_array_elements(v_candidate_datetimes->'candidates') candidate
-       WHERE candidate->>'date' = '2027-01-13'
+       WHERE candidate->>'date' = pg_temp.s('2027-01-13')
          AND candidate->>'startTime' = '18:00'
          AND candidate->>'status' = 'confirmed'
      )
      OR NOT EXISTS (
        SELECT 1
        FROM jsonb_array_elements(v_candidate_datetimes->'candidates') candidate
-       WHERE candidate->>'date' = '2027-01-14'
+       WHERE candidate->>'date' = pg_temp.s('2027-01-14')
          AND candidate->>'startTime' = '10:00'
          AND candidate->>'status' = 'pending'
      )
@@ -989,8 +1015,8 @@ BEGIN
       '24000000-0000-0000-0000-000000000003'::UUID,
       '24000000-0000-0000-0000-000000000004'::UUID
     ],
-    '2027-01-10',
-    '2027-01-10'
+    pg_temp.d('2027-01-10'),
+    pg_temp.d('2027-01-10')
   );
   IF v_count IS DISTINCT FROM 1 THEN
     RAISE EXCEPTION '公開RPCのtenant/active store境界が不正です: %', v_count;
@@ -1000,10 +1026,10 @@ BEGIN
   FROM public.get_public_private_booking_availability(
     '14000000-0000-0000-0000-000000000001',
     ARRAY['24000000-0000-0000-0000-000000000001'::UUID],
-    '2027-01-10',
-    '2027-01-10'
+    pg_temp.d('2027-01-10'),
+    pg_temp.d('2027-01-10')
   );
-  IF v_row.date IS DISTINCT FROM '2027-01-10'::DATE
+  IF v_row.date IS DISTINCT FROM pg_temp.d('2027-01-10')
     OR v_row.store_id IS DISTINCT FROM '24000000-0000-0000-0000-000000000001'::UUID
     OR v_row.time_slot IS DISTINCT FROM 'afternoon' THEN
     RAISE EXCEPTION '公開RPCの最小availability値が不正です';
