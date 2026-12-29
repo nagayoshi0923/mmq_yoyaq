@@ -14,7 +14,7 @@ export const ITEM_STORE_OVERRIDES: Array<{ itemKeyword: string; storeName: strin
 ]
 
 export const CARD_FEE_CATEGORY = 'カード手数料（Square）'
-export const CAPITAL_CATEGORY = '返済額'
+export const CAPITAL_CATEGORY = 'Square資金調達の返済'
 
 /** 「大久保店」→「大久保」。項目名は「大久保（Square）」。 */
 export function storeShortName(locationName: string): string {

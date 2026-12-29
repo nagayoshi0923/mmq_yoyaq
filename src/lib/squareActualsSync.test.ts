@@ -44,7 +44,7 @@ describe('Square の自動取り込み（月ごとの実際の入出金）', () 
       { kind: 'income', category: '大宮（Square）', amount: 116000, note: expect.any(String) },
       { kind: 'income', category: 'フォレスト（Square）', amount: 2646000, note: expect.any(String) },
       { kind: 'expense', category: 'カード手数料（Square）', amount: 120973, note: expect.any(String) },
-      { kind: 'expense', category: '返済額', amount: 1276, note: expect.stringContaining('大宮1,176、高田馬場100') },
+      { kind: 'expense', category: 'Square資金調達の返済', amount: 1276, note: expect.stringContaining('大宮1,176、高田馬場100') },
     ])
   })
 })
