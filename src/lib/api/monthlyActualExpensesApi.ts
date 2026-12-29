@@ -10,7 +10,8 @@ export type ActualKind = 'expense' | 'income'
 
 export interface MonthlyActualExpense {
   month: string // YYYY-MM-01
-  kind: ActualKind
+  /** discount は Square で使われた割引（入金からすでに引かれた額。合計・利益には足さない） */
+  kind: ActualKind | 'discount'
   category: string
   amount: number
   note: string | null
@@ -33,7 +34,7 @@ export const monthlyActualExpensesApi = {
   async list(startDate: string, endDate: string): Promise<MonthlyActualExpense[]> {
     const { data, error } = await supabase.rpc('list_monthly_actual_expenses', { p_from: startDate, p_to: endDate })
     if (error) throw error
-    return ((data ?? []) as MonthlyActualExpense[]).map(row => ({ ...row, kind: row.kind === 'income' ? 'income' : 'expense' }))
+    return ((data ?? []) as MonthlyActualExpense[]).map(row => ({ ...row, kind: row.kind === 'income' || row.kind === 'discount' ? row.kind : 'expense' }))
   },
 
   /** 1か月・1種類分の手入力の行をまとめて置き換える（空配列でその月のその種類の手入力を消す）。Square と同じ項目名は入らず、その件数を返す */
