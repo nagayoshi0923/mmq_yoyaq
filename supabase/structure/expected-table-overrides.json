@@ -5876,7 +5876,7 @@
         "type": "c"
       },
       {
-        "def": "CHECK ((kind = ANY (ARRAY['expense'::text, 'income'::text])))",
+        "def": "CHECK ((kind = ANY (ARRAY['expense'::text, 'income'::text, 'discount'::text])))",
         "name": "monthly_actual_expenses_kind_check",
         "type": "c"
       },
