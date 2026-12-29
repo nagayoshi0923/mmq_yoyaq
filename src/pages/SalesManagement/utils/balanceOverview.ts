@@ -22,6 +22,17 @@ const CALC_TO_ACTUAL_CATEGORY: Record<string, string> = {
   電気代: '水道光熱費',
 }
 
+/** Square の売上から天引きされる項目（名前が変わる前の「返済額」も含む） */
+export const isSquareCategory = (category: string) => /Square|スクエア/.test(category) || category === '返済額'
+
+/** Square の項目を後ろにまとめる（えいきち 12/30「スクエア項目はわかりやすいように並べて」）。ほかの並びは変えない */
+export const squareLast = <T extends { category: string }>(rows: T[]): T[] =>
+  [...rows.filter(row => !isSquareCategory(row.category)), ...rows.filter(row => isSquareCategory(row.category))]
+
+/** Square の項目を先にまとめる（入金の店別など） */
+export const squareFirst = <T,>(rows: Array<[string, T]>): Array<[string, T]> =>
+  [...rows.filter(([category]) => isSquareCategory(category)), ...rows.filter(([category]) => !isSquareCategory(category))]
+
 export const groupCalcItems = (calcItems: Array<[string, number]>): Array<[string, number]> => {
   const grouped = new Map<string, number>()
   for (const [category, amount] of calcItems) {
@@ -39,8 +50,8 @@ export function buildExpenseComparison(calcItems: Array<[string, number]>, actua
   calcItems = groupCalcItems(calcItems)
   const actual = new Map(actualItems)
   const calcNames = new Set(calcItems.map(([category]) => category))
-  return [
+  return squareLast([
     ...calcItems.map(([category, amount]) => ({ category, calc: amount, actual: actual.get(category) ?? null })),
     ...actualItems.filter(([category]) => !calcNames.has(category)).map(([category, amount]) => ({ category, calc: null, actual: amount })),
-  ]
+  ])
 }

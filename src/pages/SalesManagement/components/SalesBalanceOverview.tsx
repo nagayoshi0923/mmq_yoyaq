@@ -11,7 +11,7 @@ import { formatJstYmd } from '@/utils/jstDate'
 import type { SalesData } from '@/types/sales'
 import { ActualExpensesDialog } from './ActualExpensesSection'
 import { isWholeMonths, monthsInRange } from '../utils/actualExpenses'
-import { buildExpenseComparison, sumByCategory } from '../utils/balanceOverview'
+import { buildExpenseComparison, isSquareCategory, squareFirst, sumByCategory } from '../utils/balanceOverview'
 
 const yenFormat = new Intl.NumberFormat('ja-JP', { maximumFractionDigits: 0 })
 const yen = (amount: number) => `¥${yenFormat.format(Math.round(amount))}`
@@ -180,7 +180,7 @@ export const SalesBalanceOverview: React.FC<SalesBalanceOverviewProps> = ({
                 <p className="text-xs text-muted-foreground">まだ入力されていません（Squareの売上やBOOTHなどの入金を月ごとに入れます）</p>
               ) : (
                 <div className="text-sm divide-y divide-border/50">
-                  {sumByCategory(incomeRows).map(([category, amount]) => <Row key={category} label={category} value={yen(amount)} />)}
+                  {squareFirst(sumByCategory(incomeRows)).map(([category, amount]) => <Row key={category} label={category} value={yen(amount)} />)}
                   <Row label="合計" value={yen(actualIncome)} strong />
                 </div>
               )}
@@ -221,8 +221,14 @@ export const SalesBalanceOverview: React.FC<SalesBalanceOverviewProps> = ({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/50">
-                  {(showActualNumbers ? comparison : calcItems.map(([category, amount]) => ({ category, calc: amount, actual: null }))).map(row => (
-                    <tr key={row.category} className={row.calc === 0 && !row.actual ? 'text-muted-foreground text-xs' : ''}>
+                  {(showActualNumbers ? comparison : calcItems.map(([category, amount]) => ({ category, calc: amount, actual: null }))).map((row, index, list) => (
+                    <React.Fragment key={row.category}>
+                    {isSquareCategory(row.category) && (index === 0 || !isSquareCategory(list[index - 1].category)) && (
+                      <tr>
+                        <td colSpan={showActualNumbers ? 4 : 2} className="pt-3 pb-1 text-xs text-muted-foreground">Square（売上から天引き・銀行の出金ではない）</td>
+                      </tr>
+                    )}
+                    <tr className={row.calc === 0 && !row.actual ? 'text-muted-foreground text-xs' : ''}>
                       <td className="py-1 pr-2">{row.category}</td>
                       {showActualNumbers && <td className="py-1 pl-2 text-right tabular-nums whitespace-nowrap">{row.actual != null ? yen(row.actual) : '—'}</td>}
                       <td className="py-1 pl-2 text-right tabular-nums whitespace-nowrap text-muted-foreground">{row.calc != null ? yen(row.calc) : '—'}</td>
@@ -232,6 +238,7 @@ export const SalesBalanceOverview: React.FC<SalesBalanceOverviewProps> = ({
                         </td>
                       )}
                     </tr>
+                    </React.Fragment>
                   ))}
                   <tr className="font-semibold border-t-2">
                     <td className="py-1.5">合計</td>

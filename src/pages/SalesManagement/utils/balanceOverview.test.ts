@@ -35,3 +35,13 @@ describe('計算上の項目名を実際の項目名にそろえる', () => {
     ])
   })
 })
+
+describe('Square の項目を並べる', () => {
+  it('支出は Square の項目を後ろにまとめる', () => {
+    const rows = buildExpenseComparison(
+      [['GM報酬', 100]],
+      [['Square資金調達の返済', 300], ['家賃', 200], ['カード手数料（Square）', 50]],
+    )
+    expect(rows.map(r => r.category)).toEqual(['GM報酬', '家賃', 'Square資金調達の返済', 'カード手数料（Square）'])
+  })
+})
