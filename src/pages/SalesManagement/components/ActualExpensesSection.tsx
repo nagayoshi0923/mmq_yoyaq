@@ -178,7 +178,7 @@ interface DraftRow { category: string; amount: string; note: string }
 const toDraft = (rows: MonthlyActualExpense[], month: string): DraftRow[] =>
   rows.filter(row => row.month === month).map(row => ({ category: row.category, amount: String(row.amount), note: row.note ?? '' }))
 
-const ActualExpensesDialog: React.FC<{
+export const ActualExpensesDialog: React.FC<{
   open: boolean
   onOpenChange: (open: boolean) => void
   kind: ActualKind
