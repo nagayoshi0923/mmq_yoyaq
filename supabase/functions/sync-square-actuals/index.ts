@@ -15,7 +15,7 @@ import {
   errorResponse,
   sanitizeErrorMessage,
 } from '../_shared/security.ts'
-import { ITEM_STORE_OVERRIDES, buildSquareItems, monthRange, monthUtcBounds, monthsToSync, type CapitalEntry } from './logic.ts'
+import { ITEM_STORE_OVERRIDES, buildDiscountItems, buildSquareItems, type AppliedDiscount, monthRange, monthUtcBounds, monthsToSync, type CapitalEntry } from './logic.ts'
 
 const SQUARE_BASE = 'https://connect.squareup.com'
 // クインズワルツ（Square の持ち主）。別の組織で使うときは SQUARE_SYNC_ORGANIZATION_ID で変える。
@@ -109,7 +109,33 @@ async function loadMonth(token: string, ym: string, locations: Array<{ id: strin
     }
   }
 
-  return buildSquareItems({
+  // 割引: 割引のある注文を集計から拾い、注文の中身から割引の名前ごとに足す
+  const discountedOrders = await reportingLoad(token, {
+    measures: ['Sales.discounts_amount'],
+    dimensions: ['Sales.order_id'],
+    timeDimensions: [{ dimension: 'Sales.local_reporting_timestamp', dateRange: [first, last] }],
+    filters: [{ member: 'Sales.discounts_amount', operator: 'lt', values: [0] }],
+    limit: 5000,
+  })
+  const orderIds = discountedOrders.map((row) => String(row['Sales.order_id'] ?? '')).filter(Boolean)
+  const appliedDiscounts: AppliedDiscount[] = []
+  for (let i = 0; i < orderIds.length; i += 100) {
+    const body = await squareFetch(token, '/v2/orders/batch-retrieve', {
+      method: 'POST',
+      body: JSON.stringify({ order_ids: orderIds.slice(i, i + 100) }),
+    })
+    for (const order of body?.orders ?? []) {
+      for (const d of order?.discounts ?? []) {
+        appliedDiscounts.push({
+          name: String(d?.name ?? ''),
+          faceAmount: d?.amount_money?.amount != null ? Number(d.amount_money.amount) : null,
+          applied: Number(d?.applied_money?.amount ?? 0),
+        })
+      }
+    }
+  }
+
+  return [...buildSquareItems({
     ym,
     salesByLocation: sales.map((row) => ({
       locationName: String(row['Sales.location_name'] ?? ''),
@@ -118,7 +144,7 @@ async function loadMonth(token: string, ym: string, locations: Array<{ id: strin
     overrideSales,
     feeAmount: fees.reduce((sum, row) => sum + Number(row['Fees.amount_money'] ?? 0), 0),
     capitalEntries,
-  })
+  }), ...buildDiscountItems(appliedDiscounts)]
 }
 
 serve(async (req) => {

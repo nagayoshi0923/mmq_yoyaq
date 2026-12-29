@@ -112,6 +112,8 @@ export const SalesBalanceOverview: React.FC<SalesBalanceOverviewProps> = ({
   // ---- 実際（月ごとに入れた入金・支出） ----
   const incomeRows = rows.filter(row => row.kind === 'income')
   const expenseRows = rows.filter(row => row.kind === 'expense')
+  // Square で使われた割引。入金はすでに割引後の額なので、合計・利益には足さず見せるだけ
+  const discountRows = rows.filter(row => row.kind === 'discount')
   const enteredMonths = (list: MonthlyActualExpense[]) => new Set(list.map(row => row.month))
   const missingIncome = months.filter(month => !enteredMonths(incomeRows).has(month))
   const missingExpense = months.filter(month => !enteredMonths(expenseRows).has(month))
@@ -180,6 +182,14 @@ export const SalesBalanceOverview: React.FC<SalesBalanceOverviewProps> = ({
                 <div className="text-sm divide-y divide-border/50">
                   {sumByCategory(incomeRows).map(([category, amount]) => <Row key={category} label={category} value={yen(amount)} />)}
                   <Row label="合計" value={yen(actualIncome)} strong />
+                </div>
+              )}
+              {discountRows.length > 0 && (
+                <div className="pt-2">
+                  <p className="text-xs text-muted-foreground">使われた割引（入金からすでに引かれています。利益は変わりません）</p>
+                  <div className="text-sm divide-y divide-border/50">
+                    {sumByCategory(discountRows).map(([category, amount]) => <Row key={category} label={category} value={yen(amount)} muted />)}
+                  </div>
                 </div>
               )}
             </div>

@@ -2,7 +2,8 @@
 // 項目名は手入力していたものと同じにする（同じ名前の手入力の行を Square の行に置き換えて二重を防ぐ）。
 
 export interface SquareActualItem {
-  kind: 'income' | 'expense'
+  /** discount は「入金からすでに引かれた割引」。合計や利益には足さない（見るだけ） */
+  kind: 'income' | 'expense' | 'discount'
   category: string
   amount: number
   note: string | null
@@ -58,6 +59,48 @@ export interface CapitalEntry {
   locationName: string
   effectiveAt: string
   amount: number // Square の明細の金額（返済はマイナス）
+}
+
+/**
+ * Square の割引の名前から項目を決める（えいきち 12/30「クラファンのディスカウントの項目も作って＞5000円のやつ」「1000クーポンはポイントカードのやつ」）。
+ */
+export const CROWDFUNDING_DISCOUNT_CATEGORY = 'クラファン割引（5,000円券）'
+export const POINT_CARD_DISCOUNT_CATEGORY = 'ポイントカード割引（1,000円券）'
+export const STAFF_DISCOUNT_CATEGORY = 'スタッフ参加'
+export const OTHER_DISCOUNT_CATEGORY = 'その他の割引'
+
+export function discountCategory(name: string, faceAmount: number | null): string {
+  const n = name ?? ''
+  if (/共通回数券|5,000|5000/.test(n) || faceAmount === 5000) return CROWDFUNDING_DISCOUNT_CATEGORY
+  if (/ポイントカード|^クーポン$/.test(n) || faceAmount === 1000) return POINT_CARD_DISCOUNT_CATEGORY
+  if (/スタッフ/.test(n)) return STAFF_DISCOUNT_CATEGORY
+  return OTHER_DISCOUNT_CATEGORY
+}
+
+export interface AppliedDiscount {
+  name: string
+  faceAmount: number | null // 券の額面（定額の割引のとき）
+  applied: number // 実際に引いた額
+}
+
+export function buildDiscountItems(discounts: AppliedDiscount[]): SquareActualItem[] {
+  const totals = new Map<string, { amount: number; count: number }>()
+  for (const d of discounts) {
+    const applied = Math.round(Math.abs(d.applied))
+    if (applied <= 0) continue
+    const category = discountCategory(d.name, d.faceAmount)
+    const cur = totals.get(category) ?? { amount: 0, count: 0 }
+    totals.set(category, { amount: cur.amount + applied, count: cur.count + 1 })
+  }
+  const order = [CROWDFUNDING_DISCOUNT_CATEGORY, POINT_CARD_DISCOUNT_CATEGORY, STAFF_DISCOUNT_CATEGORY, OTHER_DISCOUNT_CATEGORY]
+  return order
+    .filter((category) => totals.has(category))
+    .map((category) => ({
+      kind: 'discount' as const,
+      category,
+      amount: totals.get(category)!.amount,
+      note: `Squareで使われた割引 ${totals.get(category)!.count}件。入金からはすでに引かれている`,
+    }))
 }
 
 const yenFormat = new Intl.NumberFormat('ja-JP', { maximumFractionDigits: 0 })

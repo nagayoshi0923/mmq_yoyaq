@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  buildDiscountItems,
   buildSquareItems,
   incomeCategory,
   monthRange,
@@ -45,6 +46,25 @@ describe('Square の自動取り込み（月ごとの実際の入出金）', () 
       { kind: 'income', category: 'フォレスト（Square）', amount: 2646000, note: expect.any(String) },
       { kind: 'expense', category: 'カード手数料（Square）', amount: 120973, note: expect.any(String) },
       { kind: 'expense', category: 'Square資金調達の返済', amount: 1276, note: expect.stringContaining('大宮1,176、高田馬場100') },
+    ])
+  })
+})
+
+describe('割引の項目', () => {
+  it('5,000円券はクラファン、1,000円券はポイントカード、スタッフ参加とその他は分ける', () => {
+    const items = buildDiscountItems([
+      { name: '共通回数券 — C2QF', faceAmount: 5000, applied: 4500 },
+      { name: '次回ご来店時に、¥5,000オフを進呈', faceAmount: 5000, applied: 5000 },
+      { name: 'ポイントカード利用', faceAmount: 1000, applied: 1000 },
+      { name: 'クーポン', faceAmount: 1000, applied: 1000 },
+      { name: 'スタッフ参加', faceAmount: null, applied: 7000 },
+      { name: '調整用500', faceAmount: 500, applied: 500 },
+    ])
+    expect(items.map(i => [i.kind, i.category, i.amount])).toEqual([
+      ['discount', 'クラファン割引（5,000円券）', 9500],
+      ['discount', 'ポイントカード割引（1,000円券）', 2000],
+      ['discount', 'スタッフ参加', 7000],
+      ['discount', 'その他の割引', 500],
     ])
   })
 })
