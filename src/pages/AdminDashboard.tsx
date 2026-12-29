@@ -36,7 +36,7 @@ import {
   ForBusinessPage, AuthorDashboard, AuthorLogin, ExternalReportForm, RentalReportForm,
   LicensePartnerReportForm, PlatformScenarioSearch, PlatformTop, DesignPreview, ComponentGallery, ProjectGuide,
   LearnFromThisSystem, NotFoundPage, PrivateBookingStart, PrivateGroupCreate, PrivateGroupInvite, PrivateGroupManage,
-  CouponManagement, BlogDetailPage, BlogManagement, TermsPage, PrivacyPage, SecurityPage, LegalPage,
+  CouponManagement, BlogDetailPage, BlogList, BlogManagement, TermsPage, PrivacyPage, SecurityPage, LegalPage,
   ContactPage, OrganizationContactPage, FAQPage, GuidePage, PrivateGuidePage, CancelPolicyPage, StoreListPage, StoreDetailPage, AboutPage,
   PricingPage, GettingStartedPage,
 } from './adminDashboardPages'
@@ -312,6 +312,27 @@ export function AdminDashboard() {
             scenarioSlug={scenarioId}
             onClose={() => navigate(-1)}
           />
+        </Suspense>
+      )
+    }
+  }
+
+  // キャンペーン・特集の一覧（QW-20261116-001）
+  if (currentPage === 'feature-list') {
+    return (
+      <Suspense fallback={<LoadingScreen message="特集を読み込み中..." />}>
+        <BlogList />
+      </Suspense>
+    )
+  }
+
+  // MMQ全体の記事（/features/{slug}）
+  if (currentPage === 'feature-article') {
+    const { scenarioId: slug } = parsePath(location.pathname)
+    if (slug) {
+      return (
+        <Suspense fallback={<LoadingScreen message="記事を読み込み中..." />}>
+          <BlogDetailPage slug={slug} platform />
         </Suspense>
       )
     }
