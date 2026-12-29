@@ -1,5 +1,5 @@
 import React from 'react'
-import { TrendingUp, Store, BookOpen, CreditCard, Users, DollarSign, Wrench, Plus } from 'lucide-react'
+import { TrendingUp, Store, CreditCard, DollarSign, Wrench, Plus, CalendarClock } from 'lucide-react'
 import { StatCard } from '@/components/patterns/stat'
 import { devDb } from '@/components/ui/DevField'
 import { formatJstYmd } from '@/utils/jstDate'
@@ -9,6 +9,8 @@ interface Store {
   name: string
 }
 
+type UpcomingSummary = { count: number; revenue: number; licenseCost: number; gmCost: number }
+
 interface SummaryCardsProps {
   totalRevenue: number
   averageRevenue: number
@@ -16,6 +18,14 @@ interface SummaryCardsProps {
   // 今日以降の公演（売上・費用とも見込み）。0 のときは表示しない
   upcomingEventCount?: number
   upcomingRevenue?: number
+  // 今日以降の公演の内訳（満席＝見込みの利益に数える／満席でない＝件数と金額だけ）
+  upcomingFull?: UpcomingSummary
+  upcomingNotFull?: UpcomingSummary
+  // 開催済み（昨日まで）の分。未指定なら全体の値を使う
+  heldRevenue?: number
+  heldLicenseCost?: number
+  heldGmCost?: number
+  heldVariableCost?: number
   storeCount: number
   totalLicenseCost: number
   totalGmCost: number
@@ -96,13 +106,29 @@ const formatCurrency = (amount: number): string => {
   }).format(amount)
 }
 
+const ItemRows: React.FC<{ items: Array<[string, number]> }> = ({ items }) => (
+  <div className="space-y-0.5">
+    {items.map(([label, amount]) => (
+      <div key={label} className="flex justify-between gap-2 py-0.5 border-b border-border/40 last:border-0">
+        <span className="truncate">{label}</span>
+        <span className="flex-shrink-0 tabular-nums">{formatCurrency(amount)}</span>
+      </div>
+    ))}
+  </div>
+)
+
+const EMPTY_UPCOMING: UpcomingSummary = { count: 0, revenue: 0, licenseCost: 0, gmCost: 0 }
+
 const SummaryCardsBase: React.FC<SummaryCardsProps> = ({
   totalRevenue,
-  averageRevenue,
   totalEvents,
   upcomingEventCount = 0,
-  upcomingRevenue = 0,
-  storeCount,
+  upcomingFull = EMPTY_UPCOMING,
+  upcomingNotFull = EMPTY_UPCOMING,
+  heldRevenue,
+  heldLicenseCost,
+  heldGmCost,
+  heldVariableCost,
   totalLicenseCost,
   totalGmCost,
   totalProductionCost,
@@ -113,7 +139,6 @@ const SummaryCardsBase: React.FC<SummaryCardsProps> = ({
   productionCostBreakdown,
   propsCostBreakdown,
   totalVariableCost,
-  variableCostBreakdown,
   totalAdjustmentIncome = 0,
   totalAdjustmentExpense = 0,
   adjustmentEntries = [],
@@ -122,32 +147,40 @@ const SummaryCardsBase: React.FC<SummaryCardsProps> = ({
   onProductionCostEdit,
   onAdjustmentEdit
 }) => {
-  // 制作費・調整カードの value（費用計上分の合計）
-  // 制作費 + 必要道具 + 調整支出。調整収入は総売上側なのでここには足さない。
+  // 開催済み（昨日まで）の分。今日以降の公演は粗利に入れず、下の「見込み」に分ける
+  const revenue = heldRevenue ?? totalRevenue
+  const licenseCost = heldLicenseCost ?? totalLicenseCost
+  const gmCost = heldGmCost ?? totalGmCost
+  const variableCost = heldVariableCost ?? totalVariableCost
+  const heldEvents = totalEvents - upcomingEventCount
+  const totalExpenses = variableCost + totalFixedCost
+  // 制作費・調整カードの value（費用計上分の合計）。調整収入は売上側
   const productionAdjustmentTotal = totalProductionCost + totalPropsCost + totalAdjustmentExpense
-  // 支出合計を計算
-  const totalExpenses = totalVariableCost + totalFixedCost
+  const fullProfit = upcomingFull.revenue - upcomingFull.licenseCost - upcomingFull.gmCost
+
+  const variableItems: Array<[string, number]> = [
+    ['ライセンス料', licenseCost],
+    ['GM報酬', gmCost],
+    ...(totalFcCost > 0 ? [['FC料金', totalFcCost] as [string, number]] : []),
+    ...(productionAdjustmentTotal > 0 ? [['制作費・調整', productionAdjustmentTotal] as [string, number]] : []),
+  ]
+  const fixedItems = Object.entries(fixedCostBreakdown.reduce((acc, item) => {
+    acc[item.item] = (acc[item.item] || 0) + item.amount
+    return acc
+  }, {} as Record<string, number>)).sort((a, b) => b[1] - a[1])
 
   return (
-    <div className="space-y-2 sm:space-y-3 md:space-y-4 md:space-y-6">
-      {/* 第1行: 最重要指標 */}
-      <div className="grid gap-2 sm:gap-2 md:gap-3 md:gap-4 grid-cols-1 sm:grid-cols-2 md:grid-cols-3">
+    <div className="space-y-2 sm:space-y-3 md:space-y-4">
+      {/* 第1行: 開催済みの売上・支出・粗利 */}
+      <div className="grid gap-2 md:gap-4 grid-cols-1 sm:grid-cols-2 md:grid-cols-3">
         <StatCard
-          label="総売上"
+          label="売上（開催済み）"
           icon={TrendingUp}
-          value={<span {...devDb('reservations.sum(total_amount)')}>{formatCurrency(totalRevenue)}</span>}
+          value={<span {...devDb('reservations.sum(total_amount)')}>{formatCurrency(revenue)}</span>}
           sub={
             <>
-              <span {...devDb('schedule_events.count()')}>{totalEvents}公演</span>
-              <span className="hidden sm:inline"> • </span>
-              <br className="sm:hidden" />
-              平均 <span {...devDb('calc:avg(revenue)')}>{formatCurrency(averageRevenue)}</span>
-              {upcomingEventCount > 0 && (
-                <>
-                  <br />
-                  うち今日以降 {upcomingEventCount}公演 {formatCurrency(upcomingRevenue)}（予約済みの見込み）
-                </>
-              )}
+              <span {...devDb('schedule_events.count()')}>{heldEvents}公演</span>
+              {heldEvents > 0 && <> ・ 平均 {formatCurrency((revenue - totalAdjustmentIncome) / heldEvents)}</>}
               {totalAdjustmentIncome > 0 && (
                 <>
                   <br />
@@ -159,72 +192,66 @@ const SummaryCardsBase: React.FC<SummaryCardsProps> = ({
         />
 
         <StatCard
-          label="支出合計"
+          label="支出（開催済み）"
           icon={CreditCard}
           value={<span {...devDb('calc:total_expenses')}>{formatCurrency(totalExpenses)}</span>}
-          sub={
-            <span className="break-words">
-              変動費 {formatCurrency(totalVariableCost)}
-              <span className="hidden sm:inline"> + </span>
-              <br className="sm:hidden" />
-              固定費 {formatCurrency(totalFixedCost)}
-            </span>
-          }
+          sub={<span className="break-words">変動費 {formatCurrency(variableCost)} ＋ 固定費 {formatCurrency(totalFixedCost)}</span>}
         />
 
         <StatCard
           className="sm:col-span-2 md:col-span-1"
-          label="粗利益"
+          label="粗利益（開催済み）"
           icon={DollarSign}
           tone={netProfit >= 0 ? 'success' : 'default'}
           value={<span {...devDb('calc:net_profit')}>{formatCurrency(netProfit)}</span>}
           sub={
             <>
-              利益率 <span {...devDb('calc:profit_rate')}>{totalRevenue > 0 ? ((netProfit / totalRevenue) * 100).toFixed(1) : 0}%</span>
+              利益率 <span {...devDb('calc:profit_rate')}>{revenue > 0 ? ((netProfit / revenue) * 100).toFixed(1) : 0}%</span>
               <br />
-              <span className="text-[10px] text-muted-foreground">固定費は月額満額を計上（日割りなし）。当月など期間の途中では粗利が低く表示されます。</span>
+              <span className="text-[10px] text-muted-foreground">今日以降の公演は入れていません。固定費は月額の満額です。</span>
             </>
           }
         />
       </div>
 
-      {/* 第2行: 変動費内訳 */}
-      <div className="grid gap-2 sm:gap-2 md:gap-3 md:gap-4 grid-cols-2 sm:grid-cols-2 md:grid-cols-5">
+      {/* 第2行: 今日以降の見込み（粗利には入れない） */}
+      {upcomingEventCount > 0 && (
         <StatCard
-          label="変動費"
-          icon={CreditCard}
-          value={formatCurrency(totalVariableCost)}
+          label="今日以降の見込み（粗利には入れていません）"
+          icon={CalendarClock}
+          value={formatCurrency(fullProfit)}
           sub={
-            <div className="space-y-0.5 sm:space-y-1">
-              {variableCostBreakdown.map((item, index) => (
-                <div key={index} className="flex justify-between items-center py-0.5 border-b border-gray-100 last:border-0">
-                  <span className="truncate">{item.category}</span>
-                  <span className="flex-shrink-0 ml-1">{formatCurrency(item.amount)}</span>
+            <div className="space-y-1">
+              <div>
+                満席の {upcomingFull.count}公演：売上 {formatCurrency(upcomingFull.revenue)} − ライセンス料 {formatCurrency(upcomingFull.licenseCost)} − GM報酬 {formatCurrency(upcomingFull.gmCost)}
+              </div>
+              {upcomingNotFull.count > 0 && (
+                <div className="text-muted-foreground">
+                  満席でない {upcomingNotFull.count}公演：予約済み {formatCurrency(upcomingNotFull.revenue)}（見込みにも入れていません）
                 </div>
-              ))}
+              )}
+              <div>
+                満席の公演まで終わったときの粗利：{formatCurrency(netProfit + fullProfit)}
+              </div>
             </div>
           }
         />
+      )}
 
+      {/* 第3行: 内訳（変動費・固定費）と制作費・調整の入力 */}
+      <div className="grid gap-2 md:gap-4 grid-cols-1 md:grid-cols-3">
         <StatCard
-          label="GM報酬"
-          icon={Users}
-          value={formatCurrency(totalGmCost)}
-          sub="GMへの支払い"
+          label="変動費（開催済み）"
+          icon={CreditCard}
+          value={formatCurrency(variableCost)}
+          sub={<ItemRows items={variableItems} />}
         />
 
         <StatCard
-          label="FC料金"
+          label="固定費"
           icon={Store}
-          value={formatCurrency(totalFcCost)}
-          sub="公演ごとのFC料金"
-        />
-
-        <StatCard
-          label="ライセンス"
-          icon={BookOpen}
-          value={formatCurrency(totalLicenseCost)}
-          sub="作者への支払い"
+          value={formatCurrency(totalFixedCost)}
+          sub={fixedItems.length > 0 ? <ItemRows items={fixedItems} /> : '登録なし'}
         />
 
         <StatCard
@@ -235,7 +262,7 @@ const SummaryCardsBase: React.FC<SummaryCardsProps> = ({
           sub={
             <>
               {(productionCostBreakdown.length > 0 || propsCostBreakdown.length > 0 || adjustmentEntries.length > 0) && (
-                <div className="space-y-0.5 max-h-16 sm:max-h-20 md:max-h-24 overflow-y-auto">
+                <div className="space-y-0.5 max-h-40 overflow-y-auto">
                   {productionCostBreakdown.map((item, index) => (
                     <div
                       key={`prod-${index}`}
@@ -292,39 +319,10 @@ const SummaryCardsBase: React.FC<SummaryCardsProps> = ({
               )}
               {totalAdjustmentIncome > 0 && (
                 <div className="mt-0.5 text-muted-foreground">
-                  収入 +{formatCurrency(totalAdjustmentIncome)} は総売上に計上
+                  収入 +{formatCurrency(totalAdjustmentIncome)} は売上に計上
                 </div>
               )}
             </>
-          }
-        />
-      </div>
-
-      {/* 第3行: 固定費 */}
-      <div className="grid gap-2 sm:gap-2 md:gap-3 md:gap-4 grid-cols-1">
-        <StatCard
-          label="固定費"
-          icon={Store}
-          value={formatCurrency(totalFixedCost)}
-          sub={
-            fixedCostBreakdown.length > 0 ? (
-              <div className="space-y-0.5 max-h-12 overflow-y-auto">
-                {(() => {
-                  // 項目ごとに合計を計算
-                  const itemTotals = fixedCostBreakdown.reduce((acc, item) => {
-                    acc[item.item] = (acc[item.item] || 0) + item.amount
-                    return acc
-                  }, {} as Record<string, number>)
-
-                  return Object.entries(itemTotals).map(([item, total], index) => (
-                    <div key={index} className="flex justify-between gap-1">
-                      <span className="truncate">{item}:</span>
-                      <span className="flex-shrink-0">{formatCurrency(total)}</span>
-                    </div>
-                  ))
-                })()}
-              </div>
-            ) : undefined
           }
         />
       </div>

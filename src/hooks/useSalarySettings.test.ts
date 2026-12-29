@@ -313,3 +313,23 @@ it('同じタイトルが別作品IDに対応する時は旧公演を推測せ�
   mock.from.mockImplementation(table=>query(table==='staff'?[{id:'0',name:'メイン',role:['gm'],stores:['store-a']}]:table==='organization_scenarios_with_master'?[]:table==='salary_settings_history'?(historyCalls++===0?old:[]):rows))
   expect((await fetchSalaryData(2020,1,[])).unresolvedEvents).toHaveLength(1)
 })
+
+describe('今日以降の公演は粗利に入れず見込みに分ける', () => {
+  it('開催済みだけで粗利を出し、満席と満席でない公演を分ける', () => {
+    const base = { store_id: 'store-a', scenario: '作品', category: 'open', gms: [], is_cancelled: false, scenarios: { duration: 180, license_amount: 1000 } }
+    const rows = [
+      { ...base, id: 'past', date: '2020-01-10', revenue: 10000, current_participants: 2, max_participants: 8 },
+      { ...base, id: 'full', date: '2099-01-10', revenue: 20000, current_participants: 8, max_participants: 8 },
+      { ...base, id: 'private', date: '2099-01-11', category: 'private', revenue: 30000, current_participants: 1, max_participants: 8 },
+      { ...base, id: 'open', date: '2099-01-12', revenue: 6000, current_participants: 3, max_participants: 8 },
+    ]
+    const report = calculateSalesData(rows as any, stores as any, new Date('2020-01-01'), new Date('2099-01-31'), [], createSalarySettingsResolver([old]), new Map())
+    expect(report.heldRevenue).toBe(10000)
+    expect(report.upcomingFull).toMatchObject({ count: 2, revenue: 50000 })
+    expect(report.upcomingNotFull).toMatchObject({ count: 1, revenue: 6000 })
+    expect(report.heldLicenseCost).toBe(report.totalLicenseCost - report.upcomingFull!.licenseCost - report.upcomingNotFull!.licenseCost)
+    expect(report.heldGmCost).toBe(report.totalGmCost - report.upcomingFull!.gmCost - report.upcomingNotFull!.gmCost)
+    expect(report.netProfit).toBe(report.heldRevenue! - report.heldVariableCost! - report.totalFixedCost)
+    expect(report.variableCostBreakdown.map(item => item.category)).toEqual(expect.arrayContaining(['ライセンス料', 'GM報酬']))
+  })
+})

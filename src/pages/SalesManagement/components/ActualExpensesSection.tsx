@@ -97,9 +97,10 @@ export const ActualExpensesSection: React.FC<ActualExpensesSectionProps> = ({ da
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-sm">見込みと実績</p>
-        <div className="flex gap-2">
+      {/* ボタンは見出しのすぐ横（右端の丸いボタンと重ならないように） */}
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="text-sm mr-2">見込みと実績</p>
+        <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" onClick={() => setDialogKind('income')}>
             <Plus className="h-4 w-4 mr-1" aria-hidden="true" />
             実際の入金を入力
