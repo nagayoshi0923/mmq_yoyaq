@@ -85,7 +85,7 @@ export function BlogList() {
 
   return (
     <div className="booking-shell min-h-screen bg-muted/40">
-      <Header />
+      <Header widthClassName="max-w-4xl px-3.5 sm:px-4" />
       <main className="mx-auto max-w-4xl space-y-4 px-3.5 py-4 sm:px-4 md:py-6">
         <p className="text-xs text-muted-foreground">
           <Link to={org ? `/${org}` : '/'} className="hover:underline">{org ? 'トップ' : 'MMQ'}</Link> ＞ 特集
