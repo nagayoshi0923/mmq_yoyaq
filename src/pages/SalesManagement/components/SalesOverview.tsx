@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { logger } from '@/utils/logger'
 import { SalesData } from '@/types'
 import { SummaryCards } from './SummaryCards'
+import { ActualExpensesSection } from './ActualExpensesSection'
 import { EventListCard } from './EventListCard'
 import { SalesChart } from './SalesChart'
 import { ExportButtons } from './ExportButtons'
@@ -464,6 +465,18 @@ export const SalesOverview: React.FC<SalesOverviewProps> = ({
           onAdjustmentEdit={handleEditAdjustment}
         />
           </div>
+
+          {/* 見込みと実績（実際の出金は組織の管理者だけが見られる） */}
+          {!isFranchiseOnly && (
+            <div className="mb-4 sm:mb-6">
+              <ActualExpensesSection
+                dateRange={dateRange}
+                totalRevenue={salesData.totalRevenue}
+                estimatedExpenses={salesData.totalVariableCost + salesData.totalFixedCost}
+                isStoreFiltered={selectedStoreIds.length > 0}
+              />
+            </div>
+          )}
 
           {/* 実施公演リスト */}
           <div className="mb-4 sm:mb-6">
