@@ -51,7 +51,7 @@ it('conflictAsFull: 他の公演と重なる枠は「満席」で押せず理由
  await act(async()=>{full1.click();full2.click()})
  expect(host.querySelector('[role=status]')).toBeNull();expect(toggle).not.toHaveBeenCalled()
  const closed=byLabel('2026-11-03 夜 選択不可（この店舗はこの時間帯の貸切を受け付けていません）')!
- expect(closed.disabled).toBe(false);expect(closed.textContent).toContain('この店舗はこの時間帯の貸切を受け付けていません')
+ expect(closed.disabled).toBe(false);expect(closed.textContent).toContain('受付時間外')
  await act(async()=>closed.click())
  expect(host.querySelector('[role=status]')?.textContent).toBe('11/03 夜: この店舗はこの時間帯の貸切を受け付けていません');expect(toggle).not.toHaveBeenCalled()
  await act(async()=>byLabel('2026-11-04 夜')!.click());expect(toggle).toHaveBeenCalledExactlyOnceWith('2026-11-04',slot)
@@ -65,6 +65,7 @@ it('conflictAsFull でも受付締切前の日は締切の理由を出す', asyn
  const host=document.createElement('div'),root=createRoot(host)
  const slot={key:'evening' as const,label:'夜' as const,startTime:'19:00',endTime:'23:00'}
  await act(async()=>root.render(<PrivateBookingSlotGrid currentMonth={new Date(2026,10,1)} onMonthChange={()=>{}} isPrevMonthDisabled availableDates={['2026-11-01']} slotsByDate={{'2026-11-01':[slot]}} selectedSlots={[]} onSlotToggle={()=>{}} maxSelections={100} unavailableReasons={{'2026-11-01-夜':'受付締切を過ぎています'}} isTooSoon={()=>true} compact conflictAsFull />))
- expect(host.textContent).not.toContain('満席');expect(host.textContent).toContain('受付締切を過ぎています')
+ expect(host.textContent).not.toContain('満席');expect(host.textContent).toContain('締切済み')
+ expect(host.querySelector('button[aria-label="2026-11-01 夜 選択不可（受付締切を過ぎています）"]')).toBeTruthy()
  await act(async()=>root.unmount())
 })

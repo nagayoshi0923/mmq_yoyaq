@@ -366,3 +366,10 @@ html, body {
 .sidebar-items-enter {
   animation: sidebar-items-in 180ms ease-out both;
 }
+
+/* お客様画面の上の帯（MMQ／組織名）は画面の上に残す（2026-12-09 えいきち「ヘッダーは新の方がよかった」）。
+   その下で止まる帯（作品ページの作品名の帯・カタログの絞り込み・マイページのタブなど）は、上の帯があるページだけ帯の高さ分ずらす */
+.below-site-header { top: 0; }
+/* html・body が overflow-x: hidden だとスクロール枠が変わり、上に残す帯が効かない。お客様画面だけ clip にする */
+html:has([data-testid="customer-header"]), body:has([data-testid="customer-header"]) { overflow-x: clip; }
+body:has([data-testid="customer-header"]) .below-site-header { top: 3rem; }

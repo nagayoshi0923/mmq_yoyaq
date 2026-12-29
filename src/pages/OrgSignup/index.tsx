@@ -295,7 +295,8 @@ export default function OrgSignup() {
         const { error: claimError } = await orgSignupRpcApi.claimAsAdmin({
           p_claim_token: claimToken,
           p_org_id:     newOrg.id,
-          p_admin_name: user?.email ?? '',
+          // スタッフ名はお客様として登録済みの名前を使う（無ければメールの @ より前を DB 側で使う）
+          p_admin_name: user?.customerName || user?.name || user?.staffName || '',
         })
         if (claimError) {
           if (createdOrgId) await rollbackOrganization(createdOrgId, claimToken)

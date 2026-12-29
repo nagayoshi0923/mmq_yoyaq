@@ -11,6 +11,7 @@ export { FAQPage } from './FAQPage'
 export { GuidePage } from './GuidePage'
 export { CancelPolicyPage } from './CancelPolicyPage'
 export { StoreListPage } from './StoreListPage'
+export { StoreDetailPage } from './StoreDetailPage'
 export { AboutPage } from './AboutPage'
 
 // 組織向けページ

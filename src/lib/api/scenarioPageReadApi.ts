@@ -207,6 +207,14 @@ export const scenarioDetailGlobalReadApi = {
     return supabase.from('stores_public').select('id, name, short_name, color, region, public_name, is_temporary, temporary_venue_names').in('id', storeIds)
   },
 
+  /** 組織の公開店舗（臨時会場は除く）。作品紹介の「遊べる店舗」をエリアごとに分けるのに使う */
+  async listPublicStoresByOrganizations(organizationIds: string[]) {
+    return supabase.from('stores_public')
+      .select('id, name, short_name, region, public_name, is_temporary, organization_id, status')
+      .in('organization_id', organizationIds)
+      .eq('is_temporary', false)
+  },
+
   /** メールで顧客の id（1件） */
   async findCustomerIdByEmail(email: string) {
     return supabase.from('customers').select('id').eq('email', email).maybeSingle()

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { renderSeoShell, hasPublicStore, SEO_BOOT_TIMEOUT_MS } from '../../api/_lib/seoShell'
+import { renderSeoShell, hasPublicStore, SEO_BOOT_TIMEOUT_MS, serializeJsonLd } from '../../api/_lib/seoShell'
 import routes from '../../vercel.json'
 const { query, results } = vi.hoisted(() => ({ query: {} as Record<string, any>, results: [] as any[] }))
 vi.mock('../../api/_lib/db.js', () => ({ db: { from: () => query } }))
@@ -7,7 +7,7 @@ vi.mock('node:fs', () => ({ copyFileSync: vi.fn(), unlinkSync: vi.fn(), readFile
 import handler from '../../api/seo'
 beforeEach(() => {
   results.length = 0
-  for (const method of ['select', 'eq', 'not', 'order', 'limit']) query[method] = vi.fn(() => query)
+  for (const method of ['select', 'eq', 'not', 'order', 'limit', 'in', 'gte', 'lte']) query[method] = vi.fn(() => query)
   query.maybeSingle = vi.fn(async () => results.shift())
   query.then = (resolve: any) => Promise.resolve(results.shift()).then(resolve)
 })
@@ -91,5 +91,81 @@ describe('公開SEO', () => {
   it('認証・クーポン等の既存入口をDBに依存させない', async () => {
     const res=response();await handler({method:'GET',query:{kind:'org',slug:'coupon-claim'}} as any,res)
     expect(res.code).toBe(200);expect(res.headers['X-Robots-Tag']).toBe('noindex');expect(query.eq).not.toHaveBeenCalled()
+  })
+
+  it('構造化データは </script> で抜けないように書く（#1362）', () => {
+    const json=serializeJsonLd({name:'</script><script>alert(1)</script>'})
+    expect(json).not.toContain('</script>')
+    expect(JSON.parse(json).name).toBe('</script><script>alert(1)</script>')
+    const html=renderSeoShell('<head><title>old</title></head><div id="root"></div>', {title:'t',description:'d',canonical:'https://mmq.game/',body:'',jsonLd:[{'@type':'WebSite'}]})
+    expect(html).toContain('<script type="application/ld+json">{"@type":"WebSite"}</script>')
+  })
+  it('作品ページに公演している団体と直近の公開公演（JST・空席）を出し、Event の構造化データを付ける（#1360・#1362）', async () => {
+    const orgs={data:[{id:'o1',slug:'qw',name:'クインズワルツ'}],error:null}
+    const stores={data:[{id:'s1',organization_id:'o1',name:'クインズワルツ高田馬場店',address:'東京都新宿区高田馬場4-2-31',status:'active'}],error:null}
+    results.push(
+      {data:{id:'os1',organization_id:'o1',title:'作品',description:'あらすじ',author:'作者'},error:null},
+      orgs, stores,
+      {data:[{id:'os1',organization_id:'o1'}],error:null},
+      {data:[
+        {id:'e1',date:'2026-12-12',start_time:'20:00:00',store_id:'s1',organization_id:'o1',organization_scenario_id:'os1',max_participants:6,current_participants:2},
+        {id:'e2',date:'2026-12-13',start_time:'13:00:00',store_id:'s1',organization_id:'o1',organization_scenario_id:'os1',max_participants:6,current_participants:6},
+      ],error:null},
+    )
+    const res=response(); await handler({method:'GET',query:{kind:'scenario',slug:'work'}} as any,res)
+    expect(res.code).toBe(200)
+    expect(res.html).toContain('この作品を公演している団体')
+    expect(res.html).toContain('<a href="/qw">クインズワルツ</a>')
+    expect(res.html).toContain('12/12(土) 20:00 クインズワルツ・高田馬場店（空席あり）')
+    expect(res.html).toContain('12/13(日) 13:00 クインズワルツ・高田馬場店（満席）')
+    expect(res.html).toContain('"startDate":"2026-12-12T20:00:00+09:00"')
+    expect(res.html).toContain('"availability":"https://schema.org/SoldOut"')
+    expect(query.in).toHaveBeenCalledWith('category',['open','offsite'])
+    expect(query.not).toHaveBeenCalledWith('is_private_booking','is',true)
+  })
+  it('公開公演が無い作品は「現在公開中の日程はありません」、読めないときは予約画面へ案内する', async () => {
+    results.push({data:{id:'os1',organization_id:'o1',title:'作品'},error:null},{data:[],error:null},{data:[],error:null},{data:[],error:null},{data:[],error:null})
+    let res=response(); await handler({method:'GET',query:{kind:'scenario',slug:'work'}} as any,res)
+    expect(res.html).toContain('現在公開中の日程はありません')
+    results.length=0
+    results.push({data:{id:'os1',organization_id:'o1',title:'作品'},error:null},{data:null,error:{message:'outage'}})
+    res=response(); await handler({method:'GET',query:{kind:'scenario',slug:'work'}} as any,res)
+    expect(res.code).toBe(200); expect(res.html).toContain('公演日程・空席は予約画面でご確認ください')
+  })
+  it('店舗ページ・エリアページ（事務所は出さない。無い店舗は404）（#1361）', async () => {
+    const orgs={data:[{id:'o1',slug:'qw',name:'クインズワルツ'}],error:null}
+    const stores={data:[
+      {id:'s1',organization_id:'o1',name:'クインズワルツ高田馬場店',address:'東京都新宿区高田馬場4-2-31',access_info:'高田馬場駅 徒歩5分',status:'active'},
+      {id:'s2',organization_id:'o1',name:'馬場オフィス',address:'東京都新宿区1',status:'active',ownership_type:'office'},
+    ],error:null}
+    results.push(orgs, stores, {data:[{id:'e1',date:'2026-12-12',start_time:'20:00:00',store_id:'s1',organization_id:'o1',organization_scenario_id:'os1',scenario:'作品',max_participants:6,current_participants:2}],error:null}, {data:[{id:'os1',slug:'work',organization_id:'o1'}],error:null})
+    let res=response(); await handler({method:'GET',query:{kind:'store',org:'qw',slug:'s1'}} as any,res)
+    expect(res.code).toBe(200)
+    expect(res.html).toContain('高田馬場駅 徒歩5分')
+    expect(res.html).toContain('<a href="/qw/scenario/work">作品</a>')
+    expect(res.html).toContain('"@type":"EntertainmentBusiness"')
+    expect(res.html).toContain('https://mmq.game/qw/store/s1')
+    results.length=0
+    results.push(orgs, stores)
+    res=response(); await handler({method:'GET',query:{kind:'store',org:'qw',slug:'s2'}} as any,res)
+    expect(res.code).toBe(404)
+    results.length=0
+    results.push(orgs, stores, {data:[],error:null})
+    res=response(); await handler({method:'GET',query:{kind:'area',pref:'東京都',city:'新宿区'}} as any,res)
+    expect(res.code).toBe(200)
+    expect(res.html).toContain('東京都新宿区のマーダーミステリー店舗・公演')
+    expect(res.html).toContain('/qw/store/s1')
+    expect(res.html).not.toContain('馬場オフィス')
+  })
+  it('FAQ ページは本文の Q&A だけを FAQPage にする（#1362）', async () => {
+    const res=response(); await handler({method:'GET',query:{kind:'faq'}} as any,res)
+    expect(res.code).toBe(200)
+    expect(res.html).toContain('"@type":"FAQPage"')
+    expect(res.html).toContain('<dt>予約はいつまでにすればいいですか？</dt>')
+  })
+  it('エリアと店舗の URL を事前描画へ回す', () => {
+    expect(routes.rewrites.some(r=>r.source==='/:org/store/:id')).toBe(true)
+    expect(routes.rewrites.findIndex(r=>r.source==='/:org/store/:id')).toBeLessThan(routes.rewrites.findIndex(r=>r.source==='/:slug'))
+    expect(routes.rewrites.some(r=>r.source==='/area/:pref/:city')).toBe(true)
   })
 })

@@ -14,6 +14,7 @@ vi.mock('./components/top/StoreSearchSection', () => ({ StoreSearchSection: () =
 vi.mock('@/lib/api', () => ({ scenarioApi: { getPublic: booking.getPublic } }))
 vi.mock('@/lib/api/publicBookingReadApi', () => ({ publicBookingReadApi: { listPrivatePauses: booking.pauses } }))
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ isStaff: false }) }))
+vi.mock('@/hooks/useOrganization', () => ({ useOrganization: () => ({ organization: null }) }))
 vi.mock('@/components/layout/Header', () => ({ Header: () => null }))
 vi.mock('@/components/layout/NavigationBar', () => ({ NavigationBar: () => null }))
 vi.mock('@/components/layout/Footer', () => ({ Footer: () => null }))

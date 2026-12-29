@@ -31,3 +31,22 @@ describe('トップの上の帯のボタン', () => {
     expect(html).toContain('grid grid-cols-2 gap-2 sm:flex sm:flex-wrap')
   })
 })
+
+describe('トップの上の帯のエリア（えいきち 2026-12-09）', () => {
+  it('全国＋都道府県を四角いボタンで並べ、選んだエリアが選択中', () => {
+    const html = renderToStaticMarkup(
+      <MemoryRouter>
+        <TopHero name="n" tagline="t" backgroundColor="#E60012" headerImageUrl={null}
+          onFirstTime={() => {}} onAccess={() => {}} onPrivate={() => {}} catalogPath="/scenario"
+          area={{ value: '東京都', options: [{ value: '東京都', label: '東京' }, { value: '埼玉県', label: '埼玉' }], onChange: () => {} }} />
+      </MemoryRouter>,
+    )
+    const area = html.slice(html.indexOf('data-testid="top-hero-area"'))
+    const chips = [...area.matchAll(/<button[^>]*aria-pressed="(true|false)"[^>]*>([^<]+)<\/button>/g)].map((m) => [m[2], m[1]])
+    expect(chips).toEqual([['全国', 'false'], ['東京', 'true'], ['埼玉', 'false']])
+  })
+
+  it('area を渡さない組織トップには出さない', () => {
+    expect(render('/queens-waltz/catalog')).not.toContain('top-hero-area')
+  })
+})

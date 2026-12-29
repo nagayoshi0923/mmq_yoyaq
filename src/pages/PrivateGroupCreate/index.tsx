@@ -573,7 +573,7 @@ export function PrivateGroupCreate() {
 
           {/* 右側サイドバー */}
           <div className="space-y-6">
-            <Card className="sticky top-4">
+            <Card className="sticky top-16">
               <CardContent className="p-4 space-y-4">
                 <h3 className="font-semibold">グループ作成の流れ</h3>
                 {scenarioParticipantMax != null && (

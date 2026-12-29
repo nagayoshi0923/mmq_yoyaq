@@ -36,7 +36,7 @@ export const bookingConfirmationReadApi = {
         reservation_number,
         schedule_event_id,
         title,
-        schedule_events!schedule_event_id (
+        schedule_events:schedule_events_customer_view!schedule_event_id (
           date,
           start_time,
           end_time,

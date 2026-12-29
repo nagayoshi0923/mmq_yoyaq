@@ -12,6 +12,11 @@ import { AlertTriangle, RefreshCw } from 'lucide-react'
 import { PrivateBookingHorizonNotice } from '@/components/private-booking/PrivateBookingHorizonNotice'
 import type { PrivateBookingHorizonState } from '@/lib/privateBookingHorizon'
 import { isWeekendOrHoliday } from '../utils/pricingUtils'
+import { addJstDays } from '@/utils/jstDate'
+import { ChipButton } from '@/components/public-top/ChipButton'
+
+/** 貸切まわりの色は紫で固定（src/lib/themePresets.ts の注記） */
+const PRIVATE_CHIP_COLOR = '#7c3aed'
 
 interface Store {
   id: string
@@ -66,6 +71,16 @@ interface PrivateBookingFormProps {
   horizon?: PrivateBookingHorizonState
   /** `${date}-${label}` → その枠が空いている店舗 id（店舗が2つ以上のとき）。表のマスに店舗名を出す */
   slotStoreIds?: Record<string, string[]>
+  /**
+   * 何日分ずつ出すか（組織トップの「貸切で遊ぶ」で 14。えいきち 2026-12-09）。
+   * 指定すると受付締切を過ぎた日は出さず、申し込める最初の日から N 日分だけ出し、「次の2週間を見る」で広げる。未指定なら月の全日
+   */
+  windowDays?: number
+  /**
+   * 希望店舗の見せ方。'select'（既定・作品ページ）は一覧を開く形＋バッジ。
+   * 'pills' は店舗を全部四角いチップで並べる（組織トップの「貸切で遊ぶ」。公演に参加するタブの店舗と同じ形。えいきち 2026-12-09）
+   */
+  storeDisplay?: 'select' | 'pills'
 }
 
 export const PrivateBookingForm = memo(function PrivateBookingForm({
@@ -87,6 +102,8 @@ export const PrivateBookingForm = memo(function PrivateBookingForm({
   onRetryAvailability,
   horizon,
   slotStoreIds,
+  windowDays,
+  storeDisplay = 'select',
 }: PrivateBookingFormProps) {
   const [weekendOnly, setWeekendOnly] = useState(false)
   const [times, setTimes] = useState<Array<'午前' | '午後' | '夜'>>(['午前', '午後', '夜'])
@@ -100,6 +117,11 @@ export const PrivateBookingForm = memo(function PrivateBookingForm({
     () => (weekendOnly ? availableDates.filter((d) => isWeekendOrHoliday(d, isCustomHoliday)) : availableDates),
     [availableDates, weekendOnly, isCustomHoliday],
   )
+
+  // 何日分ずつ出すとき: 月が変わったら最初の N 日に戻す
+  const [windowCount, setWindowCount] = useState(1)
+  const monthKey = `${currentMonth.getFullYear()}-${currentMonth.getMonth()}`
+  useEffect(() => { setWindowCount(1) }, [monthKey])
 
   // 枠ごとの空いている店舗名（選んでいる店舗の並び順。略称があれば略称）
   const storeNamesByKey = useMemo(() => {
@@ -136,6 +158,15 @@ export const PrivateBookingForm = memo(function PrivateBookingForm({
     return dateObj < deadline
   }, [deadlineDays])
 
+  const { gridDates, hasMoreInMonth } = useMemo(() => {
+    if (!windowDays) return { gridDates: shownDates, hasMoreInMonth: false }
+    const open = shownDates.filter((d) => !isTooSoon(d))
+    if (open.length === 0) return { gridDates: open, hasMoreInMonth: false }
+    const until = addJstDays(open[0], windowDays * windowCount - 1)
+    const inWindow = open.filter((d) => d <= until)
+    return { gridDates: inWindow, hasMoreInMonth: inWindow.length < open.length }
+  }, [windowDays, windowCount, shownDates, isTooSoon])
+
   // Auto-select when only one store
   useEffect(() => {
     if (stores.length === 1 && selectedStoreIds.length === 0) {
@@ -145,14 +176,45 @@ export const PrivateBookingForm = memo(function PrivateBookingForm({
 
   return (
     <div>
-      <StoreSelector
-        stores={stores}
-        selectedStoreIds={selectedStoreIds}
-        onStoreIdsChange={onStoreIdsChange}
-        label="希望店舗を選択"
-        placeholder="店舗を選択してください"
-        selectedDisplay="badges"
-      />
+      {storeDisplay === 'pills' ? (
+        <div>
+          <h3 className="ts-label">希望店舗を選択</h3>
+          <div className="mt-1 flex flex-wrap gap-1.5" role="group" aria-label="希望店舗" data-testid="private-store-pills">
+            {stores.length > 1 && (
+              <ChipButton
+                selected={stores.every((st) => selectedStoreIds.includes(st.id))}
+                primaryColor={PRIVATE_CHIP_COLOR} selectedStyle="fill"
+                onClick={() => onStoreIdsChange(stores.map((st) => st.id))}
+              >
+                すべて
+              </ChipButton>
+            )}
+            {stores.map((st) => {
+              const on = selectedStoreIds.includes(st.id)
+              return (
+                <ChipButton
+                  key={st.id}
+                  selected={on}
+                  primaryColor={PRIVATE_CHIP_COLOR} selectedStyle="fill"
+                  onClick={() => onStoreIdsChange(on ? selectedStoreIds.filter((id) => id !== st.id) : [...selectedStoreIds, st.id])}
+                >
+                  {st.name}
+                </ChipButton>
+              )
+            })}
+          </div>
+          {selectedStoreIds.length === 0 && <p className="mt-1 text-xs text-muted-foreground">店舗を1つ以上選ぶと、空いている日時が出ます。</p>}
+        </div>
+      ) : (
+        <StoreSelector
+          stores={stores}
+          selectedStoreIds={selectedStoreIds}
+          onStoreIdsChange={onStoreIdsChange}
+          label="希望店舗を選択"
+          placeholder="店舗を選択してください"
+          selectedDisplay="badges"
+        />
+      )}
 
       <h3 className="ts-label mt-4">希望日程を選択</h3>
       {deadlineDays > 0 && (
@@ -162,31 +224,16 @@ export const PrivateBookingForm = memo(function PrivateBookingForm({
       )}
 
       <div className="mb-2 mt-1 flex flex-wrap items-center gap-1.5" role="group" aria-label="日にちと時間帯で絞る" data-testid="private-booking-filters">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          aria-pressed={weekendOnly}
-          onClick={() => setWeekendOnly((v) => !v)}
-          className={`h-8 px-3 text-xs ${weekendOnly ? 'border-purple-600 bg-purple-600 text-white hover:bg-purple-700 hover:text-white' : ''}`}
-        >
+        <ChipButton selected={weekendOnly} primaryColor={PRIVATE_CHIP_COLOR} selectedStyle="fill" onClick={() => setWeekendOnly((v) => !v)}>
           土日祝だけ
-        </Button>
+        </ChipButton>
         <span className="mx-0.5 h-5 w-px bg-border" aria-hidden="true" />
         {TIME_FILTERS.map(({ label, text }) => {
           const on = times.includes(label)
           return (
-            <Button
-              key={label}
-              type="button"
-              variant="outline"
-              size="sm"
-              aria-pressed={on}
-              onClick={() => toggleTime(label)}
-              className={`h-8 px-3 text-xs ${on ? 'border-purple-600 bg-purple-600 text-white hover:bg-purple-700 hover:text-white' : ''}`}
-            >
+            <ChipButton key={label} selected={on} primaryColor={PRIVATE_CHIP_COLOR} selectedStyle="fill" onClick={() => toggleTime(label)}>
               {text}
-            </Button>
+            </ChipButton>
           )
         })}
       </div>
@@ -222,7 +269,7 @@ export const PrivateBookingForm = memo(function PrivateBookingForm({
         onMonthChange={onMonthChange}
         isPrevMonthDisabled={isPrevMonthDisabled}
         isNextMonthDisabled={isNextMonthDisabled}
-        availableDates={shownDates}
+        availableDates={gridDates}
         columns={times}
         storeNamesByKey={storeNamesByKey}
         hideSlotLabel
@@ -237,6 +284,17 @@ export const PrivateBookingForm = memo(function PrivateBookingForm({
         isTooSoon={isTooSoon}
         loading={loading}
       />
+      )}
+      {windowDays && hasMoreInMonth && !availabilityError && !(horizon && horizon.days === null) && (
+        <Button
+          type="button"
+          variant="outline"
+          className="mt-2 w-full border-purple-300 text-purple-700 hover:bg-purple-50"
+          onClick={() => setWindowCount((n) => n + 1)}
+          data-testid="private-booking-next-window"
+        >
+          次の2週間を見る
+        </Button>
       )}
     </div>
   )

@@ -508,7 +508,7 @@ export function PlatformScenarioSearch() {
       </section>
 
       {/* 検索・フィルター */}
-      <div className="bg-white border-b sticky top-0 z-10">
+      <div className="bg-white border-b sticky below-site-header z-10">
         <div className="container mx-auto max-w-7xl px-4 py-3">
           <div className="flex gap-2 items-center">
             <div className="relative flex-1">

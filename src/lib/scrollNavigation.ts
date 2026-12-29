@@ -16,7 +16,13 @@ const DIALOG_QUERY_PARAMS = ['event', 'count'] as const
  */
 const SEARCH_FILTER_QUERY_PARAMS = ['when', 'date', 'stores', 'avail', 'beginner', 'area', 'view', 'people'] as const
 
-export const NON_NAVIGATION_QUERY_PARAMS: readonly string[] = [...DIALOG_QUERY_PARAMS, ...SEARCH_FILTER_QUERY_PARAMS]
+/**
+ * 組織トップ「貸切で遊ぶ」で選んだ作品（?work=）。同じトップの中で空き枠を開く・閉じるだけ。
+ * 2026-12-09 えいきち「作品を選び直すと画面の上にスクロールされる」で追加。
+ */
+const IN_PAGE_PANEL_QUERY_PARAMS = ['work'] as const
+
+export const NON_NAVIGATION_QUERY_PARAMS: readonly string[] = [...DIALOG_QUERY_PARAMS, ...SEARCH_FILTER_QUERY_PARAMS, ...IN_PAGE_PANEL_QUERY_PARAMS]
 
 export function stripNonNavigationParams(search: string): string {
   if (!search) return ''
