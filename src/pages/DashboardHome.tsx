@@ -488,7 +488,7 @@ export function DashboardHome({ onPageChange }: DashboardHomeProps) {
         </StatGrid>
       </section>
 
-{/* 6. 今月の収支（実際の入金・出金を項目ごと）: 組織の管理者だけ */}
+      {/* 6. 今月の収支（実際の入金・出金を項目ごと）: 組織の管理者だけ */}
       {user?.role === 'admin' && <MonthlyBalanceSection />}
 
       {/* 公演編集ダイアログ */}
