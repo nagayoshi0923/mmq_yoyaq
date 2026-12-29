@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkTimeOverlapWithPreparation, computePlacedStartTimeWithPreparation } from '@/utils/eventOperationUtils'
+import { checkTimeOverlapWithPreparation, computePlacedStartTimeWithPreparation, requiredGapMinutes } from '@/utils/eventOperationUtils'
 import { withPreparationAndCleanup, type ScheduleEventLike } from '@/lib/privateBookingSlotAvailability'
 import { hasStoreTimeConflict } from '@/pages/PrivateBookingManagement/utils/privateBookingConflicts'
 import { resolveCleanupMinutes, type PreparationSettings } from '../../supabase/functions/_shared/preparation-settings'
@@ -48,5 +48,16 @@ describe('片付け時間', () => {
     const candidate = { date: '2027-01-10', startTime: '14:00', endTime: '17:00' } as never
     expect(hasStoreTimeConflict(candidate, event, 'req', 'st', 'm', settings)).toBe(true)
     expect(hasStoreTimeConflict(candidate, event, 'req', 'st', 'm', { ...settings, cleanup: undefined })).toBe(false)
+  })
+})
+
+describe('requiredGapMinutes（間隔不足の文言に出す分数）', () => {
+  it('理由に書かれた必要分数を取り出す（片付け30＋準備60）', () => {
+    expect(requiredGapMinutes('間隔不足（前の公演の後に90分必要）')).toBe(90)
+    expect(requiredGapMinutes('13:00〜17:00（間隔不足（次の公演の前に75分必要））')).toBe(75)
+  })
+  it('読み取れないときは標準の60分', () => {
+    expect(requiredGapMinutes(undefined)).toBe(60)
+    expect(requiredGapMinutes('時間が重複')).toBe(60)
   })
 })

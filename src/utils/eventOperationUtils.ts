@@ -148,3 +148,13 @@ export function checkTimeOverlapWithPreparation(start1: string,end1: string,star
 export function computePlacedStartTimeWithPreparation(defaultStart: string, events: Array<{ start_time: string; end_time?: string | null; cleanup_minutes?: number | null }>, preparation: number) {
   return computePlacedStartTime(defaultStart,events,preparation-PRIVATE_BOOKING_EVENT_INTERVAL_MINUTES)
 }
+
+/**
+ * 間隔不足の理由（例: "間隔不足（前の公演の後に90分必要）"）から、あけるべき分数を取り出す。
+ * 片付け時間・準備時間は作品や店舗で変わるため、画面の文言は固定の60分ではなくこの値を出す。
+ * 読み取れないときは貸切の標準間隔（60分）。
+ */
+export function requiredGapMinutes(reason: string | undefined | null): number {
+  const m = reason?.match(/(\d+)分必要/)
+  return m ? Number(m[1]) : PRIVATE_BOOKING_EVENT_INTERVAL_MINUTES
+}
