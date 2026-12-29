@@ -1,8 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { logger } from '@/utils/logger'
 import { SalesData } from '@/types'
-import { SummaryCards } from './SummaryCards'
-import { ActualExpensesSection } from './ActualExpensesSection'
+import { SalesBalanceOverview } from './SalesBalanceOverview'
 import { EventListCard } from './EventListCard'
 import { SalesChart } from './SalesChart'
 import { ExportButtons } from './ExportButtons'
@@ -437,53 +436,18 @@ export const SalesOverview: React.FC<SalesOverviewProps> = ({
       {/* サマリーカード */}
       {!loading && salesData ? (
         <>
+          {/* 概要（2列: 収入と支出。上に差し引き、下に見込み） */}
           <div className="mb-4 sm:mb-6">
-        <SummaryCards
-          totalRevenue={salesData.totalRevenue}
-          averageRevenue={salesData.averageRevenuePerEvent}
-          totalEvents={salesData.totalEvents}
-          upcomingEventCount={salesData.upcomingEventCount}
-          upcomingRevenue={salesData.upcomingRevenue}
-          upcomingFull={salesData.upcomingFull}
-          upcomingNotFull={salesData.upcomingNotFull}
-          heldNotFull={salesData.heldNotFull}
-          heldRevenue={salesData.heldRevenue}
-          heldLicenseCost={salesData.heldLicenseCost}
-          heldGmCost={salesData.heldGmCost}
-          heldVariableCost={salesData.heldVariableCost}
-          storeCount={salesData.storeRanking.length}
-          totalLicenseCost={salesData.totalLicenseCost}
-          totalGmCost={salesData.totalGmCost}
-          totalProductionCost={salesData.totalProductionCost}
-          totalPropsCost={salesData.totalPropsCost}
-          totalFcCost={salesData.totalFcCost}
-          totalFixedCost={salesData.totalFixedCost}
-          fixedCostBreakdown={salesData.fixedCostBreakdown}
-          productionCostBreakdown={salesData.productionCostBreakdown}
-          propsCostBreakdown={salesData.propsCostBreakdown}
-          totalVariableCost={salesData.totalVariableCost}
-          variableCostBreakdown={salesData.variableCostBreakdown}
-          totalAdjustmentIncome={salesData.totalAdjustmentIncome}
-          totalAdjustmentExpense={salesData.totalAdjustmentExpense}
-          adjustmentEntries={salesData.adjustmentEntries}
-          netProfit={salesData.netProfit}
-          onProductionCostClick={handleAddProductionCost}
-          onProductionCostEdit={handleEditProductionCost}
-          onAdjustmentEdit={handleEditAdjustment}
-        />
+            <SalesBalanceOverview
+              salesData={salesData}
+              dateRange={dateRange}
+              showActual={!isFranchiseOnly}
+              isStoreFiltered={selectedStoreIds.length > 0 && !stores.every(store => selectedStoreIds.includes(store.id))}
+              onProductionCostClick={handleAddProductionCost}
+              onProductionCostEdit={handleEditProductionCost}
+              onAdjustmentEdit={handleEditAdjustment}
+            />
           </div>
-
-          {/* 見込みと実績（実際の出金は組織の管理者だけが見られる） */}
-          {!isFranchiseOnly && (
-            <div className="mb-4 sm:mb-6">
-              <ActualExpensesSection
-                dateRange={dateRange}
-                totalRevenue={salesData.totalRevenue}
-                estimatedExpenses={salesData.totalVariableCost + salesData.totalFixedCost}
-                isStoreFiltered={selectedStoreIds.length > 0 && !stores.every(store => selectedStoreIds.includes(store.id))}
-              />
-            </div>
-          )}
 
           {/* 実施公演リスト */}
           <div className="mb-4 sm:mb-6">
