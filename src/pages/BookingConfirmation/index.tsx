@@ -331,7 +331,7 @@ export function BookingConfirmation({
   if (waitlistSuccess) {
     return (
       <div className="booking-shell min-h-screen bg-background overflow-x-clip">
-        <Header />
+        <Header widthClassName="max-w-7xl px-4" />
         <NavigationBar currentPage={bookingBasePath} />
         <div className="container mx-auto max-w-7xl px-4 py-12">
           <Card className="max-w-md mx-auto">
@@ -365,7 +365,7 @@ export function BookingConfirmation({
   if (success) {
     return (
       <div className="booking-shell min-h-screen bg-background overflow-x-clip">
-        <Header />
+        <Header widthClassName="max-w-7xl px-4" />
         <NavigationBar currentPage={bookingBasePath} />
         
         <div className="container mx-auto max-w-7xl px-4 py-12">
@@ -481,7 +481,7 @@ export function BookingConfirmation({
 
   return (
     <div className="booking-shell min-h-screen bg-background overflow-x-clip">
-      <Header />
+      <Header widthClassName="max-w-7xl px-4" />
       <NavigationBar currentPage={bookingBasePath} />
 
       {/* 戻るボタン */}

@@ -230,7 +230,7 @@ export function PrivateGroupCreate() {
   if (!user) {
     return (
       <div className="min-h-screen bg-background">
-        <Header />
+        <Header widthClassName="max-w-3xl px-4" />
         <NavigationBar currentPage={bookingBasePath} />
         <div className="container mx-auto max-w-3xl px-4 py-12">
           <Card>
@@ -266,7 +266,7 @@ export function PrivateGroupCreate() {
   if (loadingData) {
     return (
       <div className="min-h-screen bg-background">
-        <Header />
+        <Header widthClassName="max-w-3xl px-4" />
         <NavigationBar currentPage={bookingBasePath} />
         <div className="container mx-auto max-w-3xl px-4 py-12">
           <div className="text-center text-muted-foreground">読み込み中...</div>
@@ -278,7 +278,7 @@ export function PrivateGroupCreate() {
   if (!scenarioId || !scenario) {
     return (
       <div className="min-h-screen bg-background">
-        <Header />
+        <Header widthClassName="max-w-3xl px-4" />
         <NavigationBar currentPage={bookingBasePath} />
         <div className="container mx-auto max-w-3xl px-4 py-12">
           <Card>
@@ -312,7 +312,7 @@ export function PrivateGroupCreate() {
   if (createdGroup) {
     return (
       <div className="min-h-screen bg-background">
-        <Header />
+        <Header widthClassName="max-w-3xl px-4" />
         <NavigationBar currentPage={bookingBasePath} />
         <div className="container mx-auto max-w-3xl px-4 py-12">
           <Card className="border-2 border-purple-200 bg-purple-50">
@@ -372,7 +372,7 @@ export function PrivateGroupCreate() {
 
   return (
     <div className="min-h-screen bg-background overflow-x-clip">
-      <Header />
+      <Header widthClassName="max-w-5xl px-4" />
       <NavigationBar currentPage={bookingBasePath} />
 
       <div className="bg-background border-b">

@@ -44,6 +44,11 @@ interface HeaderProps {
    * admin: 管理画面用（これまでの赤いバー）
    */
   variant?: 'customer' | 'admin'
+  /**
+   * お客様用ヘッダーの中身の幅。ページ本文の外枠と同じ max-w-* と左右の余白（px-*）を渡し、左右の端をそろえる
+   * （えいきち 2026-12-29「ヘッダー幅がずれてる」）。省略時は max-w-5xl px-4。
+   */
+  widthClassName?: string
 }
 
 /** localStorage に残っている訪問組織（slug が一致するときだけ、名前を先に出してチラつきを減らす） */
@@ -59,7 +64,7 @@ function readCachedVisitedOrg(slug: string | null): { slug: string; name: string
   }
 }
 
-export const Header = memo(function Header({ onPageChange, backgroundColor, variant = 'customer' }: HeaderProps) {
+export const Header = memo(function Header({ onPageChange, backgroundColor, variant = 'customer', widthClassName = 'max-w-5xl px-4' }: HeaderProps) {
   const navigate = useNavigate()
   const { user, signOut } = useAuth()
   const { organization: staffOrganization, organizationId } = useOrganization()
@@ -200,8 +205,7 @@ export const Header = memo(function Header({ onPageChange, backgroundColor, vari
         style={{ zIndex: 40, ...(onOrg ? { backgroundColor: backgroundColor ?? themePreset.primary } : {}) }}
         data-testid="customer-header"
       >
-        {/* MMQ 全体トップ（/）だけ中身を 1200px に広げたので、ヘッダーも同じ幅にそろえる（えいきち 2026-12-26） */}
-        <div className={`mx-auto flex h-full ${location.pathname === '/' ? 'max-w-[1200px]' : 'max-w-5xl'} items-center justify-between gap-2 px-4`}>
+        <div className={`mx-auto flex h-full ${widthClassName} items-center justify-between gap-2`}>
           {urlOrg ? (
             <div className="flex min-w-0 items-baseline gap-3">
               <button

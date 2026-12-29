@@ -116,7 +116,7 @@ export function FAQPage({ organizationSlug: propSlug }: FAQPageProps = {}) {
 
   if (loading) {
     return (
-      <PublicLayout>
+      <PublicLayout headerWidthClassName="max-w-4xl px-4">
         <div className="flex items-center justify-center py-24">
           <div className="animate-spin h-8 w-8 border-4 border-t-transparent rounded-full" style={{ borderColor: `${THEME.primary} transparent ${THEME.primary} ${THEME.primary}` }} />
         </div>
@@ -125,7 +125,7 @@ export function FAQPage({ organizationSlug: propSlug }: FAQPageProps = {}) {
   }
 
   return (
-    <PublicLayout organizationSlug={slug} organizationName={organizationName || undefined}>
+    <PublicLayout headerWidthClassName="max-w-4xl px-4" organizationSlug={slug} organizationName={organizationName || undefined}>
       <JsonLd data={buildFaqJsonLd(allFAQ.map((item) => ({ question: item.question, answer: item.answer })))} />
       {/* ヒーロー */}
       <section 

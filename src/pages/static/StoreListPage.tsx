@@ -96,7 +96,7 @@ export function StoreListPage({ areaPrefecture = null, areaCity = null }: { area
   })
 
   return (
-    <PublicLayout>
+    <PublicLayout headerWidthClassName="max-w-6xl px-4">
       {/* ヒーロー */}
       <section 
         className="relative overflow-hidden py-12"

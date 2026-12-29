@@ -106,7 +106,7 @@ export function BlogDetailPage({ slug, organizationSlug }: BlogDetailPageProps) 
   if (loading) {
     return (
       <div className="min-h-screen" style={{ backgroundColor: THEME.background }}>
-        <Header />
+        <Header widthClassName="max-w-3xl px-4" />
         <div className="flex items-center justify-center py-32">
           <Loader2 className="w-8 h-8 animate-spin text-gray-400" />
         </div>
@@ -117,7 +117,7 @@ export function BlogDetailPage({ slug, organizationSlug }: BlogDetailPageProps) 
   if (notFound || !post) {
     return (
       <div className="min-h-screen" style={{ backgroundColor: THEME.background }}>
-        <Header />
+        <Header widthClassName="max-w-3xl px-4" />
         <div className="max-w-3xl mx-auto px-4 py-16 text-center">
           <h1 className="text-2xl font-bold text-gray-900 mb-4">記事が見つかりません</h1>
           <p className="text-gray-600 mb-8">
@@ -134,7 +134,7 @@ export function BlogDetailPage({ slug, organizationSlug }: BlogDetailPageProps) 
 
   return (
     <div className="min-h-screen" style={{ backgroundColor: THEME.background }}>
-      <Header />
+      <Header widthClassName="max-w-3xl px-4" />
 
       {/* カバー画像 */}
       {post.cover_image_url && (

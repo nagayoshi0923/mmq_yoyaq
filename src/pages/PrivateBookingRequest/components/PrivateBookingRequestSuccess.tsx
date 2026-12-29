@@ -50,7 +50,7 @@ export function PrivateBookingRequestSuccess({ bookingBasePath, scenarioTitle, c
 
   return (
     <div className="booking-shell min-h-screen bg-background overflow-x-clip">
-      <Header />
+      <Header widthClassName="max-w-3xl px-4" />
       <NavigationBar currentPage={bookingBasePath} />
 
       <div className="container mx-auto max-w-3xl px-4 py-8 space-y-4" data-testid="private-request-success">

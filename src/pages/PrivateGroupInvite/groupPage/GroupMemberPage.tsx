@@ -82,7 +82,7 @@ export function GroupMemberPage({ header, status, statusExtra, onStatusAction, a
 
   return (
     <div className="h-[100dvh] flex flex-col bg-muted/40 overflow-hidden" data-testid="group-member-page" data-tab={activeTab}>
-      <Header />
+      <Header widthClassName="max-w-6xl px-4" />
       <div className="hidden lg:block">
         <NavigationBar currentPage="/" />
       </div>

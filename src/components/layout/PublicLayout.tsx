@@ -20,6 +20,8 @@ interface PublicLayoutProps {
   hideFooter?: boolean
   /** ナビゲーションバーを非表示にする */
   hideNavigation?: boolean
+  /** ヘッダーの中身の幅と左右の余白（本文の外枠と同じ max-w-* px-*） */
+  headerWidthClassName?: string
 }
 
 export function PublicLayout({ 
@@ -28,14 +30,15 @@ export function PublicLayout({
   organizationName,
   minimalFooter = false,
   hideFooter = false,
-  hideNavigation = false
+  hideNavigation = false,
+  headerWidthClassName,
 }: PublicLayoutProps) {
   const { isStaff } = useAuth()
   const shouldShowNavigation = !hideNavigation && isStaff
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
-      <Header />
+      <Header widthClassName={headerWidthClassName} />
       {shouldShowNavigation && (
         <NavigationBar currentPage={organizationSlug ? `booking/${organizationSlug}` : 'customer-booking'} />
       )}

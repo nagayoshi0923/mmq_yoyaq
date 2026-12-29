@@ -113,7 +113,7 @@ export function ForBusinessPage() {
 
   return (
     <div className="min-h-screen bg-white overflow-x-hidden">
-      <Header />
+      <Header widthClassName="max-w-[1184px] px-4" />
 
       {/* ═══ ヒーロー ═══ */}
       <section
