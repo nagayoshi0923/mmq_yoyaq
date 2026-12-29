@@ -62,8 +62,8 @@ interface SalesEvent {
   has_demo_participant?: boolean
 }
 
-/** 固定給の社員（固定費の社員1〜3で数える）。公演ごとのGM報酬からは外す */
-export const FIXED_SALARY_GM_NAMES = new Set(['ソラ'])
+/** 固定給の社員（固定費の社員1〜3で数える）。公演ごとのGM報酬からは外す（えいきち 12/30「1はい」でえなみ・さくも） */
+export const FIXED_SALARY_GM_NAMES = new Set(['えなみ', 'さく', 'ソラ'])
 
 type UpcomingSummary = { count: number; revenue: number; licenseCost: number; gmCost: number }
 
