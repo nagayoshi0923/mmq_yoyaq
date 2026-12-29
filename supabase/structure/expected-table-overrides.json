@@ -5850,6 +5850,18 @@
         "type": "text",
         "default": "'expense'::text",
         "not_null": true
+      },
+      {
+        "name": "source",
+        "type": "text",
+        "default": "'manual'::text",
+        "not_null": true
+      },
+      {
+        "name": "synced_at",
+        "type": "timestamp with time zone",
+        "default": null,
+        "not_null": false
       }
     ],
     "constraints": [
@@ -5892,6 +5904,11 @@
         "def": "PRIMARY KEY (id)",
         "name": "monthly_actual_expenses_pkey",
         "type": "p"
+      },
+      {
+        "def": "CHECK ((source = ANY (ARRAY['manual'::text, 'square'::text])))",
+        "name": "monthly_actual_expenses_source_check",
+        "type": "c"
       }
     ],
     "indexes": [
