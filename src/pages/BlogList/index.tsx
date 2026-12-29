@@ -11,31 +11,24 @@ import { Footer } from '@/components/layout/Footer'
 import { usePageMeta } from '@/hooks/usePageMeta'
 import { STATIC_PUBLIC_META } from '@/lib/seo'
 import { fetchPublicBlogPosts } from '@/lib/blogPublicFetch'
-import { getOptimizedImageUrl } from '@/utils/imageUtils'
 import { formatJstDateJa } from '@/utils/jstDate'
 import { BLOG_POST_TYPE_LABELS, BLOG_POST_TYPES, type BlogPostType, type PublicBlogPostSummary } from '@/types'
 import { cn } from '@/lib/utils'
-import { BLOG_LIST_PATH } from './paths'
-
-const TYPE_BG: Record<BlogPostType, string> = {
-  campaign: '#8A1C1C',
-  category_feature: '#1F2A44',
-  character_feature: '#2E4A5A',
-  news: '#3B3B3B',
-}
+import { CoverImage, POST_TYPE_COLOR } from '@/components/blog/CoverImage'
+import { BLOG_LIST_PATH, blogArticlePath, displayUntilLabel } from './paths'
 
 function isPostType(v: string | null): v is BlogPostType {
   return !!v && (BLOG_POST_TYPES as string[]).includes(v)
 }
 
 function PostCard({ post, showOrganization }: { post: PublicBlogPostSummary; showOrganization: boolean }) {
-  const img = post.cover_image_url ? (getOptimizedImageUrl(post.cover_image_url, { width: 720, format: 'webp', quality: 75 }) || post.cover_image_url) : null
-  const bg = TYPE_BG[post.post_type] ?? TYPE_BG.news
+  const color = POST_TYPE_COLOR[post.post_type] ?? POST_TYPE_COLOR.news
+  const until = displayUntilLabel(post.display_until)
   return (
-    <Link to={`/${post.organization_slug}/blog/${encodeURIComponent(post.slug)}`} className="group block border border-border bg-white">
-      <div className="relative aspect-[2/1] w-full overflow-hidden" style={{ backgroundColor: bg }}>
-        {img && <img src={img} alt="" loading="lazy" className="h-full w-full object-cover" />}
-        <span className="absolute left-2 top-2 bg-white px-2 py-0.5 text-xs font-bold" style={{ color: bg }}>
+    <Link to={blogArticlePath(post)} className="group block border border-border bg-white">
+      <div className="relative">
+        <CoverImage src={post.cover_image_url} fallbackColor={color} className="aspect-[16/9] w-full" />
+        <span className="absolute left-2 top-2 bg-white px-2 py-0.5 text-xs font-bold" style={{ color }}>
           {BLOG_POST_TYPE_LABELS[post.post_type] ?? 'お知らせ'}
         </span>
       </div>
@@ -45,6 +38,7 @@ function PostCard({ post, showOrganization }: { post: PublicBlogPostSummary; sho
         <p className="text-xs text-muted-foreground">
           {post.published_at ? formatJstDateJa(post.published_at) : ''}
           {showOrganization ? `　${post.organization_name}` : ''}
+          {until && <span className="ml-2 font-bold text-primary">{until}</span>}
         </p>
       </div>
     </Link>
@@ -90,7 +84,7 @@ export function BlogList() {
         <p className="text-xs text-muted-foreground">
           <Link to={org ? `/${org}` : '/'} className="hover:underline">{org ? 'トップ' : 'MMQ'}</Link> ＞ 特集
         </p>
-        <h1 className="text-xl font-bold sm:text-2xl">特集・キャンペーン記事</h1>
+        <h1 className="text-xl font-bold sm:text-2xl">{org && data?.[0] ? `${data[0].organization_name}の特集` : '特集'}</h1>
         <div className="flex flex-wrap gap-2">
           {chips.map((c) => (
             <button
@@ -115,7 +109,7 @@ export function BlogList() {
           <p className="py-10 text-center text-sm text-muted-foreground">いま公開中の記事はありません。</p>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2">
-            {data.map((post) => <PostCard key={post.id} post={post} showOrganization={!org} />)}
+            {data.map((post) => <PostCard key={post.id} post={post} showOrganization={false} />)}
           </div>
         )}
       </main>

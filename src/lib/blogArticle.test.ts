@@ -44,7 +44,7 @@ describe('parseArticleBlocks（特集記事の本文を部品に分ける）', (
 
   it('読み込む作品ID・タグ・作品カードで出した作品・目次を集める', () => {
     const blocks = parseArticleBlocks('## A\n[[作品:x]]\n[[キャラ:y:1]]\n## B\n[[タグ:泣ける]]\n[[作品:x]]')
-    expect(articleReferences(blocks)).toEqual({ scenarioIds: ['x', 'y'], tags: ['泣ける'] })
+    expect(articleReferences(blocks)).toEqual({ scenarioIds: ['x', 'y'], scenarioRefs: [], tags: ['泣ける'] })
     expect([...featuredWorkIds(blocks)]).toEqual(['x'])
     expect(articleHeadings(blocks)).toEqual(['A', 'B'])
   })
@@ -77,9 +77,9 @@ describe('ふつうの Markdown と URL の行（AI が書いた記事をその�
       '/queens-waltz/scenario/%E4%BA%BA%E9%AD%9A',
     ].join('\n'))).toEqual([
       { kind: 'work', scenarioId: 'akatsuki', source: 'https://mmq.game/scenario/akatsuki' },
-      { kind: 'work', scenarioId: 'ningyo', source: 'https://mmq.game/queens-waltz/scenario/ningyo' },
-      { kind: 'work', scenarioId: 'ningyo', source: '[赤月の人魚](https://mmq.game/queens-waltz/scenario/ningyo)' },
-      { kind: 'work', scenarioId: '人魚', source: '/queens-waltz/scenario/%E4%BA%BA%E9%AD%9A' },
+      { kind: 'work', org: 'queens-waltz', scenarioId: 'ningyo', source: 'https://mmq.game/queens-waltz/scenario/ningyo' },
+      { kind: 'work', org: 'queens-waltz', scenarioId: 'ningyo', source: '[赤月の人魚](https://mmq.game/queens-waltz/scenario/ningyo)' },
+      { kind: 'work', org: 'queens-waltz', scenarioId: '人魚', source: '/queens-waltz/scenario/%E4%BA%BA%E9%AD%9A' },
     ])
   })
 
@@ -137,5 +137,17 @@ describe('ふつうの Markdown と URL の行（AI が書いた記事をその�
     expect(text).toContain(`- 作品B｜https://mmq.game/qw/scenario/b｜—｜${'あ'.repeat(80)}…`)
     expect(text).toContain('- 作品C｜https://mmq.game/qw/scenario/c｜—｜—')
     expect(text).toContain('要約して書いてください')
+  })
+
+  it('団体つきの作品 URL は「団体/URL 名」でも参照する（MMQ全体の記事でどの店舗の作品かを決める）', () => {
+    const blocks = parseArticleBlocks('https://mmq.game/queenswaltz-sapporo/scenario/x\nhttps://mmq.game/scenario/y\nhttps://mmq.game/scenario?genre=推理重視')
+    expect(articleReferences(blocks)).toEqual({ scenarioIds: ['y'], scenarioRefs: ['queenswaltz-sapporo/x'], tags: ['推理重視'] })
+  })
+
+  it('URL 名の無い作品（作品IDの URL）は作品IDで引く', () => {
+    const id = '123d91c1-6399-4678-8e0a-637b6c57b865'
+    const blocks = parseArticleBlocks(`https://mmq.game/queenswaltz-sapporo/scenario/${id}`)
+    expect(blocks[0]).toMatchObject({ kind: 'work', org: 'queenswaltz-sapporo', scenarioId: id })
+    expect(articleReferences(blocks)).toEqual({ scenarioIds: [id], scenarioRefs: [], tags: [] })
   })
 })

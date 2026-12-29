@@ -41,6 +41,8 @@ import { SectionTitle } from '@/components/settings/SectionTitle'
 import { formatJstDateJa } from '@/utils/jstDate'
 import { ConfirmDialog } from '@/components/patterns/modal'
 import { getErrorCode } from '@/lib/errorFields'
+import { useAuth } from '@/contexts/AuthContext'
+import { checkIsLicenseAdmin } from '@/hooks/useOrganization'
 
 /** 自前アップロード（blog-covers）の公開URLからストレージパスを復元 */
 function storagePathFromBlogCoverPublicUrl(url: string): string | null {
@@ -80,6 +82,9 @@ export function BlogSettings() {
   const [bodyTab, setBodyTab] = useState<'write' | 'preview'>('write')
   const [copyingPrompt, setCopyingPrompt] = useState(false)
   const [organizationName, setOrganizationName] = useState('')
+  const { user } = useAuth()
+  /** 運営（MMQ全体の記事を書ける） */
+  const isLicenseAdmin = checkIsLicenseAdmin(user?.role, organizationId)
 
   // フォーム状態
   const [formData, setFormData] = useState({
@@ -93,6 +98,7 @@ export function BlogSettings() {
     show_in_top_banner: false,
     banner_order: 0,
     display_until: '',
+    is_platform: false,
   })
 
   useEffect(() => {
@@ -112,8 +118,9 @@ export function BlogSettings() {
     })()
   }, [])
 
-  const publicBlogPostHref = (postSlug: string) => {
+  const publicBlogPostHref = (postSlug: string, isPlatform?: boolean) => {
     const encoded = encodeURIComponent(postSlug)
+    if (isPlatform) return `/features/${encoded}`
     return organizationSlug ? `/${organizationSlug}/blog/${encoded}` : `/blog/${encoded}`
   }
 
@@ -148,6 +155,7 @@ export function BlogSettings() {
       show_in_top_banner: false,
       banner_order: 0,
       display_until: '',
+      is_platform: false,
     })
     lastCursorRef.current = null
     setIsDialogOpen(true)
@@ -166,6 +174,7 @@ export function BlogSettings() {
       show_in_top_banner: post.show_in_top_banner ?? false,
       banner_order: post.banner_order ?? 0,
       display_until: post.display_until ? toJstYmd(post.display_until) : '',
+      is_platform: post.is_platform ?? false,
     })
     lastCursorRef.current = null
     setIsDialogOpen(true)
@@ -270,10 +279,13 @@ export function BlogSettings() {
     if (!organizationId || !organizationSlug) return
     setCopyingPrompt(true)
     try {
-      const scenarios = await fetchFeatureScenarios({ organizationId })
+      // MMQ全体の記事は全店舗の作品から（同じ作品は 1 つ）
+      const all = await fetchFeatureScenarios({ organizationId: formData.is_platform ? null : organizationId })
+      const seen = new Set<string>()
+      const scenarios = formData.is_platform ? all.filter((s) => (seen.has(s.scenario_master_id) ? false : (seen.add(s.scenario_master_id), true))) : all
       const categories = [...new Set(scenarios.flatMap((s) => s.genre ?? []))].sort((a, b) => a.localeCompare(b, 'ja'))
       const text = buildAiArticlePrompt({
-        organizationName: organizationName || organizationSlug,
+        organizationName: formData.is_platform ? 'MMQ全体・全店舗' : organizationName || organizationSlug,
         kindLabel: BLOG_POST_TYPE_LABELS[formData.post_type],
         scenarios: scenarios.map((s) => ({
           title: s.title,
@@ -335,6 +347,8 @@ export function BlogSettings() {
           : null,
         post_type: formData.post_type,
         show_in_top_banner: formData.show_in_top_banner,
+        // 運営以外は送らない（データベース側でも運営以外は付けられない）
+        ...(isLicenseAdmin ? { is_platform: formData.is_platform } : {}),
         banner_order: Number.isFinite(formData.banner_order) ? formData.banner_order : 0,
         // 表示終了日はその日の終わり（日本時間）まで出す
         display_until: formData.display_until ? `${formData.display_until}T23:59:59+09:00` : null,
@@ -408,7 +422,7 @@ export function BlogSettings() {
 
   return (
     <div className="space-y-6 max-w-4xl pb-12">
-      <PageHeader title="ブログ・特集・お知らせ" description="特集記事・キャンペーン・お知らせを書いて公開します。「TOPのバナーに出す」にした記事は、トップの「特集・キャンペーン記事」に並びます。" />
+      <PageHeader title="ブログ・特集・お知らせ" description="特集記事・キャンペーン・お知らせを書いて公開します。「トップの「特集」に出す」にした記事は、トップの「特集」の段に並びます。" />
 
       <section className="bg-white rounded-xl border p-6">
         <div className="flex items-start justify-between mb-2">
@@ -449,6 +463,7 @@ export function BlogSettings() {
                       {post.is_published ? '公開中' : '下書き'}
                     </Badge>
                     <Badge variant="outline">{BLOG_POST_TYPE_LABELS[post.post_type ?? 'news']}</Badge>
+                    {post.is_platform && <Badge variant="outline">MMQ全体</Badge>}
                     {post.show_in_top_banner && <Badge variant="outline">TOPバナー</Badge>}
                   </div>
                   <div className="flex items-center gap-4 text-sm text-gray-500">
@@ -465,7 +480,7 @@ export function BlogSettings() {
                   {post.is_published ? (
                     <Button variant="ghost" size="sm" asChild title="公開ページを新しいタブで開く">
                       <a
-                        href={publicBlogPostHref(post.slug)}
+                        href={publicBlogPostHref(post.slug, post.is_platform)}
                         target="_blank"
                         rel="noopener noreferrer"
                       >
@@ -622,7 +637,7 @@ export function BlogSettings() {
                 <div className="min-h-[300px] rounded-md border bg-white p-4">
                   {formData.title && <h1 className="mb-3 text-xl font-bold">{formData.title}</h1>}
                   {organizationId && formData.content.trim()
-                    ? <ArticleBody content={formData.content} organizationId={organizationId} />
+                    ? <ArticleBody content={formData.content} organizationId={formData.is_platform ? null : organizationId} />
                     : <p className="text-sm text-muted-foreground">本文がまだありません</p>}
                 </div>
               )}
@@ -691,10 +706,24 @@ export function BlogSettings() {
             </div>
 
             <div className="space-y-3 rounded-md border p-3">
+              {isLicenseAdmin && (
+                <div className="flex items-center justify-between border-b pb-3">
+                  <div>
+                    <label className="text-sm font-medium">MMQ全体の記事にする（運営だけ）</label>
+                    <p className="text-xs text-muted-foreground">MMQトップと MMQ の特集一覧に出ます。全店舗の作品カードを載せられます。オフにすると自社の記事として自社トップに出ます。</p>
+                  </div>
+                  <Switch
+                    checked={formData.is_platform}
+                    onCheckedChange={(checked) => setFormData((prev) => ({ ...prev, is_platform: checked }))}
+                  />
+                </div>
+              )}
               <div className="flex items-center justify-between">
                 <div>
-                  <label className="text-sm font-medium">TOPのバナーに出す</label>
-                  <p className="text-xs text-muted-foreground">MMQトップと自社トップの「特集・キャンペーン記事」に、カバー画像つきで並びます。</p>
+                  <label className="text-sm font-medium">トップの「特集」に出す</label>
+                  <p className="text-xs text-muted-foreground">
+                    {formData.is_platform ? 'MMQトップの「特集」に、カバー画像つきで並びます。' : '自社トップの「特集」に、カバー画像つきで並びます（MMQトップに出せるのは運営の記事だけです）。'}
+                  </p>
                 </div>
                 <Switch
                   checked={formData.show_in_top_banner}
@@ -703,7 +732,7 @@ export function BlogSettings() {
               </div>
               {formData.show_in_top_banner && (
                 <div>
-                  <label className="block text-xs font-medium mb-1">バナーの並び順（小さい数ほど先）</label>
+                  <label className="block text-xs font-medium mb-1">特集の段での並び順（小さい数ほど先）</label>
                   <Input
                     type="number"
                     value={formData.banner_order}
@@ -756,6 +785,7 @@ export function BlogSettings() {
       <BlogPartPicker
         kind={pickerKind}
         organizationId={organizationId}
+        platform={formData.is_platform}
         onClose={() => setPickerKind(null)}
         onInsert={insertIntoContent}
       />

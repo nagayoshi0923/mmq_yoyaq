@@ -24,7 +24,8 @@ export type ArticleBlock =
   | { kind: 'spacer' }
   | { kind: 'image'; url: string; caption: string }
   /** scenarioId は作品ID（UUID）または作品ページの URL 名（slug）。source は見つからないときに出す元の行 */
-  | { kind: 'work'; scenarioId: string; source?: string }
+  /** org: URL が /<団体>/scenario/<slug> のときの団体の URL 名（MMQ全体の記事で、どの店舗の作品かを決める） */
+  | { kind: 'work'; scenarioId: string; source?: string; org?: string }
   | { kind: 'tag'; tag: string; excludeIds: string[] }
   | { kind: 'character'; scenarioId: string; characterId: string }
 
@@ -60,7 +61,7 @@ export function blockFromUrl(raw: string, source = raw): ArticleBlock | null {
   const seg = url.pathname.split('/').filter(Boolean).map(decodeSegment)
   // /scenario/<slug> ・ /<団体>/scenario/<slug>
   const at = seg.length === 2 && seg[0] === 'scenario' ? 1 : seg.length === 3 && seg[1] === 'scenario' ? 2 : -1
-  if (at > 0 && seg[at]) return { kind: 'work', scenarioId: seg[at], source }
+  if (at > 0 && seg[at]) return at === 2 ? { kind: 'work', scenarioId: seg[at], source, org: seg[0] } : { kind: 'work', scenarioId: seg[at], source }
   // /scenario?genre=… ・ /<団体>/catalog?genre=…
   const isList = (seg.length === 1 && seg[0] === 'scenario') || (seg.length === 2 && seg[1] === 'catalog')
   const genre = url.searchParams.get('genre')?.trim()
@@ -144,15 +145,27 @@ export function parseInline(text: string): InlinePart[] {
 }
 
 /** 記事が使う作品ID（作品カード・キャラ紹介）とタグ。まとめて 1 回で読むため */
-export function articleReferences(blocks: readonly ArticleBlock[]): { scenarioIds: string[]; tags: string[] } {
+/**
+ * 記事が参照する作品とカテゴリ。scenarioRefs は団体付きの URL で書いた作品の「団体/URL 名」
+ * （MMQ全体の記事でどの店舗の作品かを決めるのに使う。店舗の記事では scenarioIds だけで足りる）
+ */
+export function articleReferences(blocks: readonly ArticleBlock[]): { scenarioIds: string[]; scenarioRefs: string[]; tags: string[] } {
   const ids = new Set<string>()
+  const pairs = new Set<string>()
   const tags = new Set<string>()
   for (const b of blocks) {
-    if (b.kind === 'work' || b.kind === 'character') ids.add(b.scenarioId)
+    // 作品ID（UUID）の URL は作品IDで引く（URL 名の無い作品）。団体は画面側で workRefKey(団体, 作品ID) で選ぶ
+    if (b.kind === 'work' && b.org && !UUID_LIKE.test(b.scenarioId)) pairs.add(workRefKey(b.org, b.scenarioId))
+    else if (b.kind === 'work' || b.kind === 'character') ids.add(b.scenarioId)
     if (b.kind === 'tag') tags.add(b.tag)
   }
-  return { scenarioIds: [...ids], tags: [...tags] }
+  return { scenarioIds: [...ids], scenarioRefs: [...pairs], tags: [...tags] }
 }
+
+const UUID_LIKE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** 「団体の URL 名/作品の URL 名」 */
+export const workRefKey = (org: string, slug: string) => `${org}/${slug}`
 
 /** 記事の中で作品カードとして出した作品（タグの自動一覧ではもう出さない） */
 export function featuredWorkIds(blocks: readonly ArticleBlock[]): Set<string> {

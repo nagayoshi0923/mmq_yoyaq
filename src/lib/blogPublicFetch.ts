@@ -5,7 +5,7 @@ import type { BlogPost, BlogPostType, FeatureScenario, PublicBlogPostSummary } f
 
 /** `blog_posts` の BlogPost 型に対応する SELECT 列（* 回避用・他画面からも利用可） */
 export const BLOG_POST_SELECT_COLUMNS =
-  'id, organization_id, title, slug, excerpt, content, cover_image_url, is_published, published_at, author_id, view_count, created_at, updated_at, post_type, show_in_top_banner, banner_order, display_until'
+  'id, organization_id, title, slug, excerpt, content, cover_image_url, is_published, published_at, author_id, view_count, created_at, updated_at, post_type, show_in_top_banner, banner_order, display_until, is_platform'
 
 export function normalizeArticleSlug(raw: string): string {
   try {
@@ -105,42 +105,56 @@ export async function fetchPublicBlogPosts(params: { organizationSlug?: string |
   return (data ?? []) as PublicBlogPostSummary[]
 }
 
-/**
- * 記事に差し込む作品（公開中の作品の公開情報・キャラ・次の公演2件）。
- * scenarioIds と tags がどちらも空なら、その組織の公開中の作品すべて（管理画面の作品選び用）。
- * scenarioIds と tags の両方を渡したときは「どちらかに当たる作品」を返す（2回読んでまとめる）。
- */
+/** MMQ全体の記事 1 件（/features/<slug>。お客様は blog_posts を直接読めないので RPC） */
+export async function fetchPlatformArticle(articleSlug: string): Promise<BlogPost | null> {
+  const { data, error } = await supabase.rpc('get_public_platform_article', { p_slug: articleSlug })
+  if (error) throw error
+  const row = Array.isArray(data) ? data[0] : null
+  return (row ?? null) as BlogPost | null
+}
+
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /**
- * scenarioIds には作品ID（UUID）か作品ページの URL 名（slug）を混ぜて渡せる。
- * URL 名で書いた作品は、その組織の公開中の作品をまとめて読んで URL 名で選ぶ（お客様からは公開作品のビューを直接読めないため）。
+ * 記事に差し込む作品（公開中の作品の公開情報・キャラ・次の公演2件）。
+ * - organizationId あり（店舗の記事）: その組織の作品だけ。scenarioIds には作品ID（UUID）か作品ページの URL 名（slug）を混ぜて渡せる。
+ *   URL 名で書いた作品は、その組織の公開中の作品をまとめて読んで URL 名で選ぶ（お客様からは公開作品のビューを直接読めないため）。
+ * - organizationId が null（MMQ全体の記事）: 全組織から探す。URL 名は scenarioRefs に「団体の URL 名/作品の URL 名」（団体が分からなければ「*\/URL 名」）で渡す。
+ * どれも空なら、その組織（null なら全組織）の公開中の作品すべて（管理画面の作品選び用）。
+ * 渡したものは「どれかに当たる作品」をまとめて返す（同じ団体の同じ作品は 1 件）。
  */
 export async function fetchFeatureScenarios(params: {
-  organizationId: string
+  organizationId: string | null
   scenarioIds?: readonly string[]
+  scenarioRefs?: readonly string[]
   tags?: readonly string[]
 }): Promise<FeatureScenario[]> {
   const refs = params.scenarioIds ?? []
   const tags = params.tags ?? []
-  const slugs = new Set(refs.filter((r) => !UUID_RE.test(r)))
+  const orgId = params.organizationId
   const ids = refs.filter((r) => UUID_RE.test(r))
-  const call = async (p_scenario_ids: string[] | null, p_tags: string[] | null) => {
+  const slugs = new Set(refs.filter((r) => !UUID_RE.test(r)))
+  const pairRefs = [...(params.scenarioRefs ?? [])]
+  // 全組織から探すときは、URL 名だけの指定も「*/URL 名」にして RPC で絞る
+  if (!orgId) for (const s of slugs) pairRefs.push(`*/${s}`)
+  const call = async (p: { ids?: string[]; tags?: string[]; refs?: string[] }) => {
     const { data, error } = await supabase.rpc('get_public_feature_scenarios', {
-      p_organization_id: params.organizationId,
-      p_scenario_ids,
-      p_tags,
+      p_organization_id: orgId,
+      p_scenario_ids: p.ids ?? null,
+      p_tags: p.tags ?? null,
+      p_scenario_refs: p.refs ?? null,
     })
     if (error) throw error
     return (data ?? []) as FeatureScenario[]
   }
-  if (refs.length === 0 && tags.length === 0) return call(null, null)
+  if (refs.length === 0 && tags.length === 0 && pairRefs.length === 0) return call({})
   const lists = await Promise.all([
-    ids.length > 0 ? call([...ids], null) : Promise.resolve([]),
-    tags.length > 0 ? call(null, [...tags]) : Promise.resolve([]),
-    slugs.size > 0 ? call(null, null).then((all) => all.filter((s) => s.slug && slugs.has(s.slug))) : Promise.resolve([]),
+    ids.length > 0 ? call({ ids }) : Promise.resolve([]),
+    tags.length > 0 ? call({ tags: [...tags] }) : Promise.resolve([]),
+    pairRefs.length > 0 ? call({ refs: pairRefs }) : Promise.resolve([]),
+    orgId && slugs.size > 0 ? call({}).then((all) => all.filter((s) => s.slug && slugs.has(s.slug))) : Promise.resolve([]),
   ])
-  const byId = new Map<string, FeatureScenario>()
-  for (const s of lists.flat()) byId.set(s.scenario_master_id, s)
-  return [...byId.values()]
+  const byKey = new Map<string, FeatureScenario>()
+  for (const s of lists.flat()) byKey.set(`${s.organization_slug}:${s.scenario_master_id}`, s)
+  return [...byKey.values()]
 }

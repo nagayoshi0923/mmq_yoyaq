@@ -7,7 +7,7 @@ import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { fetchFeatureScenarios } from '@/lib/blogPublicFetch'
-import { articleHeadings, articleReferences, featuredWorkIds, parseArticleBlocks, parseInline, type ArticleBlock } from '@/lib/blogArticle'
+import { articleHeadings, articleReferences, featuredWorkIds, parseArticleBlocks, parseInline, workRefKey, type ArticleBlock } from '@/lib/blogArticle'
 import { KeyVisualThumb } from '@/components/public-top/KeyVisualThumb'
 import { privateScenarioTabPath } from '@/pages/PrivateBookingStart/paths'
 import { formatJstMonthDay } from '@/utils/jstDate'
@@ -82,23 +82,22 @@ function WorkCard({ scenario }: { scenario: FeatureScenario }) {
 /** カテゴリの作品一覧は、次の公演が早い順に 15 作まで。残りは作品一覧ページへ */
 const TAG_LIST_LIMIT = 15
 
-function TagList({ scenarios, tag }: { scenarios: FeatureScenario[]; tag: string }) {
+function TagList({ scenarios, tag, allPath }: { scenarios: FeatureScenario[]; tag: string; allPath: string }) {
   if (scenarios.length === 0) {
     return <p className="text-xs text-muted-foreground">「{tag}」の作品は、いま公開中のものがありません。</p>
   }
-  const orgSlug = scenarios[0].organization_slug
   return (
     <div className="space-y-2">
     <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-5">
       {scenarios.slice(0, TAG_LIST_LIMIT).map((s) => (
-        <Link key={s.scenario_master_id} to={scenarioPath(s)} className="group space-y-1">
+        <Link key={`${s.organization_slug}:${s.scenario_master_id}`} to={scenarioPath(s)} className="group space-y-1">
           <KeyVisualThumb src={s.key_visual_url} alt={s.title} seed={s.scenario_master_id} className="aspect-[1/1.414] w-full rounded-none" />
           <p className="line-clamp-2 text-xs font-bold group-hover:underline">{s.title}</p>
         </Link>
       ))}
     </div>
     {scenarios.length > TAG_LIST_LIMIT && (
-      <Link to={`/${orgSlug}/catalog?genre=${encodeURIComponent(tag)}`} className="inline-block text-sm font-bold text-primary hover:underline">
+      <Link to={allPath} className="inline-block text-sm font-bold text-primary hover:underline">
         「{tag}」の作品をすべて見る（{scenarios.length}作）›
       </Link>
     )}
@@ -157,16 +156,20 @@ function slugifyHeading(text: string, index: number): string {
   return `section-${index + 1}`
 }
 
-export function ArticleBody({ content, organizationId }: { content: string; organizationId: string }) {
+/**
+ * organizationId が null のときは MMQ全体の記事: 作品カードは URL の団体の作品、カテゴリの一覧は全店舗から（同じ作品は次の公演が早い店舗の 1 件）
+ */
+export function ArticleBody({ content, organizationId }: { content: string; organizationId: string | null }) {
+  const platform = organizationId == null
   const blocks = useMemo(() => parseArticleBlocks(content), [content])
   const refs = useMemo(() => articleReferences(blocks), [blocks])
   const featured = useMemo(() => featuredWorkIds(blocks), [blocks])
   const headings = useMemo(() => articleHeadings(blocks), [blocks])
-  const needsScenarios = refs.scenarioIds.length > 0 || refs.tags.length > 0
+  const needsScenarios = refs.scenarioIds.length > 0 || refs.scenarioRefs.length > 0 || refs.tags.length > 0
 
   const { data: scenarios, isLoading, isError } = useQuery({
-    queryKey: ['feature-article-scenarios', organizationId, refs.scenarioIds.join(','), refs.tags.join(',')],
-    queryFn: () => fetchFeatureScenarios({ organizationId, scenarioIds: refs.scenarioIds, tags: refs.tags }),
+    queryKey: ['feature-article-scenarios', organizationId ?? '__platform__', refs.scenarioIds.join(','), refs.scenarioRefs.join(','), refs.tags.join(',')],
+    queryFn: () => fetchFeatureScenarios({ organizationId, scenarioIds: refs.scenarioIds, scenarioRefs: refs.scenarioRefs, tags: refs.tags }),
     enabled: needsScenarios,
     staleTime: 60_000,
     // 記事を開くたびに次の公演・空席を最新にする（アプリ全体は refetchOnMount: false）
@@ -174,9 +177,15 @@ export function ArticleBody({ content, organizationId }: { content: string; orga
   })
   const byId = useMemo(() => {
     const map = new Map<string, FeatureScenario>()
-    for (const s of scenarios ?? []) {
-      map.set(s.scenario_master_id, s)
-      if (s.slug) map.set(s.slug, s)
+    // 同じ作品が複数の店舗にあるときは、次の公演が早い店舗のものを先に当てる
+    const sorted = [...(scenarios ?? [])].sort((a, c) => (a.next_events[0]?.date ?? '9999').localeCompare(c.next_events[0]?.date ?? '9999'))
+    for (const s of sorted) {
+      if (!map.has(s.scenario_master_id)) map.set(s.scenario_master_id, s)
+      map.set(workRefKey(s.organization_slug, s.scenario_master_id), s)
+      if (s.slug) {
+        if (!map.has(s.slug)) map.set(s.slug, s)
+        map.set(workRefKey(s.organization_slug, s.slug), s)
+      }
     }
     return map
   }, [scenarios])
@@ -219,7 +228,7 @@ export function ArticleBody({ content, organizationId }: { content: string; orga
           </figure>
         )
       case 'work': {
-        const s = byId.get(b.scenarioId)
+        const s = (b.org ? byId.get(workRefKey(b.org, b.scenarioId)) : undefined) ?? byId.get(b.scenarioId)
         if (!s) {
           if (isLoading) return <div key={i} className="h-32 animate-pulse bg-muted" />
           // 見つからない作品（非公開・別の団体・打ち間違い）は、元の行をそのまま出す
@@ -231,10 +240,17 @@ export function ArticleBody({ content, organizationId }: { content: string; orga
         if (isLoading) return <div key={i} className="h-40 animate-pulse bg-muted" />
         if (isError) return null
         const exclude = new Set(b.excludeIds)
+        const seen = new Set<string>()
         const list = (scenarios ?? [])
           .filter((s) => (s.genre ?? []).includes(b.tag) && !exclude.has(s.scenario_master_id) && !(s.slug && exclude.has(s.slug)) && !featuredIds.has(s.scenario_master_id))
           .sort((a, c) => (a.next_events[0]?.date ?? '9999').localeCompare(c.next_events[0]?.date ?? '9999') || a.title.localeCompare(c.title, 'ja'))
-        return <TagList key={i} scenarios={list} tag={b.tag} />
+          // 全店舗から集めたときは、同じ作品を 1 つにする（次の公演が早い店舗を残す）
+          .filter((s) => (seen.has(s.scenario_master_id) ? false : (seen.add(s.scenario_master_id), true)))
+        const orgSlug = list[0]?.organization_slug
+        const allPath = platform || !orgSlug
+          ? `/scenario?genre=${encodeURIComponent(b.tag)}`
+          : `/${orgSlug}/catalog?genre=${encodeURIComponent(b.tag)}`
+        return <TagList key={i} scenarios={list} tag={b.tag} allPath={allPath} />
       }
       case 'character': {
         const s = byId.get(b.scenarioId)

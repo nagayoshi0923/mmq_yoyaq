@@ -144,8 +144,8 @@ export const STATIC_PUBLIC_META: Record<string, { title: string; description: st
     path: '/scenario',
   },
   'feature-list': {
-    title: '特集・キャンペーン記事 | MMQ',
-    description: 'MMQ のキャンペーン、キャラ特集、カテゴリ特集、お知らせの一覧です。',
+    title: '特集 | MMQ',
+    description: 'MMQ の特集記事（キャンペーン、キャラ特集、カテゴリ特集、お知らせ）の一覧です。',
     path: '/features',
   },
   about: {

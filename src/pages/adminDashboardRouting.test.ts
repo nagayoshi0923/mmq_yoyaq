@@ -22,6 +22,12 @@ describe('URL から表示するページを決める', () => {
     expect(Object.fromEntries(paths.map(p => [p, parsePath(p)]))).toMatchSnapshot()
   })
 
+  it('特集の一覧と、MMQ全体の記事（/features/<slug>）。店舗の記事は /<団体>/blog/<slug>', () => {
+    expect(parsePath('/features')).toEqual({ page: 'feature-list', scenarioId: null, organizationSlug: null })
+    expect(parsePath('/features/winter-3')).toEqual({ page: 'feature-article', scenarioId: 'winter-3', organizationSlug: null })
+    expect(parsePath('/queens-waltz/blog/winter-3')).toMatchObject({ page: 'blog-detail', scenarioId: 'winter-3', organizationSlug: 'queens-waltz' })
+  })
+
   it('エリアページと店舗ページ（#1361）', () => {
     expect(parsePath('/area/' + encodeURIComponent('東京都') + '/' + encodeURIComponent('新宿区'))).toEqual({ page: 'area', scenarioId: '東京都/新宿区', organizationSlug: null })
     expect(parsePath('/area/' + encodeURIComponent('埼玉県'))).toEqual({ page: 'area', scenarioId: '埼玉県', organizationSlug: null })

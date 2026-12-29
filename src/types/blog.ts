@@ -24,6 +24,8 @@ export interface BlogPost {
   banner_order: number
   /** この日時を過ぎたらバナーと記事一覧から外す（null=ずっと） */
   display_until?: string | null
+  /** MMQ全体の記事（運営だけ）。MMQトップ・/features に出て、どの店舗の作品カードも載せられる */
+  is_platform?: boolean
 }
 
 export type BlogPostType = 'news' | 'campaign' | 'character_feature' | 'category_feature'
@@ -49,6 +51,9 @@ export interface PublicBlogPostSummary {
   organization_slug: string
   organization_name: string
   banner_order?: number
+  /** MMQ全体の記事（/features/<slug>）か、店舗の記事（/<org>/blog/<slug>）か */
+  is_platform?: boolean
+  display_until?: string | null
 }
 
 /** 記事に差し込む作品の公開情報（get_public_feature_scenarios） */

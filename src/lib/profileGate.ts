@@ -18,6 +18,7 @@ const BROWSE_ONLY_PAGES = new Set([
   'scenario',
   'blog-detail',
   'feature-list',
+  'feature-article',
   'org-faq',
   'cancel-policy',
   'guide',

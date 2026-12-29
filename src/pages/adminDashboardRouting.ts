@@ -86,6 +86,10 @@ export function parsePath(pathname: string): { page: string, scenarioId: string 
   if (segments.length === 1 && segments[0] === 'features') {
     return { page: 'feature-list', scenarioId: null, organizationSlug: null }
   }
+  // /features/{slug} - MMQ全体の記事（運営が書く。2026-12-29）
+  if (segments.length === 2 && segments[0] === 'features' && segments[1]) {
+    return { page: 'feature-article', scenarioId: segments[1], organizationSlug: null }
+  }
 
   // /area/{都道府県}/{区市町村} - エリアページ（店舗一覧をそのエリアで絞る。#1361）。scenarioId に「都道府県/区市町村」を入れる
   if (segments[0] === 'area' && segments[1]) {

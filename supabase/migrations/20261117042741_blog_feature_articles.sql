@@ -18,20 +18,47 @@ COMMENT ON COLUMN public.blog_posts.show_in_top_banner IS 'トップの「キャ
 COMMENT ON COLUMN public.blog_posts.banner_order IS 'バナーの並び順（小さいほど先）';
 COMMENT ON COLUMN public.blog_posts.display_until IS 'この日時を過ぎたらバナーと記事一覧から外す（NULL=ずっと）。記事ページ自体は開ける';
 
+-- MMQ全体の記事（2026-12-29 社長決定「MMQトップは運営だけ」）。運営（is_license_admin）だけが付けられる。
+-- MMQトップ・MMQの記事一覧に出し、どの店舗の作品カードも載せられる。店舗の記事（false）は店舗トップと店舗の記事一覧だけ
+ALTER TABLE public.blog_posts ADD COLUMN IF NOT EXISTS is_platform boolean NOT NULL DEFAULT false;
+COMMENT ON COLUMN public.blog_posts.is_platform IS 'MMQ全体の記事（運営だけが付けられる）。MMQトップ・/features に出る。false は店舗の記事';
+
+CREATE OR REPLACE FUNCTION public.blog_posts_guard_platform()
+RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
+AS $$
+BEGIN
+  -- 運営以外が「MMQ全体の記事」にする・外すのを止める（SQL・service_role など auth.uid() が無いときは通す）
+  IF auth.uid() IS NOT NULL
+     AND (CASE WHEN TG_OP = 'INSERT' THEN NEW.is_platform ELSE NEW.is_platform IS DISTINCT FROM OLD.is_platform OR OLD.is_platform END)
+     AND NOT public.is_license_admin() THEN
+    RAISE EXCEPTION 'BLOG_PLATFORM_FORBIDDEN' USING HINT = 'MMQ全体の記事は運営だけが作成・編集できます';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.blog_posts_guard_platform() FROM PUBLIC;
+
+DROP TRIGGER IF EXISTS trg_blog_posts_guard_platform ON public.blog_posts;
+CREATE TRIGGER trg_blog_posts_guard_platform
+  BEFORE INSERT OR UPDATE ON public.blog_posts
+  FOR EACH ROW EXECUTE FUNCTION public.blog_posts_guard_platform();
+
 CREATE INDEX IF NOT EXISTS idx_blog_posts_banner
   ON public.blog_posts (banner_order, published_at DESC)
   WHERE is_published = true AND show_in_top_banner = true;
 
--- トップのバナー（p_org_slug が NULL なら全組織＝MMQトップ、指定ならその組織＝組織トップ）
+-- トップのバナー（p_org_slug が NULL ならMMQ全体の記事＝MMQトップ、指定ならその組織の記事＝組織トップ）
 CREATE OR REPLACE FUNCTION public.get_public_feature_banners(p_org_slug text DEFAULT NULL)
 RETURNS TABLE (
   id uuid, title text, slug text, excerpt text, cover_image_url text, post_type text,
-  banner_order integer, published_at timestamptz, organization_slug text, organization_name text
+  banner_order integer, published_at timestamptz, organization_slug text, organization_name text,
+  is_platform boolean, display_until timestamptz
 )
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public
 AS $$
   SELECT bp.id, bp.title, bp.slug, bp.excerpt, bp.cover_image_url, bp.post_type,
-         bp.banner_order, bp.published_at, o.slug, o.name
+         bp.banner_order, bp.published_at, o.slug, o.name, bp.is_platform, bp.display_until
   FROM public.blog_posts bp
   JOIN public.organizations o ON o.id = bp.organization_id
   WHERE bp.is_published = true
@@ -39,39 +66,42 @@ AS $$
     AND (bp.published_at IS NULL OR bp.published_at <= now())
     AND (bp.display_until IS NULL OR bp.display_until > now())
     AND coalesce(o.is_active, true) = true
-    AND (p_org_slug IS NULL OR o.slug = p_org_slug)
+    AND (CASE WHEN p_org_slug IS NULL THEN bp.is_platform ELSE NOT bp.is_platform AND o.slug = p_org_slug END)
   ORDER BY bp.banner_order ASC, bp.published_at DESC NULLS LAST
   LIMIT 20;
 $$;
 
--- 特集・お知らせの一覧（p_post_type が NULL ならすべての種類）
+-- 特集・お知らせの一覧（p_org_slug が NULL ならMMQ全体の記事、指定ならその組織の記事。p_post_type が NULL ならすべての種類）
 CREATE OR REPLACE FUNCTION public.get_public_blog_posts(p_org_slug text DEFAULT NULL, p_post_type text DEFAULT NULL)
 RETURNS TABLE (
   id uuid, title text, slug text, excerpt text, cover_image_url text, post_type text,
-  published_at timestamptz, organization_slug text, organization_name text
+  published_at timestamptz, organization_slug text, organization_name text,
+  is_platform boolean, display_until timestamptz
 )
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public
 AS $$
   SELECT bp.id, bp.title, bp.slug, bp.excerpt, bp.cover_image_url, bp.post_type,
-         bp.published_at, o.slug, o.name
+         bp.published_at, o.slug, o.name, bp.is_platform, bp.display_until
   FROM public.blog_posts bp
   JOIN public.organizations o ON o.id = bp.organization_id
   WHERE bp.is_published = true
     AND (bp.published_at IS NULL OR bp.published_at <= now())
     AND (bp.display_until IS NULL OR bp.display_until > now())
     AND coalesce(o.is_active, true) = true
-    AND (p_org_slug IS NULL OR o.slug = p_org_slug)
+    AND (CASE WHEN p_org_slug IS NULL THEN bp.is_platform ELSE NOT bp.is_platform AND o.slug = p_org_slug END)
     AND (p_post_type IS NULL OR bp.post_type = p_post_type)
   ORDER BY bp.published_at DESC NULLS LAST
   LIMIT 100;
 $$;
 
 -- 記事に差し込む作品（作品カード・タグで自動の一覧・キャラ紹介）。公開中の作品の公開情報と、次の公演2件だけ返す
--- p_scenario_ids と p_tags がどちらも NULL なら、その組織の公開中の作品すべて（管理画面の作品選び用）
+-- p_scenario_ids と p_tags と p_scenario_refs がすべて NULL なら、その組織の公開中の作品すべて（管理画面の作品選び用）
+-- p_organization_id が NULL なら全組織から探す（MMQ全体の記事用）。p_scenario_refs は「団体の URL 名/作品の URL 名」（団体が分からないときは「*/作品の URL 名」）
 CREATE OR REPLACE FUNCTION public.get_public_feature_scenarios(
   p_organization_id uuid,
   p_scenario_ids uuid[] DEFAULT NULL,
-  p_tags text[] DEFAULT NULL
+  p_tags text[] DEFAULT NULL,
+  p_scenario_refs text[] DEFAULT NULL
 )
 RETURNS TABLE (
   scenario_master_id uuid, slug text, title text, author text, key_visual_url text,
@@ -142,23 +172,44 @@ AS $$
   FROM public.organization_scenarios os
   JOIN public.scenario_masters sm ON sm.id = os.scenario_master_id
   JOIN public.organizations o ON o.id = os.organization_id
-  WHERE os.organization_id = p_organization_id
+  WHERE (p_organization_id IS NULL OR os.organization_id = p_organization_id)
     AND os.org_status = 'available'
+    AND coalesce(o.is_active, true) = true
     AND coalesce(os.web_published, true) = true
     -- 作品ID（scenario_masters.id）でも、団体の作品ID（organization_scenarios.id。記事に作品ページの URL を貼ったとき）でも引ける
     AND (p_scenario_ids IS NULL OR os.scenario_master_id = ANY (p_scenario_ids) OR os.id = ANY (p_scenario_ids))
     AND (p_tags IS NULL OR coalesce(os.override_genre, sm.genre) && p_tags)
-  ORDER BY coalesce(os.override_title, sm.title)
-  LIMIT 400;
+    AND (p_scenario_refs IS NULL OR (o.slug || '/' || os.slug) = ANY (p_scenario_refs) OR ('*/' || os.slug) = ANY (p_scenario_refs))
+  ORDER BY coalesce(os.override_title, sm.title), o.slug
+  LIMIT 1000;
 $$;
+
+-- MMQ全体の記事 1 件（/features/<slug>）。お客様は blog_posts を直接読めないため
+CREATE OR REPLACE FUNCTION public.get_public_platform_article(p_slug text)
+RETURNS SETOF public.blog_posts
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public
+AS $$
+  SELECT bp.*
+  FROM public.blog_posts bp
+  WHERE bp.is_platform = true
+    AND bp.is_published = true
+    AND bp.slug = p_slug
+    AND (bp.published_at IS NULL OR bp.published_at <= now())
+  ORDER BY bp.published_at DESC NULLS LAST
+  LIMIT 1;
+$$;
+
+REVOKE ALL ON FUNCTION public.get_public_platform_article(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.get_public_platform_article(text) TO anon, authenticated, service_role;
+COMMENT ON FUNCTION public.get_public_platform_article(text) IS 'MMQ全体の記事 1 件（公開中のみ）';
 
 REVOKE ALL ON FUNCTION public.get_public_feature_banners(text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.get_public_blog_posts(text, text) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.get_public_feature_scenarios(uuid, uuid[], text[]) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.get_public_feature_scenarios(uuid, uuid[], text[], text[]) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.get_public_feature_banners(text) TO anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.get_public_blog_posts(text, text) TO anon, authenticated, service_role;
-GRANT EXECUTE ON FUNCTION public.get_public_feature_scenarios(uuid, uuid[], text[]) TO anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.get_public_feature_scenarios(uuid, uuid[], text[], text[]) TO anon, authenticated, service_role;
 
 COMMENT ON FUNCTION public.get_public_feature_banners(text) IS 'トップの「キャンペーン・特集」バナー（公開中・期間内・バナーに出す記事のみ、最小列）';
 COMMENT ON FUNCTION public.get_public_blog_posts(text, text) IS '特集・お知らせ一覧（公開中・期間内の記事のみ、最小列）';
-COMMENT ON FUNCTION public.get_public_feature_scenarios(uuid, uuid[], text[]) IS '特集記事に差し込む公開中の作品（公開情報・キャラ・次の公演2件）';
+COMMENT ON FUNCTION public.get_public_feature_scenarios(uuid, uuid[], text[], text[]) IS '特集記事に差し込む公開中の作品（公開情報・キャラ・次の公演2件）';

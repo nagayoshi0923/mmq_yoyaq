@@ -5892,6 +5892,12 @@
     "type": "timestamp with time zone",
     "default": null,
     "not_null": false
+   },
+   {
+    "name": "is_platform",
+    "type": "boolean",
+    "default": "false",
+    "not_null": true
    }
   ],
   "indexes": [
@@ -5965,6 +5971,10 @@
    }
   ],
   "triggers": [
+   {
+    "def": "CREATE TRIGGER trg_blog_posts_guard_platform BEFORE INSERT OR UPDATE ON public.blog_posts FOR EACH ROW EXECUTE FUNCTION blog_posts_guard_platform()",
+    "name": "trg_blog_posts_guard_platform"
+   },
    {
     "def": "CREATE TRIGGER trg_blog_posts_updated_at BEFORE UPDATE ON public.blog_posts FOR EACH ROW EXECUTE FUNCTION update_updated_at_column()",
     "name": "trg_blog_posts_updated_at"

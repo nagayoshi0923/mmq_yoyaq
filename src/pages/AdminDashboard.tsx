@@ -326,6 +326,18 @@ export function AdminDashboard() {
     )
   }
 
+  // MMQ全体の記事（/features/{slug}）
+  if (currentPage === 'feature-article') {
+    const { scenarioId: slug } = parsePath(location.pathname)
+    if (slug) {
+      return (
+        <Suspense fallback={<LoadingScreen message="記事を読み込み中..." />}>
+          <BlogDetailPage slug={slug} platform />
+        </Suspense>
+      )
+    }
+  }
+
   // ブログ記事詳細ページ
   if (currentPage === 'blog-detail') {
     const { scenarioId: slug, organizationSlug: blogOrgSlug } = parsePath(location.pathname)

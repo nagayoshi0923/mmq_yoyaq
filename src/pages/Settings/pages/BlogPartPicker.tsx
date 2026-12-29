@@ -30,11 +30,13 @@ const TITLES: Record<BlogPartKind, string> = {
 interface Props {
   kind: BlogPartKind | null
   organizationId: string | null
+  /** MMQ全体の記事: 全店舗の作品から選ぶ */
+  platform?: boolean
   onClose: () => void
   onInsert: (line: string) => void
 }
 
-export function BlogPartPicker({ kind, organizationId, onClose, onInsert }: Props) {
+export function BlogPartPicker({ kind, organizationId, platform = false, onClose, onInsert }: Props) {
   const [query, setQuery] = useState('')
   const [tag, setTag] = useState<string | null>(null)
   const [excluded, setExcluded] = useState<Set<string>>(new Set())
@@ -45,9 +47,9 @@ export function BlogPartPicker({ kind, organizationId, onClose, onInsert }: Prop
 
   const needsScenarios = kind === 'work' || kind === 'tag' || kind === 'character'
   const { data: scenarios, isLoading, isError } = useQuery({
-    queryKey: ['blog-part-picker-scenarios', organizationId],
-    queryFn: () => fetchFeatureScenarios({ organizationId: organizationId! }),
-    enabled: needsScenarios && !!organizationId,
+    queryKey: ['blog-part-picker-scenarios', platform ? '__platform__' : organizationId],
+    queryFn: () => fetchFeatureScenarios({ organizationId: platform ? null : organizationId }),
+    enabled: needsScenarios && (platform || !!organizationId),
     staleTime: 5 * 60_000,
   })
 
@@ -77,7 +79,12 @@ export function BlogPartPicker({ kind, organizationId, onClose, onInsert }: Prop
     for (const s of scenarios ?? []) for (const g of s.genre ?? []) map.set(g, (map.get(g) ?? 0) + 1)
     return [...map.entries()].sort((a, b) => b[1] - a[1])
   }, [scenarios])
-  const tagWorks = useMemo(() => (tag ? (scenarios ?? []).filter((s) => (s.genre ?? []).includes(tag)) : []), [scenarios, tag])
+  const tagWorks = useMemo(() => {
+    if (!tag) return []
+    const seen = new Set<string>()
+    // 全店舗から選ぶときは同じ作品を 1 つにする
+    return (scenarios ?? []).filter((s) => (s.genre ?? []).includes(tag) && (seen.has(s.scenario_master_id) ? false : (seen.add(s.scenario_master_id), true)))
+  }, [scenarios, tag])
 
   const characters = useMemo(() => {
     const list = (scenarios ?? []).flatMap((s) => s.characters
@@ -129,8 +136,8 @@ export function BlogPartPicker({ kind, organizationId, onClose, onInsert }: Prop
             <p className="text-xs text-muted-foreground">公開中の作品だけが出ます。押すと本文に入ります。次の公演と空席は、記事を開くたびに最新になります。</p>
             <div className="divide-y border">
               {works.map((s) => (
-                <button key={s.scenario_master_id} type="button" className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left hover:bg-muted" onClick={() => insert(workLine(s.organization_slug, s.slug || s.scenario_master_id))}>
-                  <span className="truncate">{s.title}</span>
+                <button key={`${s.organization_slug}:${s.scenario_master_id}`} type="button" className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left hover:bg-muted" onClick={() => insert(workLine(s.organization_slug, s.slug || s.scenario_master_id))}>
+                  <span className="truncate">{s.title}{platform && <span className="ml-1 text-xs text-muted-foreground">（{s.organization_name}）</span>}</span>
                   <span className="shrink-0 text-xs text-muted-foreground">{(s.genre ?? []).slice(0, 2).join('・')}</span>
                 </button>
               ))}
