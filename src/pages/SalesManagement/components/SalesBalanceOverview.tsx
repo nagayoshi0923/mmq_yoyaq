@@ -4,7 +4,8 @@ import { Plus } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { devDb } from '@/components/ui/DevField'
-import { monthlyActualExpensesApi, type ActualKind, type MonthlyActualExpense } from '@/lib/api/monthlyActualExpensesApi'
+import { actualsFreshnessText, monthlyActualExpensesApi, type ActualKind, type MonthlyActualExpense } from '@/lib/api/monthlyActualExpensesApi'
+import { formatJstDateTime } from '@/utils/jstDate'
 import { logger } from '@/utils/logger'
 import { formatJstYmd } from '@/utils/jstDate'
 import type { SalesData } from '@/types/sales'
@@ -150,6 +151,9 @@ export const SalesBalanceOverview: React.FC<SalesBalanceOverviewProps> = ({
                   ? `入金 ${yen(actualIncome)} − 支出 ${yen(actualExpense)}（銀行の出金と天引き）`
                   : '実際の入金と支出が期間のすべての月に入ると出ます'}
               </p>
+              {rows.length > 0 && (
+                <p className="mt-0.5 text-xs text-muted-foreground">{actualsFreshnessText(rows, formatJstDateTime)}</p>
+              )}
             </CardContent>
           </Card>
         )}
@@ -228,7 +232,7 @@ export const SalesBalanceOverview: React.FC<SalesBalanceOverviewProps> = ({
                 </tbody>
               </table>
             </div>
-            {showActualNumbers && <p className="text-[11px] text-muted-foreground">項目名が同じものだけ横に並べています。分け方が違う項目は片方だけに出ます。</p>}
+            {showActualNumbers && <p className="text-xs text-muted-foreground">項目名が同じものだけ横に並べています。分け方が違う項目は片方だけに出ます。</p>}
           </div>
 
           {/* 制作費・調整（入力の入口） */}
@@ -246,7 +250,7 @@ export const SalesBalanceOverview: React.FC<SalesBalanceOverviewProps> = ({
                   const editable = Boolean(item.isEditable && item.id && item.date && onProductionCostEdit)
                   return (
                     <button key={`prod-${index}`} type="button" disabled={!editable}
-                      className={`w-full flex justify-between gap-2 py-1 text-left ${editable ? 'hover:bg-muted rounded px-1 -mx-1' : 'cursor-default'}`}
+                      className={`w-full flex justify-between gap-2 py-1 text-left ${editable ? 'hover:bg-muted rounded-md px-1 -mx-1' : 'cursor-default'}`}
                       onClick={() => editable && onProductionCostEdit!({ id: item.id!, date: item.date!, category: item.item, amount: item.amount, store_id: item.store_id, scenario_id: item.scenario_id })}>
                       <span className="truncate">{item.scenario} / {item.item}</span>
                       <span className="whitespace-nowrap tabular-nums">{yen(item.amount)}</span>
@@ -258,7 +262,7 @@ export const SalesBalanceOverview: React.FC<SalesBalanceOverviewProps> = ({
                 ))}
                 {(salesData.adjustmentEntries ?? []).map(entry => (
                   <button key={`adj-${entry.id}`} type="button" disabled={!onAdjustmentEdit}
-                    className={`w-full flex justify-between gap-2 py-1 text-left ${onAdjustmentEdit ? 'hover:bg-muted rounded px-1 -mx-1' : 'cursor-default'}`}
+                    className={`w-full flex justify-between gap-2 py-1 text-left ${onAdjustmentEdit ? 'hover:bg-muted rounded-md px-1 -mx-1' : 'cursor-default'}`}
                     onClick={() => onAdjustmentEdit?.(entry)}>
                     <span className="truncate">{formatJstYmd(entry.date)} {entry.description || entry.category}</span>
                     <span className={`whitespace-nowrap tabular-nums ${entry.type === 'income' ? 'text-green-600' : ''}`}>

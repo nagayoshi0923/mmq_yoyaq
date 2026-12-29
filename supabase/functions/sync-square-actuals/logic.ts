@@ -1,0 +1,96 @@
+// Square の売上・カード手数料・資金調達の返済額を、月ごとの「実際の入出金」の行に直す（Deno に依存しない部分）。
+// 項目名は手入力していたものと同じにする（同じ名前の手入力の行を Square の行に置き換えて二重を防ぐ）。
+
+export interface SquareActualItem {
+  kind: 'income' | 'expense'
+  category: string
+  amount: number
+  note: string | null
+}
+
+export const CARD_FEE_CATEGORY = 'カード手数料（Square）'
+export const CAPITAL_CATEGORY = '返済額'
+
+/** 「大久保店」→「大久保」。項目名は「大久保（Square）」。 */
+export function storeShortName(locationName: string): string {
+  const name = locationName.trim()
+  return name.endsWith('店') && name.length > 1 ? name.slice(0, -1) : name
+}
+
+export function incomeCategory(locationName: string): string {
+  return `${storeShortName(locationName)}（Square）`
+}
+
+/** JST の年月（'2026-12'）から、その月の初日と末日（'2026-12-01', '2026-12-31'）。 */
+export function monthRange(ym: string): { first: string; last: string } {
+  const [y, m] = ym.split('-').map(Number)
+  const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate()
+  const mm = String(m).padStart(2, '0')
+  return { first: `${y}-${mm}-01`, last: `${y}-${mm}-${String(lastDay).padStart(2, '0')}` }
+}
+
+/** JST の月の始まりと終わり（UTC の ISO 文字列、終わりは翌月1日 0:00 JST）。 */
+export function monthUtcBounds(ym: string): { start: string; end: string } {
+  const [y, m] = ym.split('-').map(Number)
+  const start = new Date(Date.UTC(y, m - 1, 1) - 9 * 3600 * 1000)
+  const end = new Date(Date.UTC(y, m, 1) - 9 * 3600 * 1000)
+  return { start: start.toISOString(), end: end.toISOString() }
+}
+
+/** 取り込む月: 今月。月の初め7日間は前の月も（遅れて入る返済・返金を拾う）。 */
+export function monthsToSync(now: Date): string[] {
+  const jst = new Date(now.getTime() + 9 * 3600 * 1000)
+  const y = jst.getUTCFullYear()
+  const m = jst.getUTCMonth() + 1
+  const current = `${y}-${String(m).padStart(2, '0')}`
+  if (jst.getUTCDate() > 7) return [current]
+  const prevY = m === 1 ? y - 1 : y
+  const prevM = m === 1 ? 12 : m - 1
+  return [`${prevY}-${String(prevM).padStart(2, '0')}`, current]
+}
+
+export interface CapitalEntry {
+  locationName: string
+  effectiveAt: string
+  amount: number // Square の明細の金額（返済はマイナス）
+}
+
+const yenFormat = new Intl.NumberFormat('ja-JP', { maximumFractionDigits: 0 })
+const yen = (n: number) => yenFormat.format(n)
+
+export function buildSquareItems(input: {
+  ym: string
+  salesByLocation: Array<{ locationName: string; amount: number }>
+  feeAmount: number // Square の値（手数料はマイナス）
+  capitalEntries: CapitalEntry[]
+}): SquareActualItem[] {
+  const items: SquareActualItem[] = []
+  const income = new Map<string, number>()
+  for (const row of input.salesByLocation) {
+    if (!row.locationName) continue
+    const category = incomeCategory(row.locationName)
+    income.set(category, (income.get(category) ?? 0) + Math.round(row.amount))
+  }
+  for (const [category, amount] of income) {
+    if (amount !== 0) items.push({ kind: 'income', category, amount, note: 'Squareの受取額（手数料・返済の天引き前）' })
+  }
+
+  const fee = Math.round(Math.abs(input.feeAmount))
+  if (fee > 0) {
+    items.push({ kind: 'expense', category: CARD_FEE_CATEGORY, amount: fee, note: 'Squareのカード決済手数料。入金前に差し引かれる（銀行の出金ではない）' })
+  }
+
+  const { start, end } = monthUtcBounds(input.ym)
+  const byStore = new Map<string, number>()
+  for (const entry of input.capitalEntries) {
+    if (entry.effectiveAt < start || entry.effectiveAt >= end) continue
+    const store = storeShortName(entry.locationName)
+    byStore.set(store, (byStore.get(store) ?? 0) + Math.abs(Math.round(entry.amount)))
+  }
+  const capital = [...byStore.values()].reduce((a, b) => a + b, 0)
+  if (capital > 0) {
+    const detail = [...byStore.entries()].sort((a, b) => b[1] - a[1]).map(([s, v]) => `${s}${yen(v)}`).join('、')
+    items.push({ kind: 'expense', category: CAPITAL_CATEGORY, amount: capital, note: `Squareの資金調達の返済。カード売上から天引き（銀行の出金ではない）。${detail}` })
+  }
+  return items
+}

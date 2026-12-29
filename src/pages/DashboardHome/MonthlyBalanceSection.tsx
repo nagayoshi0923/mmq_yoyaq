@@ -4,7 +4,8 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { StatCard, StatGrid } from '@/components/patterns/stat/StatCard'
-import { monthlyActualExpensesApi, type MonthlyActualExpense } from '@/lib/api/monthlyActualExpensesApi'
+import { actualsFreshnessText, monthlyActualExpensesApi, type MonthlyActualExpense } from '@/lib/api/monthlyActualExpensesApi'
+import { formatJstDateTime } from '@/utils/jstDate'
 import { logger } from '@/utils/logger'
 import { buildMonthlyBalance, shiftMonth } from './monthlyBalance'
 
@@ -71,7 +72,10 @@ export function MonthlyBalanceSection() {
   return (
     <section>
       <div className="flex items-center justify-between mb-4 gap-2">
-        <h2 className="text-base font-semibold">{monthLabel(month)}の収支</h2>
+        <div>
+          <h2 className="text-base font-semibold">{monthLabel(month)}の収支</h2>
+          {rows.length > 0 && <p className="text-xs text-muted-foreground">{actualsFreshnessText(rows, formatJstDateTime)}</p>}
+        </div>
         <div className="flex items-center gap-1">
           <Button variant="outline" size="sm" aria-label="前の月" onClick={() => setMonth(shiftMonth(month, -1))}>
             <ChevronLeft className="h-4 w-4" />
