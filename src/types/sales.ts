@@ -2,6 +2,10 @@ export interface SalesData {
   totalRevenue: number
   totalEvents: number
   averageRevenuePerEvent: number
+  /** 今日以降（JST）の公演数。売上・費用とも見込みで含まれる */
+  upcomingEventCount?: number
+  /** 今日以降の公演の売上（予約済み分） */
+  upcomingRevenue?: number
   totalLicenseCost: number
   totalGmCost: number
   totalProductionCost: number

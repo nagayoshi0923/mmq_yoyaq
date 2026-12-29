@@ -1548,5 +1548,37 @@
     "body_md5": "6fe9da71814fce28a675eb7b0eebf358",
     "language": "sql",
     "security_definer": true
+  },
+  "monthly_actual_expenses_admin_org()": {
+    "acl": [
+      "postgres=X/postgres",
+      "service_role=X/postgres"
+    ],
+    "returns": "uuid",
+    "body_md5": "6c8bd1849fc42cad7ee9364192b58a6d",
+    "language": "sql",
+    "security_definer": true
+  },
+  "list_monthly_actual_expenses(p_from date, p_to date)": {
+    "acl": [
+      "authenticated=X/postgres",
+      "postgres=X/postgres",
+      "service_role=X/postgres"
+    ],
+    "returns": "TABLE(month date, category text, amount integer, note text, updated_at timestamp with time zone)",
+    "body_md5": "28c794cfcbebc083df515b2979a96fea",
+    "language": "plpgsql",
+    "security_definer": true
+  },
+  "save_monthly_actual_expenses(p_month date, p_items jsonb)": {
+    "acl": [
+      "authenticated=X/postgres",
+      "postgres=X/postgres",
+      "service_role=X/postgres"
+    ],
+    "returns": "jsonb",
+    "body_md5": "eb9e11e7f78e01b045a9eb0d4f62406e",
+    "language": "plpgsql",
+    "security_definer": true
   }
 }
