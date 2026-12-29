@@ -4,7 +4,8 @@ import { Plus } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { devDb } from '@/components/ui/DevField'
-import { monthlyActualExpensesApi, type ActualKind, type MonthlyActualExpense } from '@/lib/api/monthlyActualExpensesApi'
+import { actualsFreshnessText, monthlyActualExpensesApi, type ActualKind, type MonthlyActualExpense } from '@/lib/api/monthlyActualExpensesApi'
+import { formatJstDateTime } from '@/utils/jstDate'
 import { logger } from '@/utils/logger'
 import { formatJstYmd } from '@/utils/jstDate'
 import type { SalesData } from '@/types/sales'
@@ -150,6 +151,9 @@ export const SalesBalanceOverview: React.FC<SalesBalanceOverviewProps> = ({
                   ? `入金 ${yen(actualIncome)} − 支出 ${yen(actualExpense)}（銀行の出金と天引き）`
                   : '実際の入金と支出が期間のすべての月に入ると出ます'}
               </p>
+              {rows.length > 0 && (
+                <p className="mt-0.5 text-xs text-muted-foreground">{actualsFreshnessText(rows, formatJstDateTime)}</p>
+              )}
             </CardContent>
           </Card>
         )}

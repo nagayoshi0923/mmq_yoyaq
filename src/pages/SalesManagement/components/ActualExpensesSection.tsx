@@ -9,7 +9,8 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { monthlyActualExpensesApi, type ActualKind, type MonthlyActualExpense } from '@/lib/api/monthlyActualExpensesApi'
+import { isSquareRow, latestSquareSync, monthlyActualExpensesApi, type ActualKind, type MonthlyActualExpense } from '@/lib/api/monthlyActualExpensesApi'
+import { formatJstDateTime } from '@/utils/jstDate'
 import { showToast } from '@/utils/toast'
 import { logger } from '@/utils/logger'
 import { isWholeMonths, monthsInRange, parseExpenseLines } from '../utils/actualExpenses'
@@ -176,7 +177,7 @@ export const ActualExpensesSection: React.FC<ActualExpensesSectionProps> = ({ da
 interface DraftRow { category: string; amount: string; note: string }
 
 const toDraft = (rows: MonthlyActualExpense[], month: string): DraftRow[] =>
-  rows.filter(row => row.month === month).map(row => ({ category: row.category, amount: String(row.amount), note: row.note ?? '' }))
+  rows.filter(row => row.month === month && !isSquareRow(row)).map(row => ({ category: row.category, amount: String(row.amount), note: row.note ?? '' }))
 
 export const ActualExpensesDialog: React.FC<{
   open: boolean
@@ -217,12 +218,16 @@ export const ActualExpensesDialog: React.FC<{
     if (items.length > 0) setDraft(items.map(item => ({ category: item.category, amount: String(item.amount), note: item.note ?? '' })))
   }
 
+  const squareRows = rows.filter(row => row.month === month && isSquareRow(row))
+  const squareCategories = new Set(squareRows.map(row => row.category))
+  const squareSyncedAt = latestSquareSync(squareRows)
   const total = draft.reduce((sum, row) => sum + (Number(row.amount) || 0), 0)
   const invalid = draft.some(row => !row.category.trim() || !/^\d+$/.test(row.amount.trim()))
   const duplicated = new Set(draft.map(row => row.category.trim())).size !== draft.length
+  const clashesWithSquare = draft.filter(row => squareCategories.has(row.category.trim())).map(row => row.category.trim())
 
   const save = async () => {
-    if (!month || invalid || duplicated) return
+    if (!month || invalid || duplicated || clashesWithSquare.length > 0) return
     setSaving(true)
     try {
       await monthlyActualExpensesApi.saveMonth(month, draft.map(row => ({
@@ -250,7 +255,7 @@ export const ActualExpensesDialog: React.FC<{
             {kind === 'income'
               ? '実際に入ったお金（スクエアの売上は割引後の金額、BOOTHなどほかの入金も）を、月ごと・項目ごとに入れます。口座間の移動は入れません。'
               : '銀行口座から実際に出たお金（口座間の移動を除く）を、月ごと・項目ごとに入れます。'}
-            保存すると、その月の内容はこの一覧で置き換わります。
+            保存すると、その月の手入力の内容はこの一覧で置き換わります（Squareから自動で入る分はそのまま）。
             期間：{dateRange.startDate} 〜 {dateRange.endDate}
           </DialogDescription>
         </DialogHeader>
@@ -287,8 +292,22 @@ export const ActualExpensesDialog: React.FC<{
             )}
           </div>
 
+          {squareRows.length > 0 && (
+            <div className="space-y-1 rounded-md border bg-muted/40 p-3">
+              <p className="text-xs text-muted-foreground">
+                Squareから自動で入る項目（{squareSyncedAt ? `${formatJstDateTime(squareSyncedAt)} 時点` : '取り込み済み'}、1時間ごとに新しくなります）。ここでは直せず、下に同じ項目名は入れられません。
+              </p>
+              {squareRows.map(row => (
+                <div key={row.category} className="flex justify-between text-sm">
+                  <span>{row.category}</span>
+                  <span>{yen(row.amount)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+
           <div className="space-y-2">
-            <Label>{month ? `${monthLabel(month)}の項目` : '項目'}</Label>
+            <Label>{month ? `${monthLabel(month)}の項目${squareRows.length > 0 ? '（手入力）' : ''}` : '項目'}</Label>
             {draft.length === 0 && <p className="text-xs text-muted-foreground">まだ項目がありません。貼り付けるか、「項目を足す」で入れてください。</p>}
             {draft.map((row, index) => (
               <div key={index} className="grid grid-cols-[1fr_8rem_1fr_auto] gap-2 items-center">
@@ -309,14 +328,17 @@ export const ActualExpensesDialog: React.FC<{
               </Button>
               <p className="text-sm">合計 {yen(total)}</p>
             </div>
+            {clashesWithSquare.length > 0 && (
+              <p className="text-xs text-destructive">「{clashesWithSquare.join('」「')}」はSquareから自動で入るので、ここから外してください。</p>
+            )}
             {duplicated && <p className="text-xs text-destructive">同じ項目名が2つあります。まとめるか名前を分けてください。</p>}
           </div>
         </div>
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>閉じる</Button>
-          <Button onClick={save} disabled={saving || !month || invalid || duplicated}>
-            {saving ? '保存中...' : draft.length === 0 ? 'この月を空にして保存' : '保存'}
+          <Button onClick={save} disabled={saving || !month || invalid || duplicated || clashesWithSquare.length > 0}>
+            {saving ? '保存中...' : draft.length === 0 ? (squareRows.length > 0 ? '手入力の分を空にして保存' : 'この月を空にして保存') : '保存'}
           </Button>
         </DialogFooter>
       </DialogContent>

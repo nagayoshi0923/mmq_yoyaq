@@ -1,0 +1,62 @@
+import { describe, expect, it } from 'vitest'
+import {
+  buildSquareItems,
+  incomeCategory,
+  monthRange,
+  monthUtcBounds,
+  monthsToSync,
+} from '../../supabase/functions/sync-square-actuals/logic'
+
+describe('Square の自動取り込み（月ごとの実際の入出金）', () => {
+  it('項目名は手入力していたものと同じ「大久保（Square）」にする', () => {
+    expect(incomeCategory('大久保店')).toBe('大久保（Square）')
+    expect(incomeCategory('フォレスト')).toBe('フォレスト（Square）')
+    expect(incomeCategory('高田馬場')).toBe('高田馬場（Square）')
+  })
+
+  it('月の範囲は JST で数える', () => {
+    expect(monthRange('2026-02')).toEqual({ first: '2026-02-01', last: '2026-02-28' })
+    expect(monthUtcBounds('2026-12')).toEqual({ start: '2026-11-30T15:00:00.000Z', end: '2026-12-31T15:00:00.000Z' })
+  })
+
+  it('月の初め7日間は前の月も取り込む', () => {
+    expect(monthsToSync(new Date('2026-12-29T19:00:00Z'))).toEqual(['2026-12'])
+    expect(monthsToSync(new Date('2026-12-31T16:00:00Z'))).toEqual(['2026-12', '2027-01'])
+    expect(monthsToSync(new Date('2027-01-08T15:00:00Z'))).toEqual(['2027-01'])
+  })
+
+  it('売上は店ごと、手数料と返済額は支出にまとめ、返済は月の中の分だけ数える', () => {
+    const items = buildSquareItems({
+      ym: '2026-12',
+      salesByLocation: [
+        { locationName: '大宮店', amount: 116000 },
+        { locationName: 'フォレスト', amount: 2646000 },
+      ],
+      feeAmount: -120973,
+      capitalEntries: [
+        { locationName: '大宮店', effectiveAt: '2026-12-13T05:01:40.000Z', amount: -588 },
+        { locationName: '大宮店', effectiveAt: '2026-12-13T05:00:40.000Z', amount: -588 },
+        { locationName: '高田馬場', effectiveAt: '2026-12-31T16:00:00.000Z', amount: -999 }, // 1月（JST）
+        { locationName: '高田馬場', effectiveAt: '2026-11-30T15:30:00.000Z', amount: -100 }, // 12/1 0:30 JST
+      ],
+    })
+    expect(items).toEqual([
+      { kind: 'income', category: '大宮（Square）', amount: 116000, note: expect.any(String) },
+      { kind: 'income', category: 'フォレスト（Square）', amount: 2646000, note: expect.any(String) },
+      { kind: 'expense', category: 'カード手数料（Square）', amount: 120973, note: expect.any(String) },
+      { kind: 'expense', category: '返済額', amount: 1276, note: expect.stringContaining('大宮1,176、高田馬場100') },
+    ])
+  })
+})
+
+describe('いつ時点の数字か', () => {
+  it('Square の取り込み時刻と手入力の更新時刻を並べる', async () => {
+    const { actualsFreshnessText } = await import('./api/monthlyActualFreshness')
+    const rows = [
+      { month: '2026-12-01', kind: 'income' as const, category: '大宮（Square）', amount: 1, note: null, source: 'square' as const, synced_at: '2026-12-29T20:07:00Z', updated_at: '2026-12-29T20:07:00Z' },
+      { month: '2026-12-01', kind: 'expense' as const, category: '家賃', amount: 1, note: null, source: 'manual' as const, updated_at: '2026-12-29T07:20:00Z' },
+    ]
+    expect(actualsFreshnessText(rows, v => v)).toBe('Square 2026-12-29T20:07:00Z 時点・手入力 2026-12-29T07:20:00Z 更新')
+    expect(actualsFreshnessText([], v => v)).toBe('')
+  })
+})
