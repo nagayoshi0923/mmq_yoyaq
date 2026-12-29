@@ -120,6 +120,7 @@ export const SETTING_DEFAULTS: Record<string, SettingValue> = {
   "payment_method_description": "ご来店時にお支払いください",
   "default_performance_duration": 180,
   "preparation_minutes": 60,
+  "cleanup_minutes": 0,
   "judgment_minutes_before": 240,
   "coupon_usage_enabled": true,
   "survey_enabled": false,

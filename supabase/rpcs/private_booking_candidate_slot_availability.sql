@@ -68,7 +68,7 @@ AS $function$
  -- minutes: この店舗で使う所要時間（土日祝の扱いなら土日祝の所要時間）。
  -- 1つの店舗で全条件が成立すること。他店の条件を混ぜない。
 DECLARE
- st record; eff jsonb; slots jsonb; band record; day_open integer; lb integer; prep integer; special boolean;
+ st record; eff jsonb; slots jsonb; band record; day_open integer; lb integer; prep integer; cleanup integer; special boolean;
  free_hours int4multirange; free_unblocked int4multirange; free_events int4multirange; free_all int4multirange;
  occ int4multirange; cand int4range; hours_ok boolean; unblocked_ok boolean; events_ok boolean;
  weekend boolean; lo integer; hi_excl integer; allowed text[]; slot_times jsonb; title text; available text[];
@@ -111,6 +111,7 @@ BEGIN
    INTO band FROM jsonb_array_elements(slots) x WHERE x->>'slot_key'=p_slot;
   IF NOT FOUND THEN RETURN NEXT; CONTINUE; END IF;
   prep:=public.resolve_preparation_minutes(p_org,st.id,p_scenario_id,NULL);
+  cleanup:=public.resolve_cleanup_minutes(p_org,st.id,p_scenario_id,NULL);
   -- 標準開始。戦塵のレガストリア／BeatSpecter の土日祝の夜は 19:30（それより前には始めない。
   -- ただし 19:30 開始で 23:00 を超えるときは従来どおり 23:00 終わりまで繰り上げてよい）。
   standard_min:=greatest(band.start_minutes,CASE WHEN special THEN 1170 ELSE 0 END);
@@ -129,7 +130,7 @@ BEGIN
    free_unblocked:=free_hours-coalesce(occ,'{}'::int4multirange);
   END IF;
   -- 公演は前に公演側の準備時間、後ろにこの作品の準備時間を足す。日をまたぐ公演も当日 0 時からの分で扱う。
-  SELECT range_agg(int4range(r.s-public.resolve_preparation_minutes(p_org,NULL,NULL,r.id),r.e+prep)) INTO occ
+  SELECT range_agg(int4range(r.s-public.resolve_preparation_minutes(p_org,NULL,NULL,r.id)-cleanup,r.e+public.resolve_cleanup_minutes(p_org,NULL,NULL,r.id)+prep)) INTO occ
   FROM (SELECT e.id,(e.date-p_date)*1440+extract(hour FROM e.start_time)::integer*60+extract(minute FROM e.start_time)::integer AS s,
     (e.date-p_date)*1440+CASE WHEN e.end_time<e.start_time THEN 1440 ELSE 0 END+extract(hour FROM e.end_time)::integer*60+extract(minute FROM e.end_time)::integer AS e
    FROM public.schedule_events e WHERE e.organization_id=p_org AND e.store_id=st.id AND e.is_cancelled=false

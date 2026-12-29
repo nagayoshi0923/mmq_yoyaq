@@ -55,6 +55,9 @@ export type ScenarioTimingFromDb = {
   title?: string | null
   preparation_minutes_by_store?: Record<string, number>
   preparation_minutes_by_event?: Record<string, number>
+  /** 片付け時間（公演の後に空ける分）。この作品の店舗ごと／既存の公演ごと。無ければ 0 分 */
+  cleanup_minutes_by_store?: Record<string, number>
+  cleanup_minutes_by_event?: Record<string, number>
   duration: number
   weekend_duration: number | null
   /** 追加準備分。通常貸切と同様にインターバル60分に加算して空き判定する */
@@ -124,7 +127,7 @@ export async function fetchScenarioTimingFromDb(
     return { duration: fallback, weekend_duration: null, extra_preparation_time: 0 }
   }
 
-  let preparation: Pick<ScenarioTimingFromDb, 'preparation_minutes_by_store' | 'preparation_minutes_by_event'> = {}
+  let preparation: Pick<ScenarioTimingFromDb, 'preparation_minutes_by_store' | 'preparation_minutes_by_event' | 'cleanup_minutes_by_store' | 'cleanup_minutes_by_event'> = {}
   if (organizationId) {
     const today = new Date()
     const { data, error } = await supabase.rpc('get_public_preparation_context', {
@@ -132,7 +135,10 @@ export async function fetchScenarioTimingFromDb(
       p_start_date: toJstYmd(today), p_end_date: toJstYmd(new Date(today.getTime() + 180 * 86400000)),
     })
     if (error) throw error
-    preparation = { preparation_minutes_by_store: data.stores, preparation_minutes_by_event: data.events }
+    preparation = {
+      preparation_minutes_by_store: data.stores, preparation_minutes_by_event: data.events,
+      cleanup_minutes_by_store: data.cleanup_stores ?? {}, cleanup_minutes_by_event: data.cleanup_events ?? {},
+    }
   }
 
   if (organizationId) {
