@@ -446,6 +446,7 @@ export const SalesOverview: React.FC<SalesOverviewProps> = ({
           upcomingRevenue={salesData.upcomingRevenue}
           upcomingFull={salesData.upcomingFull}
           upcomingNotFull={salesData.upcomingNotFull}
+          heldNotFull={salesData.heldNotFull}
           heldRevenue={salesData.heldRevenue}
           heldLicenseCost={salesData.heldLicenseCost}
           heldGmCost={salesData.heldGmCost}

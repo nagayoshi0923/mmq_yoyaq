@@ -10,7 +10,9 @@ export interface SalesData {
   upcomingFull?: { count: number; revenue: number; licenseCost: number; gmCost: number }
   /** 今日以降で満席でない公演。粗利にも見込みの利益にも入れず、件数と金額だけ出す */
   upcomingNotFull?: { count: number; revenue: number; licenseCost: number; gmCost: number }
-  /** 開催済み（昨日まで）の売上（調整込み）。粗利はこれから計算する */
+  /** 開催済みで満席でも貸切でもない公演。売上に数えず、その公演の費用も粗利から外す */
+  heldNotFull?: { count: number; revenue: number; licenseCost: number; gmCost: number }
+  /** 開催済み（昨日まで）で満席か貸切の公演の売上（調整込み）。粗利はこれから計算する */
   heldRevenue?: number
   heldLicenseCost?: number
   heldGmCost?: number

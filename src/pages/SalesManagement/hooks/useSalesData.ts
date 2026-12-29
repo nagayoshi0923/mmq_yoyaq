@@ -384,8 +384,11 @@ export function calculateSalesData(
     acc.gmCost += cost.gmCost
     return acc
   }, { count: 0, revenue: 0, licenseCost: 0, gmCost: 0 })
+  // 満席でも貸切でもない公演は、開催済みでも売上に数えない（えいきち 12/29「満席または貸切じゃないと売り上げ換算しない」）。
+  // その公演のライセンス料・GM報酬も同じく粗利から外し、件数・金額は別に出す（売上だけ外れて費用が残らないように）。
   const upcomingFull = summarizeUpcoming(upcomingEvents.filter(event => isEventFull(event as SalesEvent)))
   const upcomingNotFull = summarizeUpcoming(upcomingEvents.filter(event => !isEventFull(event as SalesEvent)))
+  const heldNotFull = summarizeUpcoming(events.filter(event => event.date < today && !isEventFull(event as SalesEvent)))
 
   // 店舗別売上ランキング
   const storeRevenues = new Map<string, { 
@@ -788,10 +791,10 @@ export function calculateSalesData(
     ...(totalAdjustmentExpense > 0 ? [{ category: 'その他支出（調整）', amount: totalAdjustmentExpense }] : [])
   ]
 
-  // 純利益の再計算（総売上＝調整込み、固定費も含める）。今日以降の公演の売上と費用は入れない（見込みへ）
-  const upcomingLicenseCost = upcomingFull.licenseCost + upcomingNotFull.licenseCost
-  const upcomingGmCost = upcomingFull.gmCost + upcomingNotFull.gmCost
-  const heldRevenue = totalRevenueWithAdjustment - upcomingRevenue
+  // 純利益の再計算（総売上＝調整込み、固定費も含める）。今日以降の公演と、満席でも貸切でもない公演の売上と費用は入れない
+  const upcomingLicenseCost = upcomingFull.licenseCost + upcomingNotFull.licenseCost + heldNotFull.licenseCost
+  const upcomingGmCost = upcomingFull.gmCost + upcomingNotFull.gmCost + heldNotFull.gmCost
+  const heldRevenue = totalRevenueWithAdjustment - upcomingRevenue - heldNotFull.revenue
   const heldLicenseCost = totalLicenseCost - upcomingLicenseCost
   const heldGmCost = totalGmCost - upcomingGmCost
   const heldVariableCost = totalVariableCost - upcomingLicenseCost - upcomingGmCost
@@ -805,6 +808,7 @@ export function calculateSalesData(
     upcomingRevenue,
     upcomingFull,
     upcomingNotFull,
+    heldNotFull,
     heldRevenue,
     heldLicenseCost,
     heldGmCost,

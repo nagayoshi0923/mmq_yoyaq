@@ -21,6 +21,8 @@ interface SummaryCardsProps {
   // 今日以降の公演の内訳（満席＝見込みの利益に数える／満席でない＝件数と金額だけ）
   upcomingFull?: UpcomingSummary
   upcomingNotFull?: UpcomingSummary
+  // 開催済みで満席でも貸切でもない公演（売上に数えない）
+  heldNotFull?: UpcomingSummary
   // 開催済み（昨日まで）の分。未指定なら全体の値を使う
   heldRevenue?: number
   heldLicenseCost?: number
@@ -125,6 +127,7 @@ const SummaryCardsBase: React.FC<SummaryCardsProps> = ({
   upcomingEventCount = 0,
   upcomingFull = EMPTY_UPCOMING,
   upcomingNotFull = EMPTY_UPCOMING,
+  heldNotFull = EMPTY_UPCOMING,
   heldRevenue,
   heldLicenseCost,
   heldGmCost,
@@ -152,7 +155,8 @@ const SummaryCardsBase: React.FC<SummaryCardsProps> = ({
   const licenseCost = heldLicenseCost ?? totalLicenseCost
   const gmCost = heldGmCost ?? totalGmCost
   const variableCost = heldVariableCost ?? totalVariableCost
-  const heldEvents = totalEvents - upcomingEventCount
+  const heldEvents = totalEvents - upcomingEventCount - heldNotFull.count
+  const notCounted = { count: heldNotFull.count + upcomingNotFull.count, revenue: heldNotFull.revenue + upcomingNotFull.revenue, cost: heldNotFull.licenseCost + heldNotFull.gmCost + upcomingNotFull.licenseCost + upcomingNotFull.gmCost }
   const totalExpenses = variableCost + totalFixedCost
   // 制作費・調整カードの value（費用計上分の合計）。調整収入は売上側
   const productionAdjustmentTotal = totalProductionCost + totalPropsCost + totalAdjustmentExpense
@@ -174,7 +178,7 @@ const SummaryCardsBase: React.FC<SummaryCardsProps> = ({
       {/* 第1行: 開催済みの売上・支出・粗利 */}
       <div className="grid gap-2 md:gap-4 grid-cols-1 sm:grid-cols-2 md:grid-cols-3">
         <StatCard
-          label="売上（開催済み）"
+          label="売上（開催済み・満席か貸切）"
           icon={TrendingUp}
           value={<span {...devDb('reservations.sum(total_amount)')}>{formatCurrency(revenue)}</span>}
           sub={
@@ -208,7 +212,7 @@ const SummaryCardsBase: React.FC<SummaryCardsProps> = ({
             <>
               利益率 <span {...devDb('calc:profit_rate')}>{revenue > 0 ? ((netProfit / revenue) * 100).toFixed(1) : 0}%</span>
               <br />
-              <span className="text-[10px] text-muted-foreground">今日以降の公演は入れていません。固定費は月額の満額です。</span>
+              <span className="text-[10px] text-muted-foreground">満席か貸切の開催済み公演だけ。今日以降の公演は下の見込みへ。固定費は月額の満額です。</span>
             </>
           }
         />
@@ -225,17 +229,20 @@ const SummaryCardsBase: React.FC<SummaryCardsProps> = ({
               <div>
                 満席の {upcomingFull.count}公演：売上 {formatCurrency(upcomingFull.revenue)} − ライセンス料 {formatCurrency(upcomingFull.licenseCost)} − GM報酬 {formatCurrency(upcomingFull.gmCost)}
               </div>
-              {upcomingNotFull.count > 0 && (
-                <div className="text-muted-foreground">
-                  満席でない {upcomingNotFull.count}公演：予約済み {formatCurrency(upcomingNotFull.revenue)}（見込みにも入れていません）
-                </div>
-              )}
               <div>
                 満席の公演まで終わったときの粗利：{formatCurrency(netProfit + fullProfit)}
               </div>
             </div>
           }
         />
+      )}
+
+      {/* 満席でも貸切でもない公演（開催済み・今日以降とも売上に数えない） */}
+      {notCounted.count > 0 && (
+        <div className="rounded-xl border border-dashed px-4 py-3 text-xs text-muted-foreground">
+          満席でも貸切でもない公演は売上に数えていません：{notCounted.count}公演（開催済み {heldNotFull.count}・今日以降 {upcomingNotFull.count}）、
+          予約の金額 {formatCurrency(notCounted.revenue)}、その公演のライセンス料とGM報酬 {formatCurrency(notCounted.cost)}（どちらも粗利と見込みに入れていません）
+        </div>
       )}
 
       {/* 第3行: 内訳（変動費・固定費）と制作費・調整の入力 */}
