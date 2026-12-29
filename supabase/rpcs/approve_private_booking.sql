@@ -407,8 +407,8 @@ BEGIN
     AND date BETWEEN v_calendar_date - 2 AND v_calendar_date + 2
     AND store_id = p_selected_store_id
     AND is_cancelled = false
-    AND date + start_time < v_calendar_date + p_selected_end_time + CASE WHEN p_selected_end_time < p_selected_start_time THEN interval '1 day' ELSE interval '0 days' END + make_interval(mins => public.resolve_preparation_minutes(v_org_id,NULL,NULL,id))
-    AND date + end_time + CASE WHEN end_time < start_time THEN interval '1 day' ELSE interval '0 days' END > v_calendar_date + p_selected_start_time - make_interval(mins => public.resolve_preparation_minutes(v_org_id,p_selected_store_id,v_reservation.scenario_master_id,NULL))
+    AND date + start_time < v_calendar_date + p_selected_end_time + CASE WHEN p_selected_end_time < p_selected_start_time THEN interval '1 day' ELSE interval '0 days' END + make_interval(mins => public.resolve_preparation_minutes(v_org_id,NULL,NULL,id) + public.resolve_cleanup_minutes(v_org_id,p_selected_store_id,v_reservation.scenario_master_id,NULL))
+    AND date + end_time + CASE WHEN end_time < start_time THEN interval '1 day' ELSE interval '0 days' END > v_calendar_date + p_selected_start_time - make_interval(mins => public.resolve_preparation_minutes(v_org_id,p_selected_store_id,v_reservation.scenario_master_id,NULL) + public.resolve_cleanup_minutes(v_org_id,NULL,NULL,id))
     AND id != COALESCE(v_existing_event_id, '00000000-0000-0000-0000-000000000000'::UUID)
   FOR UPDATE NOWAIT;
 

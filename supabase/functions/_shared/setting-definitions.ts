@@ -63,6 +63,8 @@ export const SETTING_DEFINITIONS: Record<string, SettingDefinition> = {
   judgment_minutes_before: integer('operations', '開催の最終判断（分前）', 1, 10080),
   default_performance_duration: { ...integer('operations', '作品未選択時の公演時間（分）', 30, 480), scopes: identity },
   preparation_minutes: integer('operations', '準備時間（分）', 0, 1440),
+  // 公演の後に空ける時間。前後の公演 A → B の間は「A の片付け時間 + B の準備時間」空ける（2026-12-29 えいきち）
+  cleanup_minutes: integer('operations', '片付け時間（分）', 0, 1440),
   coupon_usage_enabled: structure('operations', 'クーポンの利用を受け付ける', 'boolean'),
   survey_enabled: structure('operations', '事前配役アンケート', 'boolean'),
   survey_deadline_days: integer('operations', '事前配役アンケートの締切（日前）', 0, 90),

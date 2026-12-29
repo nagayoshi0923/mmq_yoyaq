@@ -1,5 +1,5 @@
 import type { TextSettingField } from './OperatingTextSettings'
-export const OPERATION_SETTING_KEYS = ['judgment_minutes_before', 'preparation_minutes', 'coupon_usage_enabled']
+export const OPERATION_SETTING_KEYS = ['judgment_minutes_before', 'preparation_minutes', 'cleanup_minutes', 'coupon_usage_enabled']
 export const SURVEY_SETTING_KEYS = ['survey_enabled', 'survey_deadline_days', 'survey_url']
 /** 貸切を受け付ける範囲（MMQ の既定 180 → 組織 → 作品 → 公演。店舗では指定しない） */
 export const PRIVATE_BOOKING_HORIZON_SETTING_KEYS = ['private_booking_horizon_days']
