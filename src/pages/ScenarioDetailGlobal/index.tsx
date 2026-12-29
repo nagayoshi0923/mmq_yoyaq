@@ -295,7 +295,10 @@ export function ScenarioDetailGlobal({ scenarioSlug, onClose }: ScenarioDetailGl
   usePageMeta({
     title: data?.scenario ? scenarioPageTitle(data.scenario.title) : 'マーダーミステリー公演予約 | MMQ',
     description: data?.scenario
-      ? scenarioPageDescription(data.scenario.title, data.scenario.description || data.scenario.synopsis)
+      ? scenarioPageDescription({
+          title: data.scenario.title, synopsis: data.scenario.description || data.scenario.synopsis,
+          playerCountMin: data.scenario.player_count_min, playerCountMax: data.scenario.player_count_max, duration: data.scenario.official_duration,
+        })
       : undefined,
     canonicalPath,
     image: data?.scenario?.key_visual_url,

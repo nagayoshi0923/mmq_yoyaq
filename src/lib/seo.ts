@@ -223,16 +223,44 @@ export function scenarioCanonicalPath(slug: string, organizationSlug?: string | 
   return organizationSlug ? `/${organizationSlug}/scenario/${slug}` : `/scenario/${slug}`
 }
 
-export function scenarioPageTitle(workTitle: string): string {
-  return `${workTitle} | マーダーミステリー公演予約 | MMQ`
+/**
+ * 作品ページのタイトル。同じ作品に「団体のページ」（/{団体}/scenario/{作品}）と「共通のページ」（/scenario/{作品}）があり、
+ * 同じ文だと Google が重複とみなして片方しか出さない。団体は日程・予約、共通はあらすじ・公演店舗と役割を分ける。
+ * サーバー（api/seo.ts）と画面の両方がこの関数を使う。
+ */
+export function scenarioPageTitle(workTitle: string, organizationName?: string | null): string {
+  return organizationName
+    ? `${workTitle}の公演日程・予約｜${organizationName} | マーダーミステリー MMQ`
+    : `${workTitle}のあらすじ・人数・公演店舗 | マーダーミステリー MMQ`
 }
 
-export function scenarioPageDescription(workTitle: string, synopsis?: string | null): string {
-  const trimmed = (synopsis ?? '').replace(/\s+/g, ' ').trim()
-  if (trimmed.length >= 40) {
-    return trimmed.length > 120 ? `${trimmed.slice(0, 117)}…` : trimmed
-  }
-  return `マーダーミステリー作品「${workTitle}」の公演日程・予約。MMQで全国の店舗から探せます。`
+export type ScenarioDescriptionInput = {
+  title: string
+  synopsis?: string | null
+  /** 団体のページのときだけ渡す */
+  organizationName?: string | null
+  playerCountMin?: number | null
+  playerCountMax?: number | null
+  /** 所要時間（分） */
+  duration?: number | null
+}
+
+const SCENARIO_DESCRIPTION_MAX = 160
+
+/** 作品ページの説明文。役割の違う1文を先頭に置き、残りの字数にあらすじを入れる */
+export function scenarioPageDescription(input: ScenarioDescriptionInput): string {
+  const { title, organizationName, playerCountMin: min, playerCountMax: max, duration } = input
+  const facts = [
+    min ? `${min}${max && max !== min ? `〜${max}` : ''}人` : '',
+    duration ? `約${duration}分` : '',
+  ].filter(Boolean).join('・')
+  const work = `マーダーミステリー「${title}」${facts ? `（${facts}）` : ''}`
+  const lead = organizationName
+    ? `${organizationName}で遊べる${work}の公演日程・空席・料金の確認と予約。`
+    : `${work}のあらすじと、公演している店舗・直近の日程。`
+  const synopsis = (input.synopsis ?? '').replace(/\s+/g, ' ').trim()
+  const text = lead + synopsis
+  return text.length > SCENARIO_DESCRIPTION_MAX ? `${text.slice(0, SCENARIO_DESCRIPTION_MAX - 1)}…` : text
 }
 
 export function orgBookingTitle(organizationName: string): string {
