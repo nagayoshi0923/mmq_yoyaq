@@ -49,6 +49,28 @@ describe('Square の自動取り込み（月ごとの実際の入出金）', () 
   })
 })
 
+describe('売った店によらず大塚に数える作品', () => {
+  it('レガストリアの売上は売った店から引いて大塚へ足す（合計は変わらない）', () => {
+    const items = buildSquareItems({
+      ym: '2026-12',
+      salesByLocation: [
+        { locationName: '高田馬場', amount: 1673300 },
+        { locationName: '大塚店', amount: 941700 },
+      ],
+      overrideSales: [
+        { locationName: '高田馬場', storeName: '大塚', amount: 600000 },
+        { locationName: '大塚店', storeName: '大塚', amount: 586000 },
+      ],
+      feeAmount: 0,
+      capitalEntries: [],
+    })
+    expect(items.map(i => [i.category, i.amount])).toEqual([
+      ['高田馬場（Square）', 1073300],
+      ['大塚（Square）', 1541700],
+    ])
+  })
+})
+
 describe('いつ時点の数字か', () => {
   it('Square の取り込み時刻と手入力の更新時刻を並べる', async () => {
     const { actualsFreshnessText } = await import('./api/monthlyActualFreshness')

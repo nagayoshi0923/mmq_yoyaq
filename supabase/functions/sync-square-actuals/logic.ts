@@ -8,6 +8,11 @@ export interface SquareActualItem {
   note: string | null
 }
 
+/** 売った店によらず別の店に数える作品（えいきち 2026-12-30「レガストリアは大塚にカウントして」）。 */
+export const ITEM_STORE_OVERRIDES: Array<{ itemKeyword: string; storeName: string }> = [
+  { itemKeyword: 'レガストリア', storeName: '大塚' },
+]
+
 export const CARD_FEE_CATEGORY = 'カード手数料（Square）'
 export const CAPITAL_CATEGORY = '返済額'
 
@@ -61,6 +66,8 @@ const yen = (n: number) => yenFormat.format(n)
 export function buildSquareItems(input: {
   ym: string
   salesByLocation: Array<{ locationName: string; amount: number }>
+  /** ITEM_STORE_OVERRIDES の作品の売上（売った店ごと）。その店から引いて決まった店へ足す */
+  overrideSales?: Array<{ locationName: string; storeName: string; amount: number }>
   feeAmount: number // Square の値（手数料はマイナス）
   capitalEntries: CapitalEntry[]
 }): SquareActualItem[] {
@@ -70,6 +77,14 @@ export function buildSquareItems(input: {
     if (!row.locationName) continue
     const category = incomeCategory(row.locationName)
     income.set(category, (income.get(category) ?? 0) + Math.round(row.amount))
+  }
+  for (const row of input.overrideSales ?? []) {
+    const from = incomeCategory(row.locationName)
+    const to = incomeCategory(row.storeName)
+    if (from === to) continue
+    const amount = Math.round(row.amount)
+    income.set(from, (income.get(from) ?? 0) - amount)
+    income.set(to, (income.get(to) ?? 0) + amount)
   }
   for (const [category, amount] of income) {
     if (amount !== 0) items.push({ kind: 'income', category, amount, note: 'Squareの受取額（手数料・返済の天引き前）' })

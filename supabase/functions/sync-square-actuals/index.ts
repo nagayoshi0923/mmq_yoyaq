@@ -15,7 +15,7 @@ import {
   errorResponse,
   sanitizeErrorMessage,
 } from '../_shared/security.ts'
-import { buildSquareItems, monthRange, monthUtcBounds, monthsToSync, type CapitalEntry } from './logic.ts'
+import { ITEM_STORE_OVERRIDES, buildSquareItems, monthRange, monthUtcBounds, monthsToSync, type CapitalEntry } from './logic.ts'
 
 const SQUARE_BASE = 'https://connect.squareup.com'
 // クインズワルツ（Square の持ち主）。別の組織で使うときは SQUARE_SYNC_ORGANIZATION_ID で変える。
@@ -65,6 +65,22 @@ async function loadMonth(token: string, ym: string, locations: Array<{ id: strin
     dimensions: ['Sales.location_name'],
     timeDimensions: [{ dimension: 'Sales.local_reporting_timestamp', dateRange: [first, last] }],
   })
+  const overrideSales: Array<{ locationName: string; storeName: string; amount: number }> = []
+  for (const override of ITEM_STORE_OVERRIDES) {
+    const rows = await reportingLoad(token, {
+      measures: ['ItemTransactions.item_net_sales_with_tax'],
+      dimensions: ['ItemTransactions.location_name'],
+      timeDimensions: [{ dimension: 'ItemTransactions.local_reporting_timestamp', dateRange: [first, last] }],
+      filters: [{ member: 'ItemTransactions.item_name', operator: 'contains', values: [override.itemKeyword] }],
+    })
+    for (const row of rows) {
+      overrideSales.push({
+        locationName: String(row['ItemTransactions.location_name'] ?? ''),
+        storeName: override.storeName,
+        amount: Number(row['ItemTransactions.item_net_sales_with_tax'] ?? 0),
+      })
+    }
+  }
   const fees = await reportingLoad(token, {
     measures: ['Fees.amount_money'],
     timeDimensions: [{ dimension: 'Fees.local_reporting_timestamp', dateRange: [first, last] }],
@@ -99,6 +115,7 @@ async function loadMonth(token: string, ym: string, locations: Array<{ id: strin
       locationName: String(row['Sales.location_name'] ?? ''),
       amount: Number(row['Sales.total_collected_amount'] ?? 0),
     })),
+    overrideSales,
     feeAmount: fees.reduce((sum, row) => sum + Number(row['Fees.amount_money'] ?? 0), 0),
     capitalEntries,
   })
