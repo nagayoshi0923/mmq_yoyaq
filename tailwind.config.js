@@ -123,20 +123,20 @@ export default {
         },
         // MMQトップの大きな作品画像（FeaturedHero）をゆっくり動かす。作品ごとに 4 通りの寄り方・流れ方を順に使う
         "hero-kb-1": {
-          from: { transform: "scale(1.02) translate(0, 0)" },
-          to: { transform: "scale(1.16) translate(-2.5%, 1.5%)" },
+          from: { transform: "scale(1.01) translate(0, 0)" },
+          to: { transform: "scale(1.06) translate(-0.8%, 0.5%)" },
         },
         "hero-kb-2": {
-          from: { transform: "scale(1.16) translate(2.5%, -1%)" },
-          to: { transform: "scale(1.03) translate(0, 0)" },
+          from: { transform: "scale(1.06) translate(0.8%, -0.4%)" },
+          to: { transform: "scale(1.01) translate(0, 0)" },
         },
         "hero-kb-3": {
-          from: { transform: "scale(1.1) translate(-3.5%, 0)" },
-          to: { transform: "scale(1.13) translate(3.5%, -1%)" },
+          from: { transform: "scale(1.04) translate(-1.2%, 0)" },
+          to: { transform: "scale(1.05) translate(1.2%, -0.3%)" },
         },
         "hero-kb-4": {
-          from: { transform: "scale(1.03) translate(0, 0)" },
-          to: { transform: "scale(1.15) translate(2%, -2%)" },
+          from: { transform: "scale(1.01) translate(0, 0)" },
+          to: { transform: "scale(1.055) translate(0.7%, -0.7%)" },
         },
       },
       animation: {
