@@ -156,7 +156,6 @@ const SummaryCardsBase: React.FC<SummaryCardsProps> = ({
   const gmCost = heldGmCost ?? totalGmCost
   const variableCost = heldVariableCost ?? totalVariableCost
   const heldEvents = totalEvents - upcomingEventCount - heldNotFull.count
-  const notCounted = { count: heldNotFull.count + upcomingNotFull.count, revenue: heldNotFull.revenue + upcomingNotFull.revenue, cost: heldNotFull.licenseCost + heldNotFull.gmCost + upcomingNotFull.licenseCost + upcomingNotFull.gmCost }
   const totalExpenses = variableCost + totalFixedCost
   // 制作費・調整カードの value（費用計上分の合計）。調整収入は売上側
   const productionAdjustmentTotal = totalProductionCost + totalPropsCost + totalAdjustmentExpense
@@ -237,11 +236,19 @@ const SummaryCardsBase: React.FC<SummaryCardsProps> = ({
         />
       )}
 
-      {/* 満席でも貸切でもない公演（開催済み・今日以降とも売上に数えない） */}
-      {notCounted.count > 0 && (
-        <div className="rounded-xl border border-dashed px-4 py-3 text-xs text-muted-foreground">
-          満席でも貸切でもない公演は売上に数えていません：{notCounted.count}公演（開催済み {heldNotFull.count}・今日以降 {upcomingNotFull.count}）、
-          予約の金額 {formatCurrency(notCounted.revenue)}、その公演のライセンス料とGM報酬 {formatCurrency(notCounted.cost)}（どちらも粗利と見込みに入れていません）
+      {/* 満席でも貸切でもない公演（売上に数えない） */}
+      {(heldNotFull.count > 0 || upcomingNotFull.count > 0) && (
+        <div className="rounded-xl border border-dashed px-4 py-3 text-xs text-muted-foreground space-y-0.5">
+          <p className="font-medium text-foreground">満席でも貸切でもない公演は売上に数えていません</p>
+          {heldNotFull.count > 0 && (
+            <p>
+              開催済み {heldNotFull.count}公演：予約の金額 {formatCurrency(heldNotFull.revenue)} は売上に入れていません。
+              この公演のライセンス料 {formatCurrency(heldNotFull.licenseCost)}・GM報酬 {formatCurrency(heldNotFull.gmCost)} は実際に払うので支出に入れています。
+            </p>
+          )}
+          {upcomingNotFull.count > 0 && (
+            <p>今日以降 {upcomingNotFull.count}公演：予約済み {formatCurrency(upcomingNotFull.revenue)}（売上・費用とも見込みに入れていません）</p>
+          )}
         </div>
       )}
 
