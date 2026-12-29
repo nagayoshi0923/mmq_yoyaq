@@ -4900,6 +4900,12 @@
         "type": "timestamp with time zone",
         "default": "now()",
         "not_null": true
+      },
+      {
+        "name": "kind",
+        "type": "text",
+        "default": "'expense'::text",
+        "not_null": true
       }
     ],
     "constraints": [
@@ -4914,6 +4920,11 @@
         "type": "c"
       },
       {
+        "def": "CHECK ((kind = ANY (ARRAY['expense'::text, 'income'::text])))",
+        "name": "monthly_actual_expenses_kind_check",
+        "type": "c"
+      },
+      {
         "def": "CHECK ((month = (date_trunc('month'::text, (month)::timestamp with time zone))::date))",
         "name": "monthly_actual_expenses_month_check",
         "type": "c"
@@ -4924,14 +4935,14 @@
         "type": "c"
       },
       {
+        "def": "UNIQUE (organization_id, month, kind, category)",
+        "name": "monthly_actual_expenses_org_month_kind_category_key",
+        "type": "u"
+      },
+      {
         "def": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
         "name": "monthly_actual_expenses_organization_id_fkey",
         "type": "f"
-      },
-      {
-        "def": "UNIQUE (organization_id, month, category)",
-        "name": "monthly_actual_expenses_organization_id_month_category_key",
-        "type": "u"
       },
       {
         "def": "PRIMARY KEY (id)",
@@ -4941,8 +4952,8 @@
     ],
     "indexes": [
       {
-        "def": "CREATE UNIQUE INDEX monthly_actual_expenses_organization_id_month_category_key ON public.monthly_actual_expenses USING btree (organization_id, month, category)",
-        "name": "monthly_actual_expenses_organization_id_month_category_key"
+        "def": "CREATE UNIQUE INDEX monthly_actual_expenses_org_month_kind_category_key ON public.monthly_actual_expenses USING btree (organization_id, month, kind, category)",
+        "name": "monthly_actual_expenses_org_month_kind_category_key"
       },
       {
         "def": "CREATE UNIQUE INDEX monthly_actual_expenses_pkey ON public.monthly_actual_expenses USING btree (id)",
