@@ -38,6 +38,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { PerformanceModal } from '@/components/schedule/PerformanceModal'
+import { MonthlyBalanceSection } from './DashboardHome/MonthlyBalanceSection'
 import { ConflictWarningModal } from '@/components/schedule/ConflictWarningModal'
 import { useEventOperations } from '@/hooks/useEventOperations'
 import type { Store as StoreType, Scenario, Staff as StaffType } from '@/types'
@@ -486,6 +487,9 @@ export function DashboardHome({ onPageChange }: DashboardHomeProps) {
           <StatCard label="報酬見込み" value={<span {...devDb('schedule_events.sum(gm_costs)')}>¥{myStats.salary.toLocaleString()}</span>} />
         </StatGrid>
       </section>
+
+{/* 6. 今月の収支（実際の入金・出金を項目ごと）: 組織の管理者だけ */}
+      {user?.role === 'admin' && <MonthlyBalanceSection />}
 
       {/* 公演編集ダイアログ */}
       <PerformanceModal

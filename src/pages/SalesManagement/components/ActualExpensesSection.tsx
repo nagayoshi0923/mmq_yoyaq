@@ -37,7 +37,7 @@ const sumByCategory = (rows: MonthlyActualExpense[]) =>
     .sort((a, b) => b[1] - a[1])
 
 const CategoryList: React.FC<{ items: [string, number][] }> = ({ items }) => (
-  <div className="space-y-0.5 max-h-24 overflow-y-auto">
+  <div className="space-y-0.5 max-h-72 overflow-y-auto">
     {items.map(([category, amount]) => (
       <div key={category} className="flex justify-between gap-1 py-0.5">
         <span className="truncate">{category}</span>
