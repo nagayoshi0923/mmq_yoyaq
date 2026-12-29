@@ -383,9 +383,13 @@ export function calculateSalesData(
     ) : 0
     // GM の照合は担当表（ID）を正にする（#734）
     // 固定給の社員は固定費（社員1〜3）で数えるので、公演ごとのGM報酬には入れない（えいきち 12/30「ソラは固定額なので、現在二重加算されてる」）
+    // 担当表で照合できた GM はスタッフIDで返るので、元の名前（gms の同じ位置）で固定給かを見る
+    const identity = resolveGmCostIdentity(event as SalesEvent, staffById, staffByName)
+    const originalNames = Array.isArray((event as SalesEvent).gms) ? (event as SalesEvent).gms! : []
+    const unpaidNames = new Set(identity.gms.filter((key, index) => FIXED_SALARY_GM_NAMES.has(key) || FIXED_SALARY_GM_NAMES.has(originalNames[index] ?? '')))
     const gmCost = calculateEventGmCost({
-      ...resolveGmCostIdentity(event as SalesEvent, staffById, staffByName),
-      unpaidNames: FIXED_SALARY_GM_NAMES,
+      ...identity,
+      unpaidNames,
       duration: scenario?.duration ?? 180, isGmTest, costs: scenario?.gm_costs ?? [],
       getSettings: () => settingsForDate(event.date), storeId: event.store_id,
       transportAllowance: store?.transport_allowance,
