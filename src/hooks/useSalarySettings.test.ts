@@ -161,6 +161,21 @@ describe('給与・売上の回帰', () => {
     expect(report.eventList?.[0].gm_cost).toBe(1500)
   })
 
+  it('今日以降の公演も売上と同じくライセンス料・GM報酬を見込みで入れ、件数と売上を分けて返す', () => {
+    const future = '2999-01-15'
+    const row = { ...events[0], date: future, revenue: 30000, gms: [] as string[], gm_roles: {}, staff_assignments: [],
+      scenarios: { duration: 180, license_amount: 4000, gm_costs: [{ role: 'main', reward: 6000 }] } }
+    const past = { ...events[0], revenue: 20000, gms: [] as string[], gm_roles: {}, staff_assignments: [],
+      scenarios: { duration: 180, license_amount: 4000, gm_costs: [{ role: 'main', reward: 6000 }] } }
+    const report = calculateSalesData([past, row], [{ ...stores[0], ownership_type: 'corporate' as const }],
+      new Date('2020-01-01T00:00:00+09:00'), new Date('2999-12-31T23:59:59+09:00'), [], createSalarySettingsResolver([old]), new Map())
+    expect(report.eventList?.map(event => [event.license_cost, event.gm_cost])).toEqual([[4000, 6000], [4000, 6000]])
+    expect(report.totalLicenseCost).toBe(8000)
+    expect(report.totalGmCost).toBe(12000)
+    expect(report.upcomingEventCount).toBe(1)
+    expect(report.upcomingRevenue).toBe(30000)
+  })
+
   it('GMテストを通常給与で計算しない', () => {
     expect(sales(events.map(event => ({ ...event, category: 'gmtest' }))).totalGmCost).toBe(6500)
   })
