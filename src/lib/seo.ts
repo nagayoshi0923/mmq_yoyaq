@@ -218,6 +218,11 @@ export function toCanonicalUrl(path: string): string {
   return `${SITE_ORIGIN}${normalized.replace(/\/+$/, '')}`
 }
 
+/** 作品ページの正規パス。団体のページは自分自身、共通の作品ページは /scenario/{作品}（サーバーの api/seo.ts と同じ） */
+export function scenarioCanonicalPath(slug: string, organizationSlug?: string | null): string {
+  return organizationSlug ? `/${organizationSlug}/scenario/${slug}` : `/scenario/${slug}`
+}
+
 export function scenarioPageTitle(workTitle: string): string {
   return `${workTitle} | マーダーミステリー公演予約 | MMQ`
 }

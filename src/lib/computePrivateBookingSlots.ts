@@ -26,7 +26,7 @@ import {
   type PrivateBookingStoreSlotFeasibility,
 } from '@/lib/privateBookingStoreSlotFeasibility'
 import { getWeekendEveningStartFloorMinutes } from '@/lib/scenarioWeekendEveningPrivateBooking'
-import { timeStrToMinutes, type ScheduleEventLike } from '@/lib/privateBookingSlotAvailability'
+import { timeStrToMinutes, withPreparationAndCleanup, type ScheduleEventLike } from '@/lib/privateBookingSlotAvailability'
 
 import {
   applyScenarioSlotStartTimesToRow,
@@ -47,6 +47,8 @@ export interface ComputePrivateBookingSlotsParams {
     extra_preparation_time?: number
     preparation_minutes_by_store?: Record<string, number>
     preparation_minutes_by_event?: Record<string, number>
+    cleanup_minutes_by_store?: Record<string, number>
+    cleanup_minutes_by_event?: Record<string, number>
   }
   allStoreEvents: ScheduleEventLike[]
   blockedSlots?: PrivateBookingBlockedSlotRow[]
@@ -291,7 +293,7 @@ export function computePrivateBookingSlots(
   } = params
 
   if (storeIds.length === 0) return []
-  const allStoreEvents = rawEvents.map(event => ({ ...event, preparation_minutes: (event.id ? scenarioTiming.preparation_minutes_by_event?.[event.id] : undefined) ?? event.preparation_minutes }))
+  const allStoreEvents = withPreparationAndCleanup(rawEvents, scenarioTiming)
 
   const targetDate = date.split('T')[0]
   const dayOfWeek = getDayOfWeekJST(targetDate)

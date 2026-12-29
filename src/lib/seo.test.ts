@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   isPublicStoresPath,
+  scenarioCanonicalPath,
   orgBookingTitle,
   orgHasPublicBookingStore,
   scenarioPageDescription,
@@ -54,5 +55,11 @@ describe('seo', () => {
     expect(slugifyScenarioTitle('白いウサギは歌わない', 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee')).toBe(
       's-aaaaaaaabbbbcccc',
     )
+  })
+
+  it('作品ページの正規パスは、団体のページなら団体のページ自身', () => {
+    expect(scenarioCanonicalPath('senjin-regasutoria', 'queens-waltz')).toBe('/queens-waltz/scenario/senjin-regasutoria')
+    expect(scenarioCanonicalPath('senjin-regasutoria')).toBe('/scenario/senjin-regasutoria')
+    expect(scenarioCanonicalPath('senjin-regasutoria', null)).toBe('/scenario/senjin-regasutoria')
   })
 })

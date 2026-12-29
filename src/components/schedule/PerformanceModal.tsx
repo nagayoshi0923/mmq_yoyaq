@@ -137,7 +137,7 @@ export function PerformanceModal({
   
   // 組織IDを取得（履歴表示用）
   const { organizationId } = useOrganization()
-  const { data: preparationData, resolve: resolvePreparation } = usePreparationSettings()
+  const { data: preparationData, resolve: resolvePreparation, resolveCleanup } = usePreparationSettings()
 
   // 時間帯のデフォルト設定（設定から動的に取得）
   const [timeSlotDefaults, setTimeSlotDefaults] = useState({
@@ -525,8 +525,8 @@ export function PerformanceModal({
   const timeConflict = useMemo(() => findTimeConflict({
     form: { is_private_request: formData.is_private_request, start_time: formData.start_time, end_time: formData.end_time, date: formData.date, venue: formData.venue, scenario: formData.scenario },
     events: events || [], scenarios, editingEventId: mode === 'edit' ? event?.id : undefined,
-    preparationReady: Boolean(preparationData), resolvePreparation,
-  }), [formData.is_private_request, formData.start_time, formData.end_time, formData.date, formData.venue, formData.scenario, events, scenarios, mode, event?.id, preparationData, resolvePreparation])
+    preparationReady: Boolean(preparationData), resolvePreparation, resolveCleanup,
+  }), [formData.is_private_request, formData.start_time, formData.end_time, formData.date, formData.venue, formData.scenario, events, scenarios, mode, event?.id, preparationData, resolvePreparation, resolveCleanup])
 
   // 時間プルダウンのハイライト色（overlap=赤 / interval=黄）
   const timeConflictTriggerClass = timeConflict

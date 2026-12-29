@@ -1,7 +1,7 @@
 import { SAVED_NOTIFICATION_WARNING, SAVED_NOTIFICATION_DETAIL } from '@/lib/notificationResult'
 import { loadPreparationNeighborEvents } from '@/lib/preparationNeighborEvents'
 import { usePreparationSettings } from '@/hooks/usePreparationSettings'
-import type { PreparationContext } from '../../../supabase/functions/_shared/preparation-settings'
+import type { PreparationResolver } from '@/hooks/usePreparationSettings'
 /**
  * 公演のドラッグ&ドロップによる移動・複製操作（Phase 4-3 で useEventOperations から分割）。
  *
@@ -78,19 +78,25 @@ interface UseEventMoveCopyProps {
  * 配置後の時間が同店舗・同日の他公演と重なる/間隔不足になる最初の1件を返す。
  * 同一時間帯の checkConflict では拾えない「別時間帯への食い込み（間隔不足）」を検知する。
  */
+/** 直前公演の片付け時間を付ける（配置時刻の繰り下げで使う） */
+function withCleanup(events: ScheduleEvent[], scenarios: Scenario[], preparation: PreparationResolver) {
+  return events.map(e => ({ ...e, cleanup_minutes: preparation.cleanup({ storeId: e.store_id || e.venue, scenarioId: scenarios.find(s => s.title === e.scenario)?.id, scenarioMasterId: e.scenario_master_id, eventId: e.id }) }))
+}
+
 function findTimeOverlapConflict(
   events: ScheduleEvent[],
   scenarios: Scenario[],
   startTime: string,
   endTime: string,
   newPrepMinutes: number,
-  preparation: (context: PreparationContext) => number,
-  targetDate: string
+  preparation: PreparationResolver,
+  targetDate: string,
+  newCleanupMinutes: number = 0
 ): { event: ScheduleEvent; reason: string } | null {
   for (const e of events) {
     const scenario = scenarios.find(s => s.title === e.scenario)
-    const existingPrep = preparation({ storeId: e.store_id || e.venue, scenarioId: scenario?.id, scenarioMasterId: e.scenario_master_id, eventId: e.id })
-    const r = checkTimeOverlapWithPreparation(e.start_time, e.end_time, startTime, endTime, existingPrep, newPrepMinutes, e.date, targetDate)
+    const context = { storeId: e.store_id || e.venue, scenarioId: scenario?.id, scenarioMasterId: e.scenario_master_id, eventId: e.id }
+    const r = checkTimeOverlapWithPreparation(e.start_time, e.end_time, startTime, endTime, preparation(context), newPrepMinutes, e.date, targetDate, preparation.cleanup(context), newCleanupMinutes)
     if (r.overlap) return { event: e, reason: r.reason || '時間が重複' }
   }
   return null
@@ -176,13 +182,15 @@ export function useEventMoveCopy({
       // 長い直前公演（例: 昼まで延びる朝公演）があれば繰り下げて重複を防ぐ。
       const isSameTimeSlot = sourceTimeSlot === targetTimeSlot
       const [preparation, neighborEvents] = await Promise.all([fetchPreparation(), loadPreparationNeighborEvents(dropTarget.date)])
-      const newPrepMinutes = preparation({ storeId: dropTarget.venue, scenarioId: matchingScenario?.id, scenarioMasterId: draggedEvent.scenario_master_id, eventId: draggedEvent.id })
-      const sameStoreDayEvents = neighborEvents.filter(e =>
+      const newContext = { storeId: dropTarget.venue, scenarioId: matchingScenario?.id, scenarioMasterId: draggedEvent.scenario_master_id, eventId: draggedEvent.id }
+      const newPrepMinutes = preparation(newContext)
+      const newCleanupMinutes = preparation.cleanup(newContext)
+      const sameStoreDayEvents = withCleanup(neighborEvents.filter(e =>
         e.date === dropTarget.date &&
         e.venue === dropTarget.venue &&
         !e.is_cancelled &&
         e.id !== draggedEvent.id
-      )
+      ), scenarios, preparation)
       const baseStart = isSameTimeSlot ? draggedEvent.start_time : defaults.start_time
       const startTime = computePlacedStartTimeWithPreparation(baseStart, sameStoreDayEvents, newPrepMinutes)
       // 公演の長さを保つ（別枠でシナリオ所要時間が分かる場合はそれを優先）
@@ -195,7 +203,7 @@ export function useEventMoveCopy({
 
       // 繰り下げ後も同店舗・同日の他公演と重なる場合（後続公演への食い込み等）は警告。
       // 繰り下げでは後続公演との重複は解消できないため、続行可否をユーザーに委ねる。
-      const moveOverlap = findTimeOverlapConflict(neighborEvents.filter(e => e.venue === dropTarget.venue && !e.is_cancelled && e.id !== draggedEvent.id), scenarios, startTime, endTime, newPrepMinutes, preparation, dropTarget.date)
+      const moveOverlap = findTimeOverlapConflict(neighborEvents.filter(e => e.venue === dropTarget.venue && !e.is_cancelled && e.id !== draggedEvent.id), scenarios, startTime, endTime, newPrepMinutes, preparation, dropTarget.date, newCleanupMinutes)
       const storeName = stores.find(s => s.id === dropTarget.venue)?.name || dropTarget.venue
 
       if (conflict) {
@@ -448,13 +456,15 @@ export function useEventMoveCopy({
       // 長い直前公演（例: 昼まで延びる朝公演）があれば繰り下げて重複を防ぐ。
       const isSameTimeSlot = sourceTimeSlot === targetTimeSlot
       const [preparation, neighborEvents] = await Promise.all([fetchPreparation(), loadPreparationNeighborEvents(dropTarget.date)])
-      const newPrepMinutes = preparation({ storeId: dropTarget.venue, scenarioId: matchingScenario?.id, scenarioMasterId: draggedEvent.scenario_master_id })
-      const sameStoreDayEvents = neighborEvents.filter(e =>
+      const newContext = { storeId: dropTarget.venue, scenarioId: matchingScenario?.id, scenarioMasterId: draggedEvent.scenario_master_id }
+      const newPrepMinutes = preparation(newContext)
+      const newCleanupMinutes = preparation.cleanup(newContext)
+      const sameStoreDayEvents = withCleanup(neighborEvents.filter(e =>
         e.date === dropTarget.date &&
         e.venue === dropTarget.venue &&
         !e.is_cancelled &&
         e.id !== draggedEvent.id
-      )
+      ), scenarios, preparation)
       const baseStart = isSameTimeSlot ? draggedEvent.start_time : defaults.start_time
       const startTime = computePlacedStartTimeWithPreparation(baseStart, sameStoreDayEvents, newPrepMinutes)
       // 公演の長さを保つ（別枠でシナリオ所要時間が分かる場合はそれを優先）
@@ -466,7 +476,7 @@ export function useEventMoveCopy({
           : defaults.end_time
 
       // 繰り下げ後も同店舗・同日の他公演と重なる場合（後続公演への食い込み等）は警告
-      const copyOverlap = findTimeOverlapConflict(neighborEvents.filter(e => e.venue === dropTarget.venue && !e.is_cancelled && e.id !== draggedEvent.id), scenarios, startTime, endTime, newPrepMinutes, preparation, dropTarget.date)
+      const copyOverlap = findTimeOverlapConflict(neighborEvents.filter(e => e.venue === dropTarget.venue && !e.is_cancelled && e.id !== draggedEvent.id), scenarios, startTime, endTime, newPrepMinutes, preparation, dropTarget.date, newCleanupMinutes)
       const storeName = stores.find(s => s.id === dropTarget.venue)?.name || dropTarget.venue
 
       if (conflict) {

@@ -155,7 +155,9 @@ export function useEventSave({
     let neighborEvents: ScheduleEvent[]
     try { [preparation, neighborEvents] = await Promise.all([fetchPreparation(), loadPreparationNeighborEvents(performanceData.date)]) }
     catch { showToast.error('準備時間を取得できませんでした。再読み込みしてから保存してください'); return false }
-    const newPrepMinutes = preparation({ storeId: performanceData.store_id || performanceData.venue, scenarioId: newScenario?.id, scenarioMasterId: performanceData.scenario_master_id || newScenario?.scenario_master_id, eventId: performanceData.id })
+    const newContext = { storeId: performanceData.store_id || performanceData.venue, scenarioId: newScenario?.id, scenarioMasterId: performanceData.scenario_master_id || newScenario?.scenario_master_id, eventId: performanceData.id }
+    const newPrepMinutes = preparation(newContext)
+    const newCleanupMinutes = preparation.cleanup(newContext)
 
     logger.log('🔍 準備時間チェック:', JSON.stringify({
       scenarioTitle: performanceData.scenario,
@@ -180,7 +182,9 @@ export function useEventSave({
 
       // 既存公演のシナリオから準備時間を取得
       const existingScenario = scenarios.find(s => s.title === event.scenario)
-      const existingPrepMinutes = preparation({ storeId: event.store_id || event.venue, scenarioId: existingScenario?.id, scenarioMasterId: event.scenario_master_id || existingScenario?.scenario_master_id, eventId: event.id })
+      const existingContext = { storeId: event.store_id || event.venue, scenarioId: existingScenario?.id, scenarioMasterId: event.scenario_master_id || existingScenario?.scenario_master_id, eventId: event.id }
+      const existingPrepMinutes = preparation(existingContext)
+      const existingCleanupMinutes = preparation.cleanup(existingContext)
 
       // 時間の重複をチェック（両方向の準備時間を考慮）
       const result = checkTimeOverlapWithPreparation(
@@ -191,7 +195,9 @@ export function useEventSave({
         existingPrepMinutes,
         newPrepMinutes,
         event.date,
-        performanceData.date
+        performanceData.date,
+        existingCleanupMinutes,
+        newCleanupMinutes
       )
 
       if (result.overlap) {

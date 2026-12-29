@@ -35,7 +35,35 @@ export function timeStrToMinutes(t: string | null | undefined): number | null {
 export type PrivateBookingScenarioTimingSlice = Pick<
   ScenarioTimingFromDb,
   'duration' | 'weekend_duration' | 'extra_preparation_time' | 'preparation_minutes_by_store' | 'preparation_minutes_by_event'
+  | 'cleanup_minutes_by_store' | 'cleanup_minutes_by_event'
 >
+
+/**
+ * 既存の公演に準備時間と片付け時間を付ける（DB の private_booking_slot_store_fit と同じ考え方）。
+ * - 既存の公演の後ろ: その公演の片付け時間ぶん終わりを延ばす（その後に作品の準備時間が続く）
+ * - 既存の公演の前: その公演の準備時間に、この作品の片付け時間（その店舗の値）を足す
+ * 片付け時間の情報が無ければ（0 分）今までと同じ。
+ */
+export function withPreparationAndCleanup<T extends ScheduleEventLike>(
+  events: T[],
+  timing: Pick<ScenarioTimingFromDb, 'preparation_minutes_by_event' | 'cleanup_minutes_by_store' | 'cleanup_minutes_by_event'>,
+): T[] {
+  return events.map(event => {
+    const preparation = (event.id ? timing.preparation_minutes_by_event?.[event.id] : undefined) ?? event.preparation_minutes
+    const storeId = event.store_id ?? event.stores?.id ?? null
+    const candidateCleanup = (storeId ? timing.cleanup_minutes_by_store?.[storeId] : undefined) ?? 0
+    const eventCleanup = (event.id ? timing.cleanup_minutes_by_event?.[event.id] : undefined) ?? 0
+    const next: T = { ...event, preparation_minutes: candidateCleanup > 0 ? (preparation ?? 60) + candidateCleanup : preparation }
+    const end = timeStrToMinutes(event.end_time)
+    const start = timeStrToMinutes(event.start_time)
+    // 日をまたぐ公演（終わり < 始まり）はそのまま。延ばした終わりは当日 23:59 で止める
+    if (eventCleanup > 0 && end != null && (start == null || end >= start)) {
+      const extended = Math.min(end + eventCleanup, 24 * 60 - 1)
+      next.end_time = `${String(Math.floor(extended / 60)).padStart(2, '0')}:${String(extended % 60).padStart(2, '0')}`
+    }
+    return next
+  })
+}
 
 /**
  * 貸切グループ候補追加・シナリオ詳細と同一ルール:
@@ -55,7 +83,7 @@ export function isPrivateBookingSlotAvailableForStore(
 ): boolean {
   const day = dateStr.split('T')[0]
   const preparation = scenarioTiming.preparation_minutes_by_store?.[storeId]
-  events = events.map(event => ({ ...event, preparation_minutes: (event.id ? scenarioTiming.preparation_minutes_by_event?.[event.id] : undefined) ?? event.preparation_minutes }))
+  events = withPreparationAndCleanup(events, scenarioTiming)
   const f = getPrivateBookingStoreSlotFeasibility(
     day,
     storeId,

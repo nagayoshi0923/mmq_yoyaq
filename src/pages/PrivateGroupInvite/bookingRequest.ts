@@ -61,7 +61,7 @@ export function findUnavailableCandidates<T extends BookingCandidate>(
   requestedStoreIds: string[],
   blockedRows: PrivateBookingBlockedSlotRow[],
   eventRows: AvailabilityEventRow[],
-  scenarioTiming: Pick<ScenarioTimingFromDb, 'preparation_minutes_by_event' | 'preparation_minutes_by_store'>,
+  scenarioTiming: Pick<ScenarioTimingFromDb, 'preparation_minutes_by_event' | 'preparation_minutes_by_store' | 'cleanup_minutes_by_event' | 'cleanup_minutes_by_store'>,
 ): T[] {
   return candidates.filter((candidate) => {
     const blockedState = getPrivateBookingCandidateBlockedState(
@@ -78,7 +78,7 @@ export function findUnavailableCandidates<T extends BookingCandidate>(
         const eventStart = timeStrToMinutes(event.start_time)
         const eventEnd = timeStrToMinutes(event.end_time)
         if (eventStart == null || eventEnd == null) return true
-        return checkTimeOverlapWithPreparation(event.start_time, event.end_time, candidate.start_time, candidate.end_time, scenarioTiming.preparation_minutes_by_event?.[event.id] ?? 60, scenarioTiming.preparation_minutes_by_store?.[storeId] ?? 60, event.date, candidate.date).overlap
+        return checkTimeOverlapWithPreparation(event.start_time, event.end_time, candidate.start_time, candidate.end_time, scenarioTiming.preparation_minutes_by_event?.[event.id] ?? 60, scenarioTiming.preparation_minutes_by_store?.[storeId] ?? 60, event.date, candidate.date, scenarioTiming.cleanup_minutes_by_event?.[event.id] ?? 0, scenarioTiming.cleanup_minutes_by_store?.[storeId] ?? 0).overlap
       })
     )
   })

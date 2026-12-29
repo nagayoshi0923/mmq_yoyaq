@@ -56,7 +56,7 @@ export function calcEndTime(startTime: string, durationMinutes: number): string 
  */
 export function computePlacedStartTime(
   defaultStart: string,
-  sameDayStoreEvents: Array<{ start_time: string; end_time?: string | null }>,
+  sameDayStoreEvents: Array<{ start_time: string; end_time?: string | null; cleanup_minutes?: number | null }>,
   newPrepMinutes: number = 0
 ): string {
   const defaultStartMin = timeToMinutes(defaultStart)
@@ -66,7 +66,8 @@ export function computePlacedStartTime(
     if (!e.end_time) continue
     // デフォルト開始より早く始まる公演だけを「直前公演」として考慮する
     if (timeToMinutes(e.start_time) >= defaultStartMin) continue
-    const required = timeToMinutes(e.end_time) + PRIVATE_BOOKING_EVENT_INTERVAL_MINUTES + newPrepMinutes
+    // 直前公演の片付け時間（cleanup_minutes）も足す
+    const required = timeToMinutes(e.end_time) + (e.cleanup_minutes ?? 0) + PRIVATE_BOOKING_EVENT_INTERVAL_MINUTES + newPrepMinutes
     if (required > startMin) startMin = required
   }
 
@@ -125,20 +126,35 @@ export function checkTimeOverlap(
   return { overlap: false }
 }
 
-/** 解決済みの合計準備時間を使う。0分も明示値として扱う。 */
-export function checkTimeOverlapWithPreparation(start1: string,end1: string,start2: string,end2: string,preparation1: number,preparation2: number,date1?: string,date2?: string) {
-  if (!date1 || !date2) return checkTimeOverlap(start1,end1,start2,end2,preparation1-PRIVATE_BOOKING_EVENT_INTERVAL_MINUTES,preparation2-PRIVATE_BOOKING_EVENT_INTERVAL_MINUTES)
-  const offset = (Date.parse(`${date1.split('T')[0]}T00:00:00+09:00`) - Date.parse(`${date2.split('T')[0]}T00:00:00+09:00`)) / 60000
+/**
+ * 解決済みの合計準備時間を使う。0分も明示値として扱う。
+ * cleanup1 / cleanup2 は各公演の片付け時間（その公演の後に空ける分。既定 0）。
+ * 公演 A → B の順に並ぶとき、A の終わりから B の始まりまで「A の片付け時間 + B の準備時間」が必要。
+ */
+export function checkTimeOverlapWithPreparation(start1: string,end1: string,start2: string,end2: string,preparation1: number,preparation2: number,date1?: string,date2?: string,cleanup1: number = 0,cleanup2: number = 0) {
+  const offset = date1 && date2 ? (Date.parse(`${date1.split('T')[0]}T00:00:00+09:00`) - Date.parse(`${date2.split('T')[0]}T00:00:00+09:00`)) / 60000 : 0
   const s1 = offset + timeToMinutes(start1)
-  const e1 = offset + timeToMinutes(end1) + (timeToMinutes(end1) < timeToMinutes(start1) ? 1440 : 0)
+  const e1 = offset + timeToMinutes(end1) + (date1 && date2 && timeToMinutes(end1) < timeToMinutes(start1) ? 1440 : 0)
   const s2 = timeToMinutes(start2)
-  const e2 = timeToMinutes(end2) + (timeToMinutes(end2) < s2 ? 1440 : 0)
-  if (s1 < e2 && e1 > s2) return { overlap: true, reason: '時間が重複' }
-  if (e1 <= s2 && e1 + preparation2 > s2) return { overlap: true, reason: `間隔不足（前の公演の後に${preparation2}分必要）` }
-  if (e2 <= s1 && e2 + preparation1 > s1) return { overlap: true, reason: `間隔不足（次の公演の前に${preparation1}分必要）` }
+  const e2 = timeToMinutes(end2) + (date1 && date2 && timeToMinutes(end2) < s2 ? 1440 : 0)
+  if (!(e1 <= s2 || e2 <= s1)) return { overlap: true, reason: '時間が重複' }
+  const gap12 = cleanup1 + preparation2
+  const gap21 = cleanup2 + preparation1
+  if (e1 <= s2 && e1 + gap12 > s2) return { overlap: true, reason: `間隔不足（前の公演の後に${gap12}分必要）` }
+  if (e2 <= s1 && e2 + gap21 > s1) return { overlap: true, reason: `間隔不足（次の公演の前に${gap21}分必要）` }
   return { overlap: false }
 }
 
-export function computePlacedStartTimeWithPreparation(defaultStart: string, events: Array<{ start_time: string; end_time?: string | null }>, preparation: number) {
+export function computePlacedStartTimeWithPreparation(defaultStart: string, events: Array<{ start_time: string; end_time?: string | null; cleanup_minutes?: number | null }>, preparation: number) {
   return computePlacedStartTime(defaultStart,events,preparation-PRIVATE_BOOKING_EVENT_INTERVAL_MINUTES)
+}
+
+/**
+ * 間隔不足の理由（例: "間隔不足（前の公演の後に90分必要）"）から、あけるべき分数を取り出す。
+ * 片付け時間・準備時間は作品や店舗で変わるため、画面の文言は固定の60分ではなくこの値を出す。
+ * 読み取れないときは貸切の標準間隔（60分）。
+ */
+export function requiredGapMinutes(reason: string | undefined | null): number {
+  const m = reason?.match(/(\d+)分必要/)
+  return m ? Number(m[1]) : PRIVATE_BOOKING_EVENT_INTERVAL_MINUTES
 }

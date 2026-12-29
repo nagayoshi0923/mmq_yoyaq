@@ -1525,5 +1525,120 @@
     "body_md5": "4a02e77f4386a9d53d2d6a0bdece6fde",
     "language": "sql",
     "security_definer": true
+  },
+  "monthly_actual_expenses_admin_org()": {
+    "acl": [
+      "postgres=X/postgres",
+      "service_role=X/postgres"
+    ],
+    "returns": "uuid",
+    "body_md5": "6c8bd1849fc42cad7ee9364192b58a6d",
+    "language": "sql",
+    "security_definer": true
+  },
+  "list_monthly_actual_expenses(p_from date, p_to date)": {
+    "acl": [
+      "authenticated=X/postgres",
+      "postgres=X/postgres",
+      "service_role=X/postgres"
+    ],
+    "returns": "TABLE(month date, kind text, category text, amount integer, note text, updated_at timestamp with time zone)",
+    "body_md5": "2f74babcf26e192bb81e477f6cba1cd2",
+    "language": "plpgsql",
+    "security_definer": true
+  },
+  "save_monthly_actual_expenses(p_month date, p_items jsonb, p_kind text)": {
+    "acl": [
+      "authenticated=X/postgres",
+      "postgres=X/postgres",
+      "service_role=X/postgres"
+    ],
+    "returns": "jsonb",
+    "body_md5": "0b2beb9f8ebdd6ea8c909ba49261db39",
+    "language": "plpgsql",
+    "security_definer": true
+  },
+  "approve_private_booking(p_reservation_id uuid, p_selected_date date, p_selected_start_time time without time zone, p_selected_end_time time without time zone, p_selected_store_id uuid, p_selected_gm_id uuid, p_candidate_datetimes jsonb, p_scenario_title text, p_customer_name text, p_selected_sub_gm_id uuid)": {
+    "acl": [
+      "postgres=X/postgres",
+      "service_role=X/postgres"
+    ],
+    "returns": "uuid",
+    "body_md5": "14294e04f6116cf13ec405333ed8c98c",
+    "language": "plpgsql",
+    "security_definer": true
+  },
+  "create_private_booking_request(p_scenario_id uuid, p_customer_id uuid, p_customer_name text, p_customer_email text, p_customer_phone text, p_participant_count integer, p_candidate_datetimes jsonb, p_notes text, p_reservation_number text, p_private_group_id uuid)": {
+    "acl": [
+      "postgres=X/postgres",
+      "service_role=X/postgres"
+    ],
+    "returns": "uuid",
+    "body_md5": "8e9493012bd503918e721186257b974e",
+    "language": "plpgsql",
+    "security_definer": true
+  },
+  "get_operating_setting_default(p_key text)": {
+    "acl": [
+      "postgres=X/postgres",
+      "service_role=X/postgres"
+    ],
+    "returns": "jsonb",
+    "body_md5": "1f5914202f8f945a79969437a9cb301d",
+    "language": "sql",
+    "security_definer": false
+  },
+  "get_public_preparation_context(p_organization_id uuid, p_scenario_lookup_id uuid, p_start_date date, p_end_date date)": {
+    "acl": [
+      "anon=X/postgres",
+      "authenticated=X/postgres",
+      "postgres=X/postgres",
+      "service_role=X/postgres"
+    ],
+    "returns": "jsonb",
+    "body_md5": "2736a07fff9086c8bbdafb86a97ffa4b",
+    "language": "plpgsql",
+    "security_definer": true
+  },
+  "private_booking_slot_store_fit(p_org uuid, p_scenario_id uuid, p_scenario jsonb, p_store_ids uuid[], p_date date, p_holiday boolean, p_slot text, p_start_min integer)": {
+    "acl": [
+      "postgres=X/postgres",
+      "service_role=X/postgres"
+    ],
+    "returns": "TABLE(store_id uuid, start_min integer, standard_min integer, fits boolean, why text, gap_minutes integer, fixed boolean, minutes integer)",
+    "body_md5": "161b2eb3b4897e3bb4fce8b5250bd23f",
+    "language": "plpgsql",
+    "security_definer": false
+  },
+  "private_group_set_preferred_stores(p_group_id uuid, p_store_ids uuid[], p_expected_store_ids uuid[])": {
+    "acl": [
+      "authenticated=X/postgres",
+      "postgres=X/postgres",
+      "service_role=X/postgres"
+    ],
+    "returns": "integer",
+    "body_md5": "78ed78d70cce91c1fa344a57043a420b",
+    "language": "plpgsql",
+    "security_definer": true
+  },
+  "resolve_cleanup_minutes(p_organization_id uuid, p_store_id uuid, p_scenario_lookup_id uuid, p_event_id uuid)": {
+    "acl": [
+      "postgres=X/postgres",
+      "service_role=X/postgres"
+    ],
+    "returns": "integer",
+    "body_md5": "aa52518a75744fc8447a3a5ea51f4f70",
+    "language": "plpgsql",
+    "security_definer": true
+  },
+  "resolve_operating_setting(p_organization_id uuid, p_key text, p_default jsonb, p_store_id uuid, p_scenario_id uuid, p_event_id uuid)": {
+    "acl": [
+      "postgres=X/postgres",
+      "service_role=X/postgres"
+    ],
+    "returns": "jsonb",
+    "body_md5": "a4bf0837b58f5e4d064358730995d98c",
+    "language": "plpgsql",
+    "security_definer": true
   }
 }

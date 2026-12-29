@@ -42,8 +42,8 @@ BEGIN
    WHERE NOT EXISTS(SELECT 1 FROM public.schedule_blocked_slots b WHERE b.organization_id=g.organization_id AND b.store_id=choice.store_id::text AND b.date=cd.date AND b.time_slot=slot)
    AND NOT EXISTS(SELECT 1 FROM public.schedule_events e WHERE e.organization_id=g.organization_id AND e.store_id=choice.store_id AND e.is_cancelled=false
     AND e.date BETWEEN cd.date-2 AND cd.date+2
-    AND e.date+e.start_time < v_candidate_end_at+make_interval(mins=>public.resolve_preparation_minutes(g.organization_id,NULL,NULL,e.id))
-    AND e.date+e.end_time+CASE WHEN e.end_time<e.start_time THEN interval '1 day' ELSE interval '0 days' END > v_candidate_start_at-make_interval(mins=>public.resolve_preparation_minutes(g.organization_id,choice.store_id,g.scenario_master_id,NULL)))
+    AND e.date+e.start_time < v_candidate_end_at+make_interval(mins=>public.resolve_preparation_minutes(g.organization_id,NULL,NULL,e.id)+public.resolve_cleanup_minutes(g.organization_id,choice.store_id,g.scenario_master_id,NULL))
+    AND e.date+e.end_time+CASE WHEN e.end_time<e.start_time THEN interval '1 day' ELSE interval '0 days' END > v_candidate_start_at-make_interval(mins=>public.resolve_preparation_minutes(g.organization_id,choice.store_id,g.scenario_master_id,NULL)+public.resolve_cleanup_minutes(g.organization_id,NULL,NULL,e.id)))
   ) INTO available;
   -- 2026-10-20: 候補の追加と同じ検査（店舗の曜日の枠・休業日・営業時間・募集停止・作品の固定開始時刻・時間枠・上演店舗・所要時間）を
   -- 新しい希望店舗で通し、どの店舗でも受け付けない候補は外す（例 R36）。日付だけの理由（締切・範囲・募集期間・公演期間）は

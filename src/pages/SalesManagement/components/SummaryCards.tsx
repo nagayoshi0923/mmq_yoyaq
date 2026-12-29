@@ -13,6 +13,9 @@ interface SummaryCardsProps {
   totalRevenue: number
   averageRevenue: number
   totalEvents: number
+  // 今日以降の公演（売上・費用とも見込み）。0 のときは表示しない
+  upcomingEventCount?: number
+  upcomingRevenue?: number
   storeCount: number
   totalLicenseCost: number
   totalGmCost: number
@@ -97,6 +100,8 @@ const SummaryCardsBase: React.FC<SummaryCardsProps> = ({
   totalRevenue,
   averageRevenue,
   totalEvents,
+  upcomingEventCount = 0,
+  upcomingRevenue = 0,
   storeCount,
   totalLicenseCost,
   totalGmCost,
@@ -137,6 +142,12 @@ const SummaryCardsBase: React.FC<SummaryCardsProps> = ({
               <span className="hidden sm:inline"> • </span>
               <br className="sm:hidden" />
               平均 <span {...devDb('calc:avg(revenue)')}>{formatCurrency(averageRevenue)}</span>
+              {upcomingEventCount > 0 && (
+                <>
+                  <br />
+                  うち今日以降 {upcomingEventCount}公演 {formatCurrency(upcomingRevenue)}（予約済みの見込み）
+                </>
+              )}
               {totalAdjustmentIncome > 0 && (
                 <>
                   <br />
