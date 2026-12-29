@@ -19,22 +19,58 @@ Disallow: /api/
 Allow: /api/scenarios
 Allow: /api/cancellation-billing?action=public-policy
 
-Disallow: /*/dashboard
-Disallow: /*/store-dashboard
-Disallow: /*/stores
-Disallow: /*/staff
-Disallow: /*/staff-profile
-Disallow: /*/scenarios
-Disallow: /*/schedule
-Disallow: /*/shift-submission
-Disallow: /*/gm-availability
-Disallow: /*/private-booking-management
-Disallow: /*/reservations
-Disallow: /*/accounts
-Disallow: /*/sales
-Disallow: /*/settings
-Disallow: /*/manual
-Disallow: /*/coupons
+# 団体ごとの管理画面（/{団体}/schedule など）。
+# 「/*/manual」のような前方一致にすると、画面の部品（/assets/manualPlayHistoryLimit-xxx.js など）まで塞いでしまい、
+# Googlebot には全ページが「新しいバージョンがあります」の同じ画面に見える（2026-12）。
+# そのため「その名前で終わる・/ か ? が続く」ときだけ塞ぐ。
+Disallow: /*/dashboard$
+Disallow: /*/dashboard/
+Disallow: /*/dashboard?
+Disallow: /*/store-dashboard$
+Disallow: /*/store-dashboard/
+Disallow: /*/store-dashboard?
+Disallow: /*/stores$
+Disallow: /*/stores/
+Disallow: /*/stores?
+Disallow: /*/staff$
+Disallow: /*/staff/
+Disallow: /*/staff?
+Disallow: /*/staff-profile$
+Disallow: /*/staff-profile/
+Disallow: /*/staff-profile?
+Disallow: /*/scenarios$
+Disallow: /*/scenarios/
+Disallow: /*/scenarios?
+Disallow: /*/schedule$
+Disallow: /*/schedule/
+Disallow: /*/schedule?
+Disallow: /*/shift-submission$
+Disallow: /*/shift-submission/
+Disallow: /*/shift-submission?
+Disallow: /*/gm-availability$
+Disallow: /*/gm-availability/
+Disallow: /*/gm-availability?
+Disallow: /*/private-booking-management$
+Disallow: /*/private-booking-management/
+Disallow: /*/private-booking-management?
+Disallow: /*/reservations$
+Disallow: /*/reservations/
+Disallow: /*/reservations?
+Disallow: /*/accounts$
+Disallow: /*/accounts/
+Disallow: /*/accounts?
+Disallow: /*/sales$
+Disallow: /*/sales/
+Disallow: /*/sales?
+Disallow: /*/settings$
+Disallow: /*/settings/
+Disallow: /*/settings?
+Disallow: /*/manual$
+Disallow: /*/manual/
+Disallow: /*/manual?
+Disallow: /*/coupons$
+Disallow: /*/coupons/
+Disallow: /*/coupons?
 Allow: /*/blog/
 
 Sitemap: https://mmq.game/sitemap.xml

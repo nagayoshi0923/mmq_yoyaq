@@ -164,7 +164,8 @@ export function ScheduleManager() {
 
       // 各列の幅をヘッダー列に適用
       const headerCols = inner.querySelectorAll<HTMLElement>('[data-col]')
-      const tableCells = table.querySelector('tbody tr')?.querySelectorAll('td') ??
+      // 日付セルを持つ「その日の最初の行」で測る（スマホ幅で先頭が空の行になっていても列幅を取れるように）
+      const tableCells = (table.querySelector('tbody tr[data-day-first]') ?? table.querySelector('tbody tr'))?.querySelectorAll('td') ??
                          table.querySelector('thead tr')?.querySelectorAll('th')
       if (!tableCells) return
 
@@ -518,6 +519,20 @@ export function ScheduleManager() {
   const scrollToDate = useCallback((date: string) => {
     const row = document.querySelector(`[data-date="${date}"]`) as HTMLElement | null
     if (!row) return
+    // スマホ幅は離れた日を空の行で描いているため、なめらかに動かすと途中で高さが変わって行き過ぎる。
+    // 一度で移動し、その日が描かれたあとにもう一度合わせる。
+    if (window.matchMedia?.('(max-width: 767px)').matches) {
+      row.scrollIntoView({ block: 'start' })
+      // 前後の日が描き足されて位置が動くので、落ち着くまで数回合わせ直す
+      const realign = () => {
+        const settled = document.querySelector(`[data-date="${date}"]`) as HTMLElement | null
+        settled?.scrollIntoView({ block: 'start' })
+      }
+      requestAnimationFrame(() => requestAnimationFrame(realign))
+      setTimeout(realign, 150)
+      setTimeout(realign, 400)
+      return
+    }
     row.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }, [])
 
@@ -774,9 +789,12 @@ export function ScheduleManager() {
         className="fixed bottom-6 right-6 z-50 shadow-lg bg-background hover:bg-muted"
         onClick={() => {
           // stickyLayoutの場合、スクロールコンテナはAppLayout内のdiv
-          const scrollContainer = document.querySelector('.overflow-y-auto')
+          // （'.overflow-y-auto' だと先に出てくるサイドメニューを拾ってしまい、戻らなかった）
+          const scrollContainer = document.querySelector('[data-scroll-container]')
           if (scrollContainer) {
-            scrollContainer.scrollTo({ top: 0, behavior: 'smooth' })
+            // スマホ幅は途中の空の行が描かれると位置がずれて止まるので、一度で戻す
+            const narrow = window.matchMedia?.('(max-width: 767px)').matches
+            scrollContainer.scrollTo({ top: 0, behavior: narrow ? 'auto' : 'smooth' })
           } else {
             window.scrollTo({ top: 0, behavior: 'smooth' })
           }

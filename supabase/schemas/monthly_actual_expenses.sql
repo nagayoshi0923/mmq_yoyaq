@@ -1,0 +1,16 @@
+-- 月ごとの実際の出金（銀行の実績、項目別）。migration 20261229090000
+-- 読み書きは supabase/rpcs/monthly_actual_expenses.sql の RPC だけ（組織の管理者のみ）。表への直接権限なし。
+CREATE TABLE IF NOT EXISTS public.monthly_actual_expenses (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  organization_id uuid NOT NULL REFERENCES public.organizations(id) ON DELETE CASCADE,
+  month date NOT NULL CHECK (month = date_trunc('month', month)::date),
+  category text NOT NULL CHECK (length(btrim(category)) BETWEEN 1 AND 60),
+  amount integer NOT NULL CHECK (amount >= 0),
+  note text CHECK (note IS NULL OR length(note) <= 500),
+  updated_by uuid,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (organization_id, month, category)
+);
+ALTER TABLE public.monthly_actual_expenses ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.monthly_actual_expenses FROM PUBLIC, anon, authenticated;

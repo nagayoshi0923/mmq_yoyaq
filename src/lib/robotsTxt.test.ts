@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -38,6 +38,37 @@ describe('robots.txt', () => {
     expect(isAllowed(robots, '/api/customers')).toBe(false)
     expect(isAllowed(robots, '/mypage')).toBe(false)
     expect(isAllowed(robots, '/queens-waltz/schedule')).toBe(false)
+  })
+
+  it('団体の管理画面は、そのまま・下の階層・? 付きのどれでも塞ぐ', () => {
+    const names = [...robots.matchAll(/^Disallow: \/\*\/([a-z-]+)\$$/gm)].map(m => m[1])
+    expect(names.length).toBeGreaterThan(10)
+    for (const name of names) {
+      expect(isAllowed(robots, `/queens-waltz/${name}`), name).toBe(false)
+      expect(isAllowed(robots, `/queens-waltz/${name}/edit/1`), name).toBe(false)
+      expect(isAllowed(robots, `/queens-waltz/${name}?month=2027-01`), name).toBe(false)
+    }
+  })
+
+  it('画面の部品（/assets/ の JS・CSS）は、管理画面と同じ名前で始まっても読める', () => {
+    // 2026-12: 「Disallow: /*/manual」が /assets/manualPlayHistoryLimit-xxx.js に当たり、
+    // Googlebot には全ページが「新しいバージョンがあります」の画面に見えていた
+    const names = [...robots.matchAll(/^Disallow: \/\*\/([a-z-]+)\$$/gm)].map(m => m[1])
+    for (const name of names) {
+      expect(isAllowed(robots, `/assets/${name}-AbC123.js`), name).toBe(true)
+      expect(isAllowed(robots, `/assets/${name}PlayHistoryLimit-AbC123.js`), name).toBe(true)
+      expect(isAllowed(robots, `/assets/${name}Utils-AbC123.css`), name).toBe(true)
+    }
+    expect(isAllowed(robots, '/assets/manualPlayHistoryLimit-CxkxTwcb.js')).toBe(true)
+    expect(isAllowed(robots, '/assets/scheduleUtils-BPMAFfj8.js')).toBe(true)
+    expect(isAllowed(robots, '/assets/scheduleUiApi-D3ndGuzL.js')).toBe(true)
+  })
+
+  it('ビルド済みの部品があれば、どれも塞いでいない', () => {
+    const dir = resolve(__dirname, '../../dist/assets')
+    if (!existsSync(dir)) return
+    const blocked = readdirSync(dir).filter(file => !isAllowed(robots, `/assets/${file}`))
+    expect(blocked).toEqual([])
   })
 
   it('公開ページは読める', () => {

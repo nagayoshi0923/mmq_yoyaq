@@ -336,11 +336,16 @@ export function calculateSalesData(
   const averageRevenuePerEvent = totalEvents > 0 ? totalRevenue / totalEvents : 0
 
   // 公演単位で一度だけ計算し、全ての集計・明細で同じ費用を使用する。
+  // 今日以降の公演も、売上（予約済みの金額）と同じく費用を見込みで入れる。
+  // 以前は売上だけ入って費用が 0 円になり、月の途中で利益が多く見えていた。
+  // GM 未配置の公演は estimateUnassigned で作品の GM 報酬（無ければ給与設定）から見積もる。
   const today = formatDateJST(new Date())
+  const upcomingEvents = events.filter(event => event.date >= today)
+  const upcomingEventCount = upcomingEvents.length
+  const upcomingRevenue = upcomingEvents.reduce((sum, event) => sum + (event.revenue || 0), 0)
   const costs = new Map(events.map(event => {
     const store = stores.find(store => store.id === event.store_id)
     const scenario = event.scenarios
-    if (event.date >= today) return [event, { licenseCost: 0, gmCost: 0 }] as const
     const isGmTest = event.category === 'gmtest'
     const licenseCost = scenario ? getLicenseAmountForStore(
       scenario as ScenarioPricing, store?.ownership_type as StoreOwnershipType,
@@ -767,6 +772,8 @@ export function calculateSalesData(
     totalRevenue: totalRevenueWithAdjustment,
     totalEvents,
     averageRevenuePerEvent,
+    upcomingEventCount,
+    upcomingRevenue,
     totalLicenseCost,
     totalGmCost,
     totalProductionCost,
