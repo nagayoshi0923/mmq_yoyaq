@@ -6007,5 +6007,124 @@
     "type": "c"
    }
   ]
- }
+ },
+  "monthly_actual_expenses": {
+    "rls": true,
+    "columns": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "default": "gen_random_uuid()",
+        "not_null": true
+      },
+      {
+        "name": "organization_id",
+        "type": "uuid",
+        "default": null,
+        "not_null": true
+      },
+      {
+        "name": "month",
+        "type": "date",
+        "default": null,
+        "not_null": true
+      },
+      {
+        "name": "category",
+        "type": "text",
+        "default": null,
+        "not_null": true
+      },
+      {
+        "name": "amount",
+        "type": "integer",
+        "default": null,
+        "not_null": true
+      },
+      {
+        "name": "note",
+        "type": "text",
+        "default": null,
+        "not_null": false
+      },
+      {
+        "name": "updated_by",
+        "type": "uuid",
+        "default": null,
+        "not_null": false
+      },
+      {
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "default": "now()",
+        "not_null": true
+      },
+      {
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "default": "now()",
+        "not_null": true
+      },
+      {
+        "name": "kind",
+        "type": "text",
+        "default": "'expense'::text",
+        "not_null": true
+      }
+    ],
+    "constraints": [
+      {
+        "def": "CHECK ((amount >= 0))",
+        "name": "monthly_actual_expenses_amount_check",
+        "type": "c"
+      },
+      {
+        "def": "CHECK (((length(btrim(category)) >= 1) AND (length(btrim(category)) <= 60)))",
+        "name": "monthly_actual_expenses_category_check",
+        "type": "c"
+      },
+      {
+        "def": "CHECK ((kind = ANY (ARRAY['expense'::text, 'income'::text])))",
+        "name": "monthly_actual_expenses_kind_check",
+        "type": "c"
+      },
+      {
+        "def": "CHECK ((month = (date_trunc('month'::text, (month)::timestamp with time zone))::date))",
+        "name": "monthly_actual_expenses_month_check",
+        "type": "c"
+      },
+      {
+        "def": "CHECK (((note IS NULL) OR (length(note) <= 500)))",
+        "name": "monthly_actual_expenses_note_check",
+        "type": "c"
+      },
+      {
+        "def": "UNIQUE (organization_id, month, kind, category)",
+        "name": "monthly_actual_expenses_org_month_kind_category_key",
+        "type": "u"
+      },
+      {
+        "def": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+        "name": "monthly_actual_expenses_organization_id_fkey",
+        "type": "f"
+      },
+      {
+        "def": "PRIMARY KEY (id)",
+        "name": "monthly_actual_expenses_pkey",
+        "type": "p"
+      }
+    ],
+    "indexes": [
+      {
+        "def": "CREATE UNIQUE INDEX monthly_actual_expenses_org_month_kind_category_key ON public.monthly_actual_expenses USING btree (organization_id, month, kind, category)",
+        "name": "monthly_actual_expenses_org_month_kind_category_key"
+      },
+      {
+        "def": "CREATE UNIQUE INDEX monthly_actual_expenses_pkey ON public.monthly_actual_expenses USING btree (id)",
+        "name": "monthly_actual_expenses_pkey"
+      }
+    ],
+    "policies": [],
+    "triggers": []
+  }
 }
