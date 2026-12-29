@@ -11,7 +11,7 @@ import { formatJstYmd } from '@/utils/jstDate'
 import type { SalesData } from '@/types/sales'
 import { ActualExpensesDialog } from './ActualExpensesSection'
 import { isWholeMonths, monthsInRange } from '../utils/actualExpenses'
-import { buildExpenseComparison, sumByCategory } from '../utils/balanceOverview'
+import { sumByCategory } from '../utils/balanceOverview'
 
 const yenFormat = new Intl.NumberFormat('ja-JP', { maximumFractionDigits: 0 })
 const yen = (amount: number) => `¥${yenFormat.format(Math.round(amount))}`
@@ -120,7 +120,10 @@ export const SalesBalanceOverview: React.FC<SalesBalanceOverviewProps> = ({
   const incomeComplete = incomeRows.length > 0 && missingIncome.length === 0
   const expenseComplete = expenseRows.length > 0 && missingExpense.length === 0
   const showActualNumbers = actualAvailable && !isStoreFiltered
-  const comparison = useMemo(() => buildExpenseComparison(calcItems, sumByCategory(expenseRows)), [calcItems, expenseRows])
+  const actualExpenseItems = useMemo(
+    () => sumByCategory(expenseRows),
+    [expenseRows],
+  )
 
   const notes: string[] = []
   if (actualAvailable && isStoreFiltered) notes.push('実際の入金・支出は組織全体の金額です。店舗で絞り込んでいるときは出しません。')
@@ -198,41 +201,29 @@ export const SalesBalanceOverview: React.FC<SalesBalanceOverviewProps> = ({
         <ColumnCard title="支出" total={showActualNumbers && expenseComplete ? yen(actualExpense) : yen(calcExpenses)}>
           <div className="space-y-1">
             <SubHeading action={inputButton('expense')}>
-              {showActualNumbers ? '項目ごと（実際は銀行の出金と天引き、計算上は公演から）' : '計算上の支出（公演から・開催済み）'}
+              {showActualNumbers ? '実際の支出（銀行の出金と天引き）' : '計算上の支出（公演から・開催済み）'}
             </SubHeading>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-xs text-muted-foreground border-b">
-                    <th className="text-left font-normal py-1">項目</th>
-                    {showActualNumbers && <th className="text-right font-normal py-1 pl-2">実際</th>}
-                    <th className="text-right font-normal py-1 pl-2">計算上</th>
-                    {showActualNumbers && <th className="text-right font-normal py-1 pl-2">差</th>}
-                  </tr>
-                </thead>
                 <tbody className="divide-y divide-border/50">
-                  {(showActualNumbers ? comparison : calcItems.map(([category, amount]) => ({ category, calc: amount, actual: null }))).map(row => (
-                    <tr key={row.category} className={row.calc === 0 && !row.actual ? 'text-muted-foreground text-xs' : ''}>
-                      <td className="py-1 pr-2">{row.category}</td>
-                      {showActualNumbers && <td className="py-1 pl-2 text-right tabular-nums whitespace-nowrap">{row.actual != null ? yen(row.actual) : '—'}</td>}
-                      <td className="py-1 pl-2 text-right tabular-nums whitespace-nowrap text-muted-foreground">{row.calc != null ? yen(row.calc) : '—'}</td>
-                      {showActualNumbers && (
-                        <td className="py-1 pl-2 text-right tabular-nums whitespace-nowrap text-muted-foreground">
-                          {row.calc != null && row.actual != null ? signedYen(row.actual - row.calc) : ''}
-                        </td>
-                      )}
+                  {(showActualNumbers ? actualExpenseItems : calcItems).map(([category, amount]) => (
+                    <tr key={category}>
+                      <td className="py-1 pr-2">{category}</td>
+                      <td className={`py-1 pl-2 text-right tabular-nums whitespace-nowrap ${showActualNumbers ? '' : 'text-muted-foreground'}`}>{yen(amount)}</td>
                     </tr>
                   ))}
+                  {showActualNumbers && actualExpenseItems.length === 0 && (
+                    <tr><td className="py-1 text-xs text-muted-foreground" colSpan={2}>まだ入力されていません</td></tr>
+                  )}
                   <tr className="font-semibold border-t-2">
                     <td className="py-1.5">合計</td>
-                    {showActualNumbers && <td className="py-1.5 pl-2 text-right tabular-nums whitespace-nowrap">{expenseRows.length > 0 ? yen(actualExpense) : '未入力'}</td>}
-                    <td className="py-1.5 pl-2 text-right tabular-nums whitespace-nowrap text-muted-foreground">{yen(calcExpenses)}</td>
-                    {showActualNumbers && <td className="py-1.5 pl-2 text-right tabular-nums whitespace-nowrap">{expenseComplete ? signedYen(actualExpense - calcExpenses) : ''}</td>}
+                    <td className="py-1.5 pl-2 text-right tabular-nums whitespace-nowrap">
+                      {showActualNumbers ? (expenseRows.length > 0 ? yen(actualExpense) : '未入力') : yen(calcExpenses)}
+                    </td>
                   </tr>
                 </tbody>
               </table>
             </div>
-            {showActualNumbers && <p className="text-xs text-muted-foreground">項目名が同じものだけ横に並べています。分け方が違う項目は片方だけに出ます。</p>}
           </div>
 
           {/* 制作費・調整（入力の入口） */}
