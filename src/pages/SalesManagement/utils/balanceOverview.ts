@@ -1,0 +1,27 @@
+import type { MonthlyActualExpense } from '@/lib/api/monthlyActualExpensesApi'
+
+export interface ExpenseComparisonRow {
+  category: string
+  /** 公演から計算した金額（無い項目は null） */
+  calc: number | null
+  /** 実際に入れた金額（無い項目は null） */
+  actual: number | null
+}
+
+/** 項目ごとに合計して、金額の大きい順に並べる */
+export const sumByCategory = (rows: Pick<MonthlyActualExpense, 'category' | 'amount'>[]): Array<[string, number]> =>
+  [...rows.reduce((map, row) => map.set(row.category, (map.get(row.category) ?? 0) + Number(row.amount)), new Map<string, number>())]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ja'))
+
+/**
+ * 計算上の支出と実際の支出を、項目名が同じものだけ横に並べる（分け方が違うものは無理に対応させない）。
+ * 計算上の項目を先に（入れた順）、実際にしか無い項目をその後ろに金額の大きい順で並べる。
+ */
+export function buildExpenseComparison(calcItems: Array<[string, number]>, actualItems: Array<[string, number]>): ExpenseComparisonRow[] {
+  const actual = new Map(actualItems)
+  const calcNames = new Set(calcItems.map(([category]) => category))
+  return [
+    ...calcItems.map(([category, amount]) => ({ category, calc: amount, actual: actual.get(category) ?? null })),
+    ...actualItems.filter(([category]) => !calcNames.has(category)).map(([category, amount]) => ({ category, calc: null, actual: amount })),
+  ]
+}
