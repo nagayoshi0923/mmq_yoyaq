@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { PublicPerformance } from '@/lib/publicPerformanceSearch'
 import type { PlatformScenario } from '@/pages/PlatformTop/hooks/platformTopData'
-import { dailyOrder, pickFeaturedHero, resizedImageUrl, resizedSrcSet } from './featuredHero'
+import { pickFeaturedHero, weekStartJst, weeklyOrder, resizedImageUrl, resizedSrcSet } from './featuredHero'
 
 const HONTEN = 'org-honten'
 const SAPPORO = 'org-sapporo'
@@ -50,7 +50,7 @@ describe('大きな作品画像の作品選び', () => {
     expect(item.next).toMatchObject({ date: '2026-12-30', startTime: '19:00:00' })
   })
 
-  it('新作を先に最大 2 本、残りは日替わり。6 本まで', () => {
+  it('新作を先に最大 2 本、残りは週替わり。6 本まで', () => {
     const ids = ['n1', 'n2', 'n3', 'a', 'b', 'c', 'd', 'e', 'f']
     const scenarios = ids.map((id) => scenario(id, id.startsWith('n') ? { release_date: `2026-12-${10 + Number(id[1])}` } : {}))
     const items = pickFeaturedHero({ ...base, scenarios, performances: ids.map((id) => perf(id)) })
@@ -59,10 +59,13 @@ describe('大きな作品画像の作品選び', () => {
     expect(items.slice(2).every((i) => !i.isNew)).toBe(true)
   })
 
-  it('同じ日は同じ並び、日付が変わると並びが変わる', () => {
+  it('同じ週（月〜日）は同じ並び、月曜に並びが変わる（画像の縮小を月100枚の無料枠に収める）', () => {
     const items = Array.from({ length: 20 }, (_, i) => ({ id: `s${i}` }))
-    expect(dailyOrder(items, '2026-12-26')).toEqual(dailyOrder(items, '2026-12-26'))
-    expect(dailyOrder(items, '2026-12-27')).not.toEqual(dailyOrder(items, '2026-12-26'))
+    expect(weekStartJst('2026-12-29')).toBe('2026-12-28') // 火 → 月
+    expect(weekStartJst('2026-12-28')).toBe('2026-12-28') // 月
+    expect(weekStartJst('2027-01-03')).toBe('2026-12-28') // 日
+    expect(weeklyOrder(items, '2027-01-03')).toEqual(weeklyOrder(items, '2026-12-28'))
+    expect(weeklyOrder(items, '2027-01-04')).not.toEqual(weeklyOrder(items, '2027-01-03'))
   })
 
   it('許可された組織が無ければ何も出さない', () => {

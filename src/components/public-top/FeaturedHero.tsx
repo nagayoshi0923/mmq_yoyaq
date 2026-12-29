@@ -33,7 +33,7 @@ function nextLine(item: FeaturedHeroItem): string {
 
 /**
  * MMQ 全体トップのいちばん上の大きな作品画像（任天堂のトップを参考に。えいきち 2026-12-26）。
- * 作品は featuredHero.ts の pickFeaturedHero が毎日自動で選ぶ。
+ * 作品は featuredHero.ts の pickFeaturedHero が週1回（月曜）自動で選ぶ。
  * - 画像は縦長・横長どちらでも切れないよう枠に収め、余白は同じ画像をぼかして埋める。
  * - 6 秒ごとに次へ。指で左右に払う・下の小さな画像を押すで切り替え。触っている間・別タブの間は止める。
  *   動きを減らす設定の端末では自動で進めない。

@@ -217,7 +217,7 @@ export function PlatformTop() {
     navigate(card.path)
   }, [navigate])
 
-  // いちばん上の大きな作品画像: 承認なしで入れ替えてよい組織（本店）の作品から毎日自動で選ぶ（えいきち 2026-12-26）
+  // いちばん上の大きな作品画像: 承認なしで入れ替えてよい組織（本店）の作品から週1回（月曜）自動で選ぶ（えいきち 2026-12-26・12-29）
   const featured = useMemo(() => {
     const allowed = new Set(organizations.filter((o) => FEATURED_AUTO_ORG_SLUGS.includes(o.slug)).map((o) => o.id))
     return pickFeaturedHero({

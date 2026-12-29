@@ -1,5 +1,5 @@
 /**
- * MMQ 全体トップの「大きな作品画像」に出す作品を、毎日自動で選ぶ（えいきち 2026-12-26
+ * MMQ 全体トップの「大きな作品画像」に出す作品を、週1回自動で選ぶ（えいきち 2026-12-26
  * 「作品画像ほしい、それを自動で更新する機能がほしい。クインズワルツ本店のものならば私の承認なしに定期的に更新してほしい」）。
  *
  * 決まり:
@@ -7,13 +7,16 @@
  *   ほかの組織（札幌店・他店）の作品は、承認の仕組みができるまで出さない。
  * - キービジュアルがあり、その組織で予約を受け付けている空席ありの公演が読み込んだ範囲（今後 55 日）にある作品だけ。
  *   キャンペーン作品（カテゴリ「キャンペーン」）は下のキャンペーン欄に任せて出さない。
- * - 新作（リリース日・掲載日から 90 日以内）を先に最大 FEATURED_NEW_LIMIT 本、残りは日替わりの並びで埋める。
- *   日付（JST）だけで並びが決まるので、同じ日はだれが見ても同じ並び、日付が変わると入れ替わる。
+ * - 新作（リリース日・掲載日から 90 日以内）を先に最大 FEATURED_NEW_LIMIT 本、残りは週替わりの並びで埋める。
+ *   その週の月曜（JST）だけで並びが決まるので、同じ週はだれが見ても同じ並び、月曜に入れ替わる。
+ *   毎日ではなく週1回なのは、画像の縮小（Supabase の画像変換）が「その月に縮小した元画像の数」で数えられ、
+ *   月100枚の無料枠に収めるため（毎日だと月120〜130枚で有料。えいきち 2026-12-29「週1回の入れ替えにする」）。
  */
 import type { PublicPerformance } from '@/lib/publicPerformanceSearch'
 import type { PlatformScenario } from '@/pages/PlatformTop/hooks/platformTopData'
 import { isCampaignScenario } from './campaign'
 import { compareNewArrivals, newArrivalDateIfNew } from './newArrivals'
+import { addJstDays, getJstWeekdayIndex } from '@/utils/jstDate'
 
 /** 承認なしで大きな作品画像に出してよい組織の slug */
 export const FEATURED_AUTO_ORG_SLUGS: readonly string[] = ['queens-waltz']
@@ -42,10 +45,17 @@ function hash(text: string): number {
   return h >>> 0
 }
 
-/** 日付と作品 id から決まる並び（同じ日は同じ順、日付が変わると変わる） */
-export function dailyOrder<T extends { id: string }>(items: readonly T[], today: string): T[] {
+/** その日を含む週の月曜（JST、YYYY-MM-DD） */
+export function weekStartJst(today: string): string {
+  const wd = getJstWeekdayIndex(today) ?? 1
+  return addJstDays(today, -((wd + 6) % 7))
+}
+
+/** 週と作品 id から決まる並び（同じ週は同じ順、月曜に変わる） */
+export function weeklyOrder<T extends { id: string }>(items: readonly T[], today: string): T[] {
+  const week = weekStartJst(today)
   return [...items]
-    .map((item) => ({ item, key: hash(`${today}:${item.id}`) }))
+    .map((item) => ({ item, key: hash(`${week}:${item.id}`) }))
     .sort((a, b) => a.key - b.key || a.item.id.localeCompare(b.item.id))
     .map(({ item }) => item)
 }
@@ -83,7 +93,7 @@ export function pickFeaturedHero(input: {
     .slice(0, Math.min(FEATURED_NEW_LIMIT, limit))
     .map((x) => x.s)
   const newIds = new Set(newOnes.map((s) => s.id))
-  const rest = dailyOrder(candidates.filter((s) => !newIds.has(s.id)), today)
+  const rest = weeklyOrder(candidates.filter((s) => !newIds.has(s.id)), today)
 
   return [...newOnes, ...rest].slice(0, limit).map((s) => {
     const p = nextByScenario.get(s.id)!
