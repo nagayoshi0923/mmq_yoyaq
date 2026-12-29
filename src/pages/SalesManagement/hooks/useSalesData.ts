@@ -62,6 +62,9 @@ interface SalesEvent {
   has_demo_participant?: boolean
 }
 
+/** 固定給の社員（固定費の社員1〜3で数える）。公演ごとのGM報酬からは外す（えいきち 12/30「1はい」でえなみ・さくも） */
+export const FIXED_SALARY_GM_NAMES = new Set(['えなみ', 'さく', 'ソラ'])
+
 type UpcomingSummary = { count: number; revenue: number; licenseCost: number; gmCost: number }
 
 /** 満席か（貸切は満席と同じ扱い）。人数は実参加→予約人数、定員は max_participants→capacity→8 */
@@ -256,6 +259,21 @@ export function useSalesData() {
     staleTime: 5 * 60 * 1000,
   })
 
+  // 直営店の画面（店舗の絞り込み無し）では、収支の比較用にフランチャイズ店の分も読む。
+  // 実際の入金（Square）には大宮などのフランチャイズ店の売上も入っているため（えいきち 12/30「入れる」）
+  const wantFranchise = !!activeParams && activeParams.ownershipFilter === 'corporate' && activeParams.storeIds.length === 0
+    && stores.some(store => store.ownership_type === 'franchise')
+  const { data: franchiseSalesData = null } = useQuery<SalesData | null>({
+    queryKey: [...salesDataKeys.data(activeParams?.startDate ?? '', activeParams?.endDate ?? '', '', 'franchise'), organizationId],
+    queryFn: () => fetchSalesDataForPeriod(activeParams!.startDate, activeParams!.endDate, [], 'franchise', stores, organizationId!),
+    enabled: !!organizationId && wantFranchise,
+    retry: false,
+    staleTime: 5 * 60 * 1000,
+  })
+  const franchiseStoreNames = stores
+    .filter(store => store.ownership_type === 'franchise')
+    .map(store => store.short_name || store.name)
+
   // loadSalesData: 期間・フィルターを受け取り activeParams を更新 → React Query が再フェッチ
   const loadSalesData = useCallback(async (period: string, storeIds: string[], ownershipFilter?: 'corporate' | 'franchise') => {
     logger.log('📊 売上データ取得開始:', { period, storeIds, ownershipFilter })
@@ -283,6 +301,8 @@ export function useSalesData() {
   const error = organizationError ?? storesError ?? salesError ?? (!organizationLoading && !organizationId ? new Error('組織を確認できません。再ログインしてください。') : null)
   return {
     salesData: error ? null : salesData,
+    franchiseSalesData: wantFranchise ? franchiseSalesData : null,
+    franchiseStoreNames,
     error,
     loading: organizationLoading || loading,
     stores,
@@ -362,8 +382,10 @@ export function calculateSalesData(
       isGmTest ? 'gmtest' : 'normal',
     ) : 0
     // GM の照合は担当表（ID）を正にする（#734）
+    // 固定給の社員は固定費（社員1〜3）で数えるので、公演ごとのGM報酬には入れない（えいきち 12/30「ソラは固定額なので、現在二重加算されてる」）
     const gmCost = calculateEventGmCost({
       ...resolveGmCostIdentity(event as SalesEvent, staffById, staffByName),
+      unpaidNames: FIXED_SALARY_GM_NAMES,
       duration: scenario?.duration ?? 180, isGmTest, costs: scenario?.gm_costs ?? [],
       getSettings: () => settingsForDate(event.date), storeId: event.store_id,
       transportAllowance: store?.transport_allowance,

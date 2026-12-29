@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  buildDiscountItems,
   buildSquareItems,
   incomeCategory,
   monthRange,
@@ -44,7 +45,48 @@ describe('Square の自動取り込み（月ごとの実際の入出金）', () 
       { kind: 'income', category: '大宮（Square）', amount: 116000, note: expect.any(String) },
       { kind: 'income', category: 'フォレスト（Square）', amount: 2646000, note: expect.any(String) },
       { kind: 'expense', category: 'カード手数料（Square）', amount: 120973, note: expect.any(String) },
-      { kind: 'expense', category: '返済額', amount: 1276, note: expect.stringContaining('大宮1,176、高田馬場100') },
+      { kind: 'expense', category: 'Square資金調達の返済', amount: 1276, note: expect.stringContaining('大宮1,176、高田馬場100') },
+    ])
+  })
+})
+
+describe('割引の項目', () => {
+  it('5,000円券はクラファン、1,000円券はポイントカード、スタッフ参加とその他は分ける', () => {
+    const items = buildDiscountItems([
+      { name: '共通回数券 — C2QF', faceAmount: 5000, applied: 4500 },
+      { name: '次回ご来店時に、¥5,000オフを進呈', faceAmount: 5000, applied: 5000 },
+      { name: 'ポイントカード利用', faceAmount: 1000, applied: 1000 },
+      { name: 'クーポン', faceAmount: 1000, applied: 1000 },
+      { name: 'スタッフ参加', faceAmount: null, applied: 7000 },
+      { name: '調整用500', faceAmount: 500, applied: 500 },
+    ])
+    expect(items.map(i => [i.kind, i.category, i.amount])).toEqual([
+      ['discount', 'クラファン割引（5,000円券）', 9500],
+      ['discount', 'ポイントカード割引（1,000円券）', 2000],
+      ['discount', 'スタッフ参加', 7000],
+      ['discount', 'その他の割引', 500],
+    ])
+  })
+})
+
+describe('売った店によらず大塚に数える作品', () => {
+  it('レガストリアの売上は売った店から引いて大塚へ足す（合計は変わらない）', () => {
+    const items = buildSquareItems({
+      ym: '2026-12',
+      salesByLocation: [
+        { locationName: '高田馬場', amount: 1673300 },
+        { locationName: '大塚店', amount: 941700 },
+      ],
+      overrideSales: [
+        { locationName: '高田馬場', storeName: '大塚', amount: 600000 },
+        { locationName: '大塚店', storeName: '大塚', amount: 586000 },
+      ],
+      feeAmount: 0,
+      capitalEntries: [],
+    })
+    expect(items.map(i => [i.category, i.amount])).toEqual([
+      ['高田馬場（Square）', 1073300],
+      ['大塚（Square）', 1541700],
     ])
   })
 })

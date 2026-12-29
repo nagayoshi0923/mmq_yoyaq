@@ -1,19 +1,17 @@
 import React, { useMemo } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Bar, Line } from 'react-chartjs-2'
+import { Bar } from 'react-chartjs-2'
 import {
   Chart as ChartJS,
   CategoryScale,
   LinearScale,
-  PointElement,
-  LineElement,
   BarElement,
   Title,
   Tooltip,
   Legend,
 } from 'chart.js'
 
-ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, BarElement, Title, Tooltip, Legend)
+ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend)
 import { useAnnualAnalysis } from '../hooks/useAnnualAnalysis'
 import { TrendingUp, TrendingDown, Calendar, Banknote } from 'lucide-react'
 
@@ -96,7 +94,7 @@ export function AnnualAnalysis({ stores, selectedStoreIds }: AnnualAnalysisProps
     },
   }), [annualData])
 
-  const lineChartData = useMemo(() => {
+  const monthlyBarData = useMemo(() => {
     if (annualData.length === 0) return null
     const now = new Date()
     const currentYear = now.getFullYear()
@@ -123,23 +121,21 @@ export function AnnualAnalysis({ stores, selectedStoreIds }: AnnualAnalysisProps
           data,
           borderColor: YEAR_COLORS[colorIdx].border,
           backgroundColor: YEAR_COLORS[colorIdx].bg,
-          borderWidth: isCurrentYear ? 3 : 1.5,
-          pointRadius: isCurrentYear ? 4 : 2,
-          pointHoverRadius: 6,
-          tension: 0.3,
-          spanGaps: false,
+          // 月別も棒グラフで年を並べる（えいきち 12/30「月別の売り上げも棒グラフにして」）
+          borderWidth: isCurrentYear ? 2 : 1,
+          borderRadius: 4,
         }
       }),
     }
   }, [annualData])
 
-  const lineChartOptions = useMemo(() => ({
+  const monthlyBarOptions = useMemo(() => ({
     responsive: true,
     maintainAspectRatio: false,
     plugins: {
       legend: {
         position: 'top' as const,
-        labels: { usePointStyle: true, pointStyle: 'circle', padding: 16, font: { size: 12 } },
+        labels: { padding: 16, font: { size: 12 } },
       },
       tooltip: {
         callbacks: {
@@ -306,15 +302,15 @@ export function AnnualAnalysis({ stores, selectedStoreIds }: AnnualAnalysisProps
         </Card>
       )}
 
-      {/* 月次推移折れ線グラフ（年比較） */}
-      {lineChartData && (
+      {/* 月次推移の棒グラフ（年比較） */}
+      {monthlyBarData && (
         <Card className="shadow-none border">
           <CardHeader className="p-3 sm:p-4">
             <CardTitle className="text-base">月次売上比較</CardTitle>
           </CardHeader>
           <CardContent className="p-3 sm:p-4">
             <div className="h-64 sm:h-80 md:h-96">
-              <Line data={lineChartData} options={lineChartOptions} />
+              <Bar data={monthlyBarData} options={monthlyBarOptions} />
             </div>
           </CardContent>
         </Card>
