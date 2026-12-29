@@ -6,6 +6,18 @@ export interface SalesData {
   upcomingEventCount?: number
   /** 今日以降の公演の売上（予約済み分） */
   upcomingRevenue?: number
+  /** 今日以降で満席（貸切含む）の公演。見込みの利益に数える */
+  upcomingFull?: { count: number; revenue: number; licenseCost: number; gmCost: number }
+  /** 今日以降で満席でない公演。粗利にも見込みの利益にも入れず、件数と金額だけ出す */
+  upcomingNotFull?: { count: number; revenue: number; licenseCost: number; gmCost: number }
+  /** 開催済みで満席でも貸切でもない、売上のある公演。売上に数えない（費用は実際に払うので支出に残す） */
+  heldNotFull?: { count: number; revenue: number; licenseCost: number; gmCost: number }
+  /** 開催済み（昨日まで）で満席か貸切の公演の売上（調整込み）。粗利はこれから計算する */
+  heldRevenue?: number
+  heldLicenseCost?: number
+  heldGmCost?: number
+  /** 開催済み分の変動費（今日以降の公演のライセンス料・GM報酬を除く） */
+  heldVariableCost?: number
   totalLicenseCost: number
   totalGmCost: number
   totalProductionCost: number
@@ -50,6 +62,7 @@ export interface SalesData {
     schedule_event_id?: string | null
     store_id?: string | null
   }>
+  /** 粗利益（開催済みの公演だけ。今日以降の公演は見込みに分ける） */
   netProfit: number
   storeRanking: Array<{
     id: string

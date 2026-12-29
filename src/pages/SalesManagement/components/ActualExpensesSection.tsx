@@ -30,14 +30,14 @@ const signedYen = (amount: number) => `${amount > 0 ? '+' : amount < 0 ? '−' :
 
 const queryKey = (startDate: string, endDate: string) => ['monthly-actual-expenses', startDate, endDate]
 
-const KIND_LABEL: Record<ActualKind, string> = { income: '実際の入金', expense: '実際の出金' }
+const KIND_LABEL: Record<ActualKind, string> = { income: '実際の入金', expense: '実際の支出' }
 
 const sumByCategory = (rows: MonthlyActualExpense[]) =>
   [...rows.reduce((map, row) => map.set(row.category, (map.get(row.category) ?? 0) + row.amount), new Map<string, number>())]
     .sort((a, b) => b[1] - a[1])
 
 const CategoryList: React.FC<{ items: [string, number][] }> = ({ items }) => (
-  <div className="space-y-0.5 max-h-24 overflow-y-auto">
+  <div className="space-y-0.5 max-h-72 overflow-y-auto">
     {items.map(([category, amount]) => (
       <div key={category} className="flex justify-between gap-1 py-0.5">
         <span className="truncate">{category}</span>
@@ -91,22 +91,23 @@ export const ActualExpensesSection: React.FC<ActualExpensesSectionProps> = ({ da
 
   const notes: string[] = []
   if (isStoreFiltered) notes.push('実際の入金・出金は組織全体の金額です。店舗で絞り込んでいるときは比べられません。')
-  if (hasActual && missingExpenseMonths.length > 0) notes.push(`${missingExpenseMonths.map(monthLabel).join('・')}の実際の出金がまだ入っていません。`)
+  if (hasActual && missingExpenseMonths.length > 0) notes.push(`${missingExpenseMonths.map(monthLabel).join('・')}の実際の支出がまだ入っていません。`)
   if (hasIncome && missingIncomeMonths.length > 0) notes.push(`${missingIncomeMonths.map(monthLabel).join('・')}の実際の入金がまだ入っていません。`)
   if ((hasActual || hasIncome) && !isWholeMonths(startDate, endDate)) notes.push('期間が月の途中までです。実際の入金・出金は月全体の金額で入っています。')
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-sm">見込みと実績</p>
-        <div className="flex gap-2">
+      {/* ボタンは見出しのすぐ横（右端の丸いボタンと重ならないように） */}
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="text-sm mr-2">見込みと実績</p>
+        <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" onClick={() => setDialogKind('income')}>
             <Plus className="h-4 w-4 mr-1" aria-hidden="true" />
             実際の入金を入力
           </Button>
           <Button size="sm" variant="outline" onClick={() => setDialogKind('expense')}>
             <Plus className="h-4 w-4 mr-1" aria-hidden="true" />
-            実際の出金を入力
+            実際の支出を入力
           </Button>
         </div>
       </div>
@@ -133,7 +134,7 @@ export const ActualExpensesSection: React.FC<ActualExpensesSectionProps> = ({ da
             sub="公演から計算したライセンス料・GM報酬＋店舗の固定費・入力した制作費と調整"
           />
           <StatCard
-            label="実際の出金（銀行）"
+            label="実際の支出（銀行の出金・天引き）"
             icon={Landmark}
             value={hasActual ? yen(actualTotal) : '未入力'}
             sub={hasActual ? (
@@ -141,7 +142,7 @@ export const ActualExpensesSection: React.FC<ActualExpensesSectionProps> = ({ da
                 {comparable && <p className="pb-0.5">見込みより {signedYen(difference)}</p>}
                 <CategoryList items={sumByCategory(expenseRows)} />
               </>
-            ) : '銀行口座の実際の出金（口座間の移動を除く）を月ごとに入れると、見込みと比べられます'}
+            ) : '銀行口座の実際の出金（口座間の移動を除く）と、売上からの天引き（返済額など）を月ごとに入れると、見込みと比べられます'}
           />
           <StatCard
             label="実績での利益"
@@ -149,8 +150,8 @@ export const ActualExpensesSection: React.FC<ActualExpensesSectionProps> = ({ da
             tone={comparable ? (profit >= 0 ? 'success' : 'destructive') : 'default'}
             value={comparable ? yen(profit) : '—'}
             sub={comparable
-              ? (incomeComplete ? '実際の入金 − 実際の出金' : '総売上（見込み） − 実際の出金。実際の入金が入るとそれで計算します')
-              : '実際の出金が期間のすべての月に入ると出ます'}
+              ? (incomeComplete ? '実際の入金 − 実際の支出' : '総売上（見込み） − 実際の支出。実際の入金が入るとそれで計算します')
+              : '実際の支出が期間のすべての月に入ると出ます'}
           />
         </div>
       )}
@@ -177,7 +178,7 @@ interface DraftRow { category: string; amount: string; note: string }
 const toDraft = (rows: MonthlyActualExpense[], month: string): DraftRow[] =>
   rows.filter(row => row.month === month).map(row => ({ category: row.category, amount: String(row.amount), note: row.note ?? '' }))
 
-const ActualExpensesDialog: React.FC<{
+export const ActualExpensesDialog: React.FC<{
   open: boolean
   onOpenChange: (open: boolean) => void
   kind: ActualKind

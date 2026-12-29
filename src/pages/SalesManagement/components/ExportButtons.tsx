@@ -44,13 +44,14 @@ const generateTextReport = (salesData: any, dateRange?: { startDate: string; end
   
   // サマリー
   const totalCost = (salesData.totalVariableCost || 0) + (salesData.totalFixedCost || 0)
-  const profitRate = salesData.totalRevenue > 0
-    ? ((salesData.netProfit / salesData.totalRevenue) * 100).toFixed(1)
+  const heldRevenue = salesData.heldRevenue ?? salesData.totalRevenue
+  const profitRate = heldRevenue > 0
+    ? ((salesData.netProfit / heldRevenue) * 100).toFixed(1)
     : '0'
   lines.push('【 サマリー 】')
   lines.push(`  総売上: ${formatCurrency(salesData.totalRevenue)}（${salesData.totalEvents}公演・平均 ${formatCurrency(salesData.averageRevenuePerEvent)}）`)
   lines.push(`  支出合計: ${formatCurrency(totalCost)}（変動費 ${formatCurrency(salesData.totalVariableCost || 0)} + 固定費 ${formatCurrency(salesData.totalFixedCost || 0)}）`)
-  lines.push(`  粗利益: ${formatCurrency(salesData.netProfit)}（利益率 ${profitRate}%）`)
+  lines.push(`  粗利益（開催済みの公演だけ）: ${formatCurrency(salesData.netProfit)}（利益率 ${profitRate}%）`)
   lines.push('')
 
   // 費用内訳（カード別）
@@ -166,8 +167,9 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
     }
     const row = (...cols: unknown[]) => cols.map(escape).join(',')
 
-    const profitRateCsv = salesData.totalRevenue > 0
-      ? ((salesData.netProfit / salesData.totalRevenue) * 100).toFixed(1)
+    const heldRevenueCsv = salesData.heldRevenue ?? salesData.totalRevenue
+    const profitRateCsv = heldRevenueCsv > 0
+      ? ((salesData.netProfit / heldRevenueCsv) * 100).toFixed(1)
       : '0'
     const totalCostCsv = (salesData.totalVariableCost || 0) + (salesData.totalFixedCost || 0)
     const vcBd = salesData.variableCostBreakdown as Array<{ category: string; amount: number }> | undefined
@@ -184,7 +186,7 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
       row('支出合計', totalCostCsv),
       row('変動費', salesData.totalVariableCost || 0),
       row('固定費', salesData.totalFixedCost || 0),
-      row('粗利益', salesData.netProfit),
+      row('粗利益（開催済みの公演だけ）', salesData.netProfit),
       row('利益率(%)', profitRateCsv),
       '',
       row('## 費用内訳', ''),

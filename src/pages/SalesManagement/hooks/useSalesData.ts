@@ -62,6 +62,16 @@ interface SalesEvent {
   has_demo_participant?: boolean
 }
 
+type UpcomingSummary = { count: number; revenue: number; licenseCost: number; gmCost: number }
+
+/** 満席か（貸切は満席と同じ扱い）。人数は実参加→予約人数、定員は max_participants→capacity→8 */
+export function isEventFull(event: Pick<SalesEvent, 'category' | 'current_participants' | 'actual_participants' | 'max_participants' | 'capacity'>): boolean {
+  if (event.category === 'private') return true
+  const participants = event.actual_participants || event.current_participants || 0
+  const capacity = event.max_participants || event.capacity || 8
+  return participants >= capacity
+}
+
 // F-4: FC料金（フランチャイズ手数料）の算出。
 // franchise_fee_type='fixed'（既定・未設定含む）は従来どおり定額（円）、
 // 'percent' は公演売上に対する割合（%）で算出する。
@@ -363,6 +373,23 @@ export function calculateSalesData(
   }))
   const totalLicenseCost = [...costs.values()].reduce((sum, cost) => sum + cost.licenseCost, 0)
   const totalGmCost = [...costs.values()].reduce((sum, cost) => sum + cost.gmCost, 0)
+
+  // 今日以降の公演は粗利に入れず「見込み」に分ける（えいきち 12/29「粗利に先にいれないで、見込みにして」）。
+  // 満席（貸切を含む）の公演だけを見込みの利益に数え、満席でない公演は別に件数・金額だけ出す。
+  const summarizeUpcoming = (list: typeof events): UpcomingSummary => list.reduce((acc, event) => {
+    const cost = costs.get(event)!
+    acc.count += 1
+    acc.revenue += event.revenue || 0
+    acc.licenseCost += cost.licenseCost
+    acc.gmCost += cost.gmCost
+    return acc
+  }, { count: 0, revenue: 0, licenseCost: 0, gmCost: 0 })
+  // 満席でも貸切でもない公演は、開催済みでも売上に数えない（えいきち 12/29「満席または貸切じゃないと売り上げ換算しない」）。
+  // ただし開催済みの公演のライセンス料・GM報酬は実際に払うので支出に残す（GMテストなど売上の無い公演の報酬も消さない）。
+  // 対象は売上のある公演（オープン公演など）。売上0円の社内の公演（GMテスト・MTG等）は数に入れない。
+  const upcomingFull = summarizeUpcoming(upcomingEvents.filter(event => isEventFull(event as SalesEvent)))
+  const upcomingNotFull = summarizeUpcoming(upcomingEvents.filter(event => !isEventFull(event as SalesEvent)))
+  const heldNotFull = summarizeUpcoming(events.filter(event => event.date < today && !isEventFull(event as SalesEvent) && (event.revenue || 0) > 0))
 
   // 店舗別売上ランキング
   const storeRevenues = new Map<string, { 
@@ -757,16 +784,22 @@ export function calculateSalesData(
   // 制作費は misc 混入を外したので純粋なシナリオ制作費のみ。
   const totalVariableCost = totalLicenseCost + totalGmCost + totalFcCost + totalProductionCost + totalPropsCost + totalAdjustmentExpense
   const variableCostBreakdown = [
-    { category: 'ライセンス費用', amount: totalLicenseCost },
-    { category: 'GM給与', amount: totalGmCost },
+    { category: 'ライセンス料', amount: totalLicenseCost },
+    { category: 'GM報酬', amount: totalGmCost },
     ...(totalFcCost > 0 ? [{ category: 'FC料金', amount: totalFcCost }] : []),
     { category: '制作費', amount: totalProductionCost },
     { category: '必要道具', amount: totalPropsCost },
     ...(totalAdjustmentExpense > 0 ? [{ category: 'その他支出（調整）', amount: totalAdjustmentExpense }] : [])
   ]
 
-  // 純利益の再計算（総売上＝調整込み、固定費も含める）
-  const netProfitWithFixedCost = totalRevenueWithAdjustment - totalVariableCost - totalFixedCost
+  // 純利益の再計算（総売上＝調整込み、固定費も含める）。今日以降の公演は売上も費用も入れない。開催済みで満席でも貸切でもない公演は売上だけ入れない
+  const upcomingLicenseCost = upcomingFull.licenseCost + upcomingNotFull.licenseCost
+  const upcomingGmCost = upcomingFull.gmCost + upcomingNotFull.gmCost
+  const heldRevenue = totalRevenueWithAdjustment - upcomingRevenue - heldNotFull.revenue
+  const heldLicenseCost = totalLicenseCost - upcomingLicenseCost
+  const heldGmCost = totalGmCost - upcomingGmCost
+  const heldVariableCost = totalVariableCost - upcomingLicenseCost - upcomingGmCost
+  const netProfitWithFixedCost = heldRevenue - heldVariableCost - totalFixedCost
 
   return {
     totalRevenue: totalRevenueWithAdjustment,
@@ -774,6 +807,13 @@ export function calculateSalesData(
     averageRevenuePerEvent,
     upcomingEventCount,
     upcomingRevenue,
+    upcomingFull,
+    upcomingNotFull,
+    heldNotFull,
+    heldRevenue,
+    heldLicenseCost,
+    heldGmCost,
+    heldVariableCost,
     totalLicenseCost,
     totalGmCost,
     totalProductionCost,
