@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { buildExpenseComparison, sumByCategory } from './balanceOverview'
 
 describe('売上ページの支出の並べ方', () => {
-  it('項目名が同じものだけ横に並べ、実際にしか無い項目は後ろに出す', () => {
+  it('項目名が同じものだけ横に並べ、まとまり（ライセンス・人件費・家賃…）の順に出す', () => {
     const rows = buildExpenseComparison(
       [['ライセンス料', 900], ['GM報酬', 1200], ['家賃', 700]],
       [['給与・GM報酬', 2000], ['ライセンス料', 1500], ['家賃', 880], ['返済額', 200]],
@@ -10,8 +10,8 @@ describe('売上ページの支出の並べ方', () => {
     expect(rows).toEqual([
       { category: 'ライセンス料', calc: 900, actual: 1500 },
       { category: 'GM報酬', calc: 1200, actual: null },
-      { category: '家賃', calc: 700, actual: 880 },
       { category: '給与・GM報酬', calc: null, actual: 2000 },
+      { category: '家賃', calc: 700, actual: 880 },
       { category: '返済額', calc: null, actual: 200 },
     ])
   })
@@ -30,8 +30,8 @@ describe('計算上の項目名を実際の項目名にそろえる', () => {
     )
     expect(rows).toEqual([
       { category: 'GM報酬', calc: 500000, actual: 520000 },
-      { category: '水道光熱費', calc: 60000, actual: 23127 },
       { category: '社員1', calc: 300000, actual: 300000 },
+      { category: '水道光熱費', calc: 60000, actual: 23127 },
     ])
   })
 })
@@ -43,5 +43,13 @@ describe('Square の項目を並べる', () => {
       [['Square資金調達の返済', 300], ['家賃', 200], ['カード手数料（Square）', 50]],
     )
     expect(rows.map(r => r.category)).toEqual(['GM報酬', '家賃', 'Square資金調達の返済', 'カード手数料（Square）'])
+  })
+
+  it('制作費・ライセンス・人件費・家賃光熱費・その他・Square の順にまとめ、知らない名前はその他に入れる', () => {
+    const rows = buildExpenseComparison(
+      [['ライセンス料', 10], ['GM報酬', 20], ['制作費・調整', 30], ['家賃', 40]],
+      [['なぞの項目', 5], ['制作費', 25], ['ライセンス購入', 7], ['カード手数料（Square）', 3], ['社員1', 300]],
+    )
+    expect(rows.map(r => r.category)).toEqual(['制作費・調整', '制作費', 'ライセンス料', 'ライセンス購入', 'GM報酬', '社員1', '家賃', 'なぞの項目', 'カード手数料（Square）'])
   })
 })
