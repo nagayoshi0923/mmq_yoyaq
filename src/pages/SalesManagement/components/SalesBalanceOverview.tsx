@@ -23,6 +23,9 @@ type AdjustmentEntry = NonNullable<SalesData['adjustmentEntries']>[number]
 
 interface SalesBalanceOverviewProps {
   salesData: SalesData
+  /** 収支の比較用のフランチャイズ店の分（実際の入金に入っているので、計算上にも足して比べる） */
+  franchiseSalesData?: SalesData | null
+  franchiseStoreNames?: string[]
   dateRange: { startDate: string; endDate: string }
   /** 実際の入金・支出（組織の管理者だけ）を出すか。FC専用の画面では出さない */
   showActual: boolean
@@ -65,7 +68,7 @@ const SubHeading: React.FC<{ children: React.ReactNode; action?: React.ReactNode
  * 今日以降の公演は下の「見込み」に分け、粗利にも実績にも入れない。
  */
 export const SalesBalanceOverview: React.FC<SalesBalanceOverviewProps> = ({
-  salesData, dateRange, showActual, isStoreFiltered, onProductionCostClick, onProductionCostEdit, onAdjustmentEdit,
+  salesData, franchiseSalesData, franchiseStoreNames = [], dateRange, showActual, isStoreFiltered, onProductionCostClick, onProductionCostEdit, onAdjustmentEdit,
 }) => {
   const { startDate, endDate } = dateRange
   const months = useMemo(() => monthsInRange(startDate, endDate), [startDate, endDate])
@@ -86,7 +89,7 @@ export const SalesBalanceOverview: React.FC<SalesBalanceOverviewProps> = ({
   const upcomingFull = salesData.upcomingFull ?? { count: 0, revenue: 0, licenseCost: 0, gmCost: 0 }
   const upcomingNotFull = salesData.upcomingNotFull ?? { count: 0, revenue: 0, licenseCost: 0, gmCost: 0 }
   const heldNotFull = salesData.heldNotFull ?? { count: 0, revenue: 0, licenseCost: 0, gmCost: 0 }
-  const revenue = salesData.heldRevenue ?? salesData.totalRevenue
+  const directRevenue = salesData.heldRevenue ?? salesData.totalRevenue
   const adjustmentIncome = salesData.totalAdjustmentIncome ?? 0
   const adjustmentExpense = salesData.totalAdjustmentExpense ?? 0
   const heldEvents = salesData.totalEvents - (salesData.upcomingEventCount ?? 0) - heldNotFull.count
@@ -94,20 +97,33 @@ export const SalesBalanceOverview: React.FC<SalesBalanceOverviewProps> = ({
   const gmCost = salesData.heldGmCost ?? salesData.totalGmCost
   const productionTotal = salesData.totalProductionCost + salesData.totalPropsCost + adjustmentExpense
   const variableCost = salesData.heldVariableCost ?? salesData.totalVariableCost
-  const calcExpenses = variableCost + salesData.totalFixedCost
-  const grossProfit = salesData.netProfit
+  const directCalcExpenses = variableCost + salesData.totalFixedCost
+  // フランチャイズ店（大宮など）: 実際の入金・支出は会社全体なので、比べるときは計算上にも足す（えいきち 12/30「入れる」）
+  const franchise = actualAvailable && !isStoreFiltered && franchiseSalesData ? franchiseSalesData : null
+  const franchiseHeldNotFull = franchise?.heldNotFull ?? { count: 0, revenue: 0, licenseCost: 0, gmCost: 0 }
+  const franchiseRevenue = franchise ? (franchise.heldRevenue ?? franchise.totalRevenue) : 0
+  const franchiseCost = franchise ? (franchise.heldVariableCost ?? franchise.totalVariableCost) + franchise.totalFixedCost : 0
+  const franchiseEvents = franchise ? franchise.totalEvents - (franchise.upcomingEventCount ?? 0) - franchiseHeldNotFull.count : 0
+  const franchiseLabel = `フランチャイズ店${franchiseStoreNames.length > 0 ? `（${franchiseStoreNames.join('・')}）` : ''}`
+  const revenue = directRevenue + franchiseRevenue
+  const calcExpenses = directCalcExpenses + franchiseCost
+  const grossProfit = salesData.netProfit + franchiseRevenue - franchiseCost
   const upcomingProfit = upcomingFull.revenue - upcomingFull.licenseCost - upcomingFull.gmCost
 
   const calcItems = useMemo(() => {
     const fixed = salesData.fixedCostBreakdown.reduce((acc, item) => acc.set(item.item, (acc.get(item.item) ?? 0) + item.amount), new Map<string, number>())
+    const fcLicense = franchise ? (franchise.heldLicenseCost ?? franchise.totalLicenseCost) : 0
+    const fcGm = franchise ? (franchise.heldGmCost ?? franchise.totalGmCost) : 0
+    const fcOther = Math.max(0, franchiseCost - fcLicense - fcGm)
     return [
-      ['ライセンス料', licenseCost],
-      ['GM報酬', gmCost],
+      ['ライセンス料', licenseCost + fcLicense],
+      ['GM報酬', gmCost + fcGm],
       ...(salesData.totalFcCost > 0 ? [['FC料金', salesData.totalFcCost]] : []),
       ...(productionTotal > 0 ? [['制作費・調整', productionTotal]] : []),
       ...fixed,
+      ...(fcOther > 0 ? [[`${franchiseLabel}のその他の費用`, fcOther]] : []),
     ] as Array<[string, number]>
-  }, [salesData.fixedCostBreakdown, salesData.totalFcCost, licenseCost, gmCost, productionTotal])
+  }, [salesData.fixedCostBreakdown, salesData.totalFcCost, licenseCost, gmCost, productionTotal, franchise, franchiseCost, franchiseLabel])
 
   // ---- 実際（月ごとに入れた入金・支出） ----
   const incomeRows = rows.filter(row => row.kind === 'income')
@@ -197,10 +213,11 @@ export const SalesBalanceOverview: React.FC<SalesBalanceOverviewProps> = ({
           <div className="space-y-1">
             <SubHeading>{showActualNumbers ? '参考：計算上の売上（公演から・開催済みの満席か貸切）' : '計算上の売上（公演から・開催済みの満席か貸切）'}</SubHeading>
             <div className="text-sm divide-y divide-border/50">
-              <Row label={`公演 ${heldEvents}件${heldEvents > 0 ? `（平均 ${yen((revenue - adjustmentIncome) / heldEvents)}）` : ''}`} value={yen(revenue - adjustmentIncome)} />
+              <Row label={`公演 ${heldEvents}件${heldEvents > 0 ? `（平均 ${yen((revenue - adjustmentIncome) / heldEvents)}）` : ''}`} value={yen(directRevenue - adjustmentIncome)} />
+              {franchise && <Row label={`${franchiseLabel}の公演 ${franchiseEvents}件`} value={yen(franchiseRevenue)} />}
               {adjustmentIncome > 0 && <Row label="調整の収入" value={yen(adjustmentIncome)} />}
               {/* 「合計」が2つ並ぶと紛らわしい（えいきち 12/30「合計ってどっちが合計」）。計算上は参考の数字として出す */}
-              {(adjustmentIncome > 0 || !showActualNumbers) && <Row label={showActualNumbers ? '計算上の売上（参考）' : '合計'} value={yen(revenue)} strong={!showActualNumbers} muted={showActualNumbers} />}
+              {(adjustmentIncome > 0 || !showActualNumbers || franchise) && <Row label={showActualNumbers ? '計算上の売上（参考）' : '合計'} value={yen(revenue)} strong={!showActualNumbers} muted={showActualNumbers} />}
               {showActualNumbers && incomeComplete && <Row label="実際の入金との差" value={signedYen(actualIncome - revenue)} muted />}
             </div>
           </div>

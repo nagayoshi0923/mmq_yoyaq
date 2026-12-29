@@ -37,7 +37,9 @@ const SalesManagement: React.FC = () => {
     customEndDate,
     setCustomStartDate,
     setCustomEndDate,
-    loadSalesData
+    loadSalesData,
+    franchiseSalesData,
+    franchiseStoreNames,
   } = useSalesData()
 
   // 店舗データ取得後にデータをロード（保存された期間設定を使用）
@@ -80,6 +82,8 @@ const SalesManagement: React.FC = () => {
     return (
           <SalesOverview
             salesData={salesData}
+            franchiseSalesData={franchiseSalesData}
+            franchiseStoreNames={franchiseStoreNames}
             loading={loading}
             stores={stores.filter(s => s.ownership_type !== 'franchise')}
             selectedPeriod={selectedPeriod}

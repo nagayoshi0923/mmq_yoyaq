@@ -259,6 +259,21 @@ export function useSalesData() {
     staleTime: 5 * 60 * 1000,
   })
 
+  // 直営店の画面（店舗の絞り込み無し）では、収支の比較用にフランチャイズ店の分も読む。
+  // 実際の入金（Square）には大宮などのフランチャイズ店の売上も入っているため（えいきち 12/30「入れる」）
+  const wantFranchise = !!activeParams && activeParams.ownershipFilter === 'corporate' && activeParams.storeIds.length === 0
+    && stores.some(store => store.ownership_type === 'franchise')
+  const { data: franchiseSalesData = null } = useQuery<SalesData | null>({
+    queryKey: [...salesDataKeys.data(activeParams?.startDate ?? '', activeParams?.endDate ?? '', '', 'franchise'), organizationId],
+    queryFn: () => fetchSalesDataForPeriod(activeParams!.startDate, activeParams!.endDate, [], 'franchise', stores, organizationId!),
+    enabled: !!organizationId && wantFranchise,
+    retry: false,
+    staleTime: 5 * 60 * 1000,
+  })
+  const franchiseStoreNames = stores
+    .filter(store => store.ownership_type === 'franchise')
+    .map(store => store.short_name || store.name)
+
   // loadSalesData: 期間・フィルターを受け取り activeParams を更新 → React Query が再フェッチ
   const loadSalesData = useCallback(async (period: string, storeIds: string[], ownershipFilter?: 'corporate' | 'franchise') => {
     logger.log('📊 売上データ取得開始:', { period, storeIds, ownershipFilter })
@@ -286,6 +301,8 @@ export function useSalesData() {
   const error = organizationError ?? storesError ?? salesError ?? (!organizationLoading && !organizationId ? new Error('組織を確認できません。再ログインしてください。') : null)
   return {
     salesData: error ? null : salesData,
+    franchiseSalesData: wantFranchise ? franchiseSalesData : null,
+    franchiseStoreNames,
     error,
     loading: organizationLoading || loading,
     stores,
