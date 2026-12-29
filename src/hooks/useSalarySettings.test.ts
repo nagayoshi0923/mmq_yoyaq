@@ -315,7 +315,7 @@ it('同じタイトルが別作品IDに対応する時は旧公演を推測せ�
 })
 
 describe('満席か貸切の公演だけ売上に数え、今日以降は見込みに分ける', () => {
-  it('開催済みの満席・貸切だけで粗利を出し、満席でない公演は開催済みでも外す', () => {
+  it('開催済みの満席・貸切だけを売上にし、満席でない開催済み公演は売上だけ外す（費用は残す）', () => {
     const base = { store_id: 'store-a', scenario: '作品', category: 'open', gms: [], is_cancelled: false, scenarios: { duration: 180, license_amount: 1000 } }
     const rows = [
       { ...base, id: 'past', date: '2020-01-10', revenue: 10000, current_participants: 8, max_participants: 8 },
@@ -329,10 +329,10 @@ describe('満席か貸切の公演だけ売上に数え、今日以降は見込�
     expect(report.upcomingFull).toMatchObject({ count: 2, revenue: 50000 })
     expect(report.upcomingNotFull).toMatchObject({ count: 1, revenue: 6000 })
     expect(report.heldNotFull).toMatchObject({ count: 1, revenue: 4000 })
-    const outside = [report.upcomingFull!, report.upcomingNotFull!, report.heldNotFull!]
+    const outside = [report.upcomingFull!, report.upcomingNotFull!]
     expect(report.heldLicenseCost).toBe(report.totalLicenseCost - outside.reduce((sum, item) => sum + item.licenseCost, 0))
     expect(report.heldGmCost).toBe(report.totalGmCost - outside.reduce((sum, item) => sum + item.gmCost, 0))
-    expect(report.heldLicenseCost).toBe(1000)
+    expect(report.heldLicenseCost).toBe(2000) // 満席でない開催済み公演のライセンス料は実際に払うので残す
     expect(report.netProfit).toBe(report.heldRevenue! - report.heldVariableCost! - report.totalFixedCost)
     expect(report.variableCostBreakdown.map(item => item.category)).toEqual(expect.arrayContaining(['ライセンス料', 'GM報酬']))
   })
