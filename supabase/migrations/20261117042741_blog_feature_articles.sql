@@ -77,7 +77,7 @@ RETURNS TABLE (
   scenario_master_id uuid, slug text, title text, author text, key_visual_url text,
   player_count_min integer, player_count_max integer, duration integer, genre text[],
   release_date date, organization_slug text, organization_name text, characters jsonb, next_events jsonb,
-  accepts_private_booking boolean
+  accepts_private_booking boolean, synopsis text
 )
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public
 AS $$
@@ -134,7 +134,11 @@ AS $$
            ) x
          ), '[]'::jsonb),
          -- 貸切の受付（OFF・出張限定は不可。src/lib/privateBookingAcceptance.ts と同じ判定）
-         coalesce(os.accepts_private_booking, true) AND coalesce(os.scenario_kind, 'regular') <> 'offsite_only'
+         coalesce(os.accepts_private_booking, true) AND coalesce(os.scenario_kind, 'regular') <> 'offsite_only',
+         -- 作品カードに出すあらすじ（2026-12-29 社長「あらすじとか要約して載せてほしい」）。
+         -- 作品ページと同じく店舗の上書き→作品の順。あらすじ欄が空の作品が多いので紹介文（description）も使う。長さは 300 字まで
+         left(coalesce(nullif(btrim(os.custom_synopsis), ''), nullif(btrim(sm.synopsis), ''),
+                       nullif(btrim(os.custom_description), ''), nullif(btrim(sm.description), '')), 300)
   FROM public.organization_scenarios os
   JOIN public.scenario_masters sm ON sm.id = os.scenario_master_id
   JOIN public.organizations o ON o.id = os.organization_id

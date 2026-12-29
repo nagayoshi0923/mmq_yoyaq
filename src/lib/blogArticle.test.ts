@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   articleHeadings,
+  buildAiArticlePrompt,
   articleReferences,
   characterMatches,
   featuredWorkIds,
@@ -118,5 +119,23 @@ describe('ふつうの Markdown と URL の行（AI が書いた記事をその�
   it('AI が頭に書いたタイトル・要約の行を取り出す', () => {
     expect(splitTitleLines('タイトル：年末の3本\n要約：推理重視の作品\n\n## はじめに')).toEqual({ title: '年末の3本', excerpt: '推理重視の作品', content: '## はじめに' })
     expect(splitTitleLines('## はじめに')).toBeNull()
+  })
+
+  it('AI への頼み方に、作品ごとのあらすじの冒頭と、要約を書く指示が入る', () => {
+    const long = 'あ'.repeat(100)
+    const text = buildAiArticlePrompt({
+      organizationName: 'クインズワルツ',
+      kindLabel: 'カテゴリ特集',
+      scenarios: [
+        { title: '作品A', url: 'https://mmq.game/qw/scenario/a', genre: ['推理重視'], synopsis: '白い部屋で\n目を覚ます。' },
+        { title: '作品B', url: 'https://mmq.game/qw/scenario/b', genre: null, synopsis: long },
+        { title: '作品C', url: 'https://mmq.game/qw/scenario/c', genre: [], synopsis: null },
+      ],
+      categories: ['推理重視'],
+    })
+    expect(text).toContain('- 作品A｜https://mmq.game/qw/scenario/a｜推理重視｜白い部屋で 目を覚ます。')
+    expect(text).toContain(`- 作品B｜https://mmq.game/qw/scenario/b｜—｜${'あ'.repeat(80)}…`)
+    expect(text).toContain('- 作品C｜https://mmq.game/qw/scenario/c｜—｜—')
+    expect(text).toContain('要約して書いてください')
   })
 })

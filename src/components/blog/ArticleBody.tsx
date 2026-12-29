@@ -56,6 +56,11 @@ function WorkCard({ scenario }: { scenario: FeatureScenario }) {
         <span className="inline-block bg-muted px-1.5 py-0.5 text-xs font-bold text-muted-foreground">作品</span>
         <Link to={scenarioPath(scenario)} className="block font-bold hover:underline">{scenario.title}</Link>
         {metaLine(scenario) && <p className="text-xs text-muted-foreground">{metaLine(scenario)}</p>}
+        {scenario.synopsis && (
+          <p className="line-clamp-3 text-xs leading-relaxed text-muted-foreground sm:text-sm">
+            {scenario.synopsis.replace(/\s+/g, ' ')}
+          </p>
+        )}
         <p className="text-xs font-bold text-primary">{nextEventLine(scenario)}</p>
         <div className="flex flex-wrap gap-2 pt-1">
           <Link to={scenarioPath(scenario)} className="rounded-full bg-primary px-3 py-1 text-xs font-bold text-white">公演を見る</Link>

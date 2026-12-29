@@ -69,6 +69,8 @@ export interface FeatureScenario {
   next_events: FeatureNextEvent[]
   /** 貸切を受け付ける作品か（OFF・出張限定は false） */
   accepts_private_booking: boolean
+  /** 作品カードに出すあらすじ（あらすじ欄→紹介文の順、300字まで。無ければ null） */
+  synopsis?: string | null
 }
 
 export interface FeatureCharacter {

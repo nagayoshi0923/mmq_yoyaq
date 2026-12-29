@@ -206,10 +206,14 @@ export function characterMatches(c: { name?: string | null; occupation?: string 
 export function buildAiArticlePrompt(params: {
   organizationName: string
   kindLabel: string
-  scenarios: ReadonlyArray<{ title: string; url: string; genre: readonly string[] | null }>
+  scenarios: ReadonlyArray<{ title: string; url: string; genre: readonly string[] | null; synopsis?: string | null }>
   categories: readonly string[]
 }): string {
-  const list = params.scenarios.slice(0, 300).map((s) => `- ${s.title}｜${s.url}${s.genre && s.genre.length > 0 ? `｜${s.genre.join('・')}` : ''}`)
+  const list = params.scenarios.slice(0, 300).map((s) => {
+    const genre = s.genre && s.genre.length > 0 ? s.genre.join('・') : '—'
+    const synopsis = s.synopsis ? shortSynopsis(s.synopsis) : '—'
+    return `- ${s.title}｜${s.url}｜${genre}｜${synopsis}`
+  })
   return [
     `マーダーミステリーの予約サイト MMQ（${params.organizationName}）に載せる「${params.kindLabel}」の記事を書いてください。`,
     '',
@@ -219,15 +223,22 @@ export function buildAiArticlePrompt(params: {
     '【書き方】',
     '- 本文だけを Markdown で書いてください。タイトルと要約は最初の2行に「タイトル：」「要約：」として書いてください。',
     '- 見出しは「## 」、小見出しは「### 」、箇条書きは「- 」、強調は **太字**、リンクは [文字](URL)、区切り線は「---」。',
-    '- 作品を紹介するところでは、下の一覧にある作品の URL だけを1行で書いてください。サイトではその行が、画像・人数・次の公演・予約ボタンのついたカードになります。',
+    '- 作品を紹介するところでは、下の一覧にある作品の URL だけを1行で書いてください。サイトではその行が、画像・あらすじ・人数・次の公演・予約ボタンのついたカードになります。',
+    '- 作品カードの行のすぐ下に、一覧の「あらすじ」をもとにした2〜3文の紹介を、あなたの言葉で要約して書いてください（どんな物語か・どんな人におすすめか）。',
     '- あるカテゴリの作品をまとめて並べたいときは、https://mmq.game/scenario?genre=カテゴリ名 を1行で書くと、そのカテゴリの作品が自動で並びます。',
     '- 画像を入れたいところは ![画像の説明](画像のURL) と書くか、[ここに画像：説明] と書いておいてください（あとで差し替えます）。',
-    '- 作品の内容（ネタバレ）や、一覧に無い作品・料金・日時は書かないでください。',
+    '- あらすじより先の内容（ネタバレ）や、一覧に無い作品・料金・日時は書かないでください。',
     '',
     params.categories.length > 0 ? `【使えるカテゴリ】\n${params.categories.join('、')}\n` : '',
-    '【作品の一覧（作品名｜URL｜カテゴリ）】',
+    '【作品の一覧（作品名｜URL｜カテゴリ｜あらすじの冒頭）】',
     ...list,
   ].filter((l, i, a) => !(l === '' && a[i - 1] === '')).join('\n')
+}
+
+/** AI への頼み方に載せるあらすじは、改行をつめて冒頭 80 字まで（一覧が長くなりすぎないように） */
+function shortSynopsis(text: string): string {
+  const flat = text.replace(/\s+/g, ' ').trim()
+  return flat.length > 80 ? `${flat.slice(0, 80)}…` : flat
 }
 
 /** AI が本文の頭に書いた「タイトル：」「要約：」の行を取り出す（無ければ null） */

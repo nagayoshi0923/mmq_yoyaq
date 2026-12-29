@@ -279,6 +279,7 @@ export function BlogSettings() {
           title: s.title,
           url: `https://mmq.game/${s.organization_slug}/scenario/${encodeURIComponent(s.slug || s.scenario_master_id)}`,
           genre: s.genre,
+          synopsis: s.synopsis,
         })),
         categories,
       })
