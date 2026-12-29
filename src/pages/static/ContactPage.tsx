@@ -93,7 +93,7 @@ export function ContactPage() {
 
   if (isSubmitted) {
     return (
-      <PublicLayout>
+      <PublicLayout headerWidthClassName="max-w-4xl px-4">
         <section className="max-w-2xl mx-auto px-4 py-24">
           <div className="text-center">
             <div 
@@ -124,7 +124,7 @@ export function ContactPage() {
   }
 
   return (
-    <PublicLayout>
+    <PublicLayout headerWidthClassName="max-w-4xl px-4">
       {/* ヒーロー */}
       <section 
         className="relative overflow-hidden py-12"

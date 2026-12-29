@@ -376,7 +376,7 @@ export function ScenarioCatalog({ organizationSlug }: ScenarioCatalogProps) {
 
   return (
     <div className="booking-shell min-h-screen overflow-x-clip" style={{ backgroundColor: THEME.background }}>
-      <Header />
+      <Header widthClassName="max-w-7xl px-4" />
       {shouldShowNavigation && (
         <NavigationBar currentPage={bookingBasePath} />
       )}

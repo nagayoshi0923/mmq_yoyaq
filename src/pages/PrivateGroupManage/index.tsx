@@ -26,7 +26,7 @@ export function PrivateGroupManage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <Header />
+      <Header widthClassName="max-w-3xl px-4" />
       <NavigationBar currentPage="/" />
       <div className="container mx-auto max-w-3xl px-4 py-12">
         {loading || (!error && inviteCode) ? (

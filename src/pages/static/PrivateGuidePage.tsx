@@ -47,7 +47,7 @@ export function PrivateGuidePage({ organizationSlug }: { organizationSlug?: stri
   const faqPath = `${base}/faq`
 
   return (
-    <PublicLayout>
+    <PublicLayout headerWidthClassName="max-w-3xl px-4">
       <JsonLd data={buildFaqJsonLd([...PRIVATE_GUIDE_FAQ])} />
       {/* ヒーロー */}
       <section className="relative overflow-hidden py-10 md:py-14" style={{ backgroundColor: THEME.primary }}>

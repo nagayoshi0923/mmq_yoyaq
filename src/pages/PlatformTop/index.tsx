@@ -218,7 +218,7 @@ export function PlatformTop() {
   return (
     <div className="booking-shell min-h-screen bg-muted/40">
       <JsonLd data={buildWebsiteJsonLd()} />
-      <Header />
+      <Header widthClassName="max-w-4xl px-3.5 sm:px-4" />
 
       <TopHero
         name="全国のマーダーミステリー公演を、ここから予約"

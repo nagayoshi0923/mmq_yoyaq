@@ -37,7 +37,7 @@ export function GuidePage({ organizationSlug }: { organizationSlug?: string | nu
   usePageMeta({ title: meta.title, description: meta.description, canonicalPath: meta.path })
 
   return (
-    <PublicLayout>
+    <PublicLayout headerWidthClassName="max-w-3xl px-4">
       <JsonLd data={buildFaqJsonLd([...MURDER_MYSTERY_FAQ])} />
       {/* ヒーロー */}
       <section className="relative overflow-hidden py-10 md:py-14" style={{ backgroundColor: THEME.primary }}>

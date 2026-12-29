@@ -13,7 +13,7 @@ import { joinSuccessNextStep } from '../joinSuccessNextStep'
 export function InviteLoadingScreen() {
   return (
     <div className="min-h-screen bg-background">
-      <Header />
+      <Header widthClassName="max-w-lg px-4" />
       <NavigationBar currentPage="/" />
       <div className="container mx-auto max-w-lg px-4 py-12">
         <div className="flex items-center justify-center gap-2 text-muted-foreground">
@@ -28,7 +28,7 @@ export function InviteLoadingScreen() {
 export function InviteNotFoundScreen({ onBackToTop }: { onBackToTop: () => void }) {
   return (
     <div className="min-h-screen bg-background">
-      <Header />
+      <Header widthClassName="max-w-lg px-4" />
       <NavigationBar currentPage="/" />
       <div className="container mx-auto max-w-lg px-4 py-12">
         <Card>
@@ -56,7 +56,7 @@ export function InviteNotFoundScreen({ onBackToTop }: { onBackToTop: () => void 
 export function InviteCancelledScreen({ onBackToTop }: { onBackToTop: () => void }) {
   return (
     <div className="min-h-screen bg-background">
-      <Header />
+      <Header widthClassName="max-w-lg px-4" />
       <NavigationBar currentPage="/" />
       <div className="container mx-auto max-w-lg px-4 py-12">
         <Card>
@@ -93,7 +93,7 @@ export function InviteJoinSuccessScreen({ generatedPin, isNewMember = false, gue
   const next = joinSuccessNextStep(progress, hasCandidates)
   return (
     <div className="min-h-screen bg-background">
-      <Header />
+      <Header widthClassName="max-w-lg px-4" />
       <NavigationBar currentPage="/" />
       <div className="container mx-auto max-w-lg px-4 py-6 space-y-4">
         {/* PIN（新規ゲスト参加時のみ）。スマホで見落とさないよう一番上に（点検 28） */}
