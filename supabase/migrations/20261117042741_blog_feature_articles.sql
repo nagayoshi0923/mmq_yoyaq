@@ -37,7 +37,7 @@ BEGIN
   RETURN NEW;
 END;
 $$;
-REVOKE ALL ON FUNCTION public.blog_posts_guard_platform() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.blog_posts_guard_platform() FROM PUBLIC, anon, authenticated, service_role;
 
 DROP TRIGGER IF EXISTS trg_blog_posts_guard_platform ON public.blog_posts;
 CREATE TRIGGER trg_blog_posts_guard_platform
