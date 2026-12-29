@@ -473,7 +473,7 @@ export const SalesOverview: React.FC<SalesOverviewProps> = ({
                 dateRange={dateRange}
                 totalRevenue={salesData.totalRevenue}
                 estimatedExpenses={salesData.totalVariableCost + salesData.totalFixedCost}
-                isStoreFiltered={selectedStoreIds.length > 0}
+                isStoreFiltered={selectedStoreIds.length > 0 && !stores.every(store => selectedStoreIds.includes(store.id))}
               />
             </div>
           )}
