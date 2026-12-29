@@ -1,5 +1,5 @@
 import { normalizeToJapanCalendarYmd } from '@/lib/japanCalendarDate'
-import { resolvePreparationMinutes, type PreparationSettings } from '../../../../supabase/functions/_shared/preparation-settings'
+import { resolveCleanupMinutes, resolvePreparationMinutes, type PreparationSettings } from '../../../../supabase/functions/_shared/preparation-settings'
 
 export interface ConflictEvent {
   id: string
@@ -105,7 +105,7 @@ export function hasGmTimeConflict(candidate: ConflictCandidate, event: ConflictE
   return start < eventEnd && end > eventStart
 }
 
-/** Same directional preparation intervals as approve_private_booking. */
+/** approve_private_booking と同じ向きの間隔（前の公演の片付け時間 + 後の公演の準備時間）。 */
 export function hasStoreTimeConflict(
   candidate: ConflictCandidate, event: ConflictEvent, requestId: string,
   storeId: string, scenarioId: string | null | undefined, settings: PreparationSettings,
@@ -113,10 +113,12 @@ export function hasStoreTimeConflict(
   if (event.reservation_id === requestId || event.store_id !== storeId || !canAffectCandidate(candidate, event)) return false
   const [start, end] = conflictInterval(candidate.date, candidate.startTime, candidate.endTime)
   const [eventStart, eventEnd] = conflictInterval(event.date, event.start_time, event.end_time)
-  const candidatePreparation = resolvePreparationMinutes(settings, { storeId, scenarioMasterId: scenarioId })
-  const eventPreparation = resolvePreparationMinutes(settings, {
+  const candidateContext = { storeId, scenarioMasterId: scenarioId }
+  const eventContext = {
     storeId: event.store_id, scenarioId: event.organization_scenario_id,
     scenarioMasterId: event.scenario_master_id || event.scenario_id, eventId: event.id,
-  })
-  return eventStart < end + eventPreparation * 60000 && eventEnd > start - candidatePreparation * 60000
+  }
+  const afterCandidate = resolveCleanupMinutes(settings, candidateContext) + resolvePreparationMinutes(settings, eventContext)
+  const afterEvent = resolveCleanupMinutes(settings, eventContext) + resolvePreparationMinutes(settings, candidateContext)
+  return eventStart < end + afterCandidate * 60000 && eventEnd > start - afterEvent * 60000
 }

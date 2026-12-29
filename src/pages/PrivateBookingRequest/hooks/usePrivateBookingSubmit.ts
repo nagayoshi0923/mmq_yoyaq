@@ -134,7 +134,7 @@ export function usePrivateBookingSubmit(props: UsePrivateBookingSubmitProps) {
             const eventStart = timeStrToMinutes(event.start_time)
             const eventEnd = timeStrToMinutes(event.end_time)
             if (eventStart == null || eventEnd == null) return true
-            return checkTimeOverlapWithPreparation(event.start_time, event.end_time, candidate.slot.startTime, candidate.slot.endTime, scenarioTiming.preparation_minutes_by_event?.[event.id] ?? 60, scenarioTiming.preparation_minutes_by_store?.[storeId] ?? 60, event.date, candidate.date).overlap
+            return checkTimeOverlapWithPreparation(event.start_time, event.end_time, candidate.slot.startTime, candidate.slot.endTime, scenarioTiming.preparation_minutes_by_event?.[event.id] ?? 60, scenarioTiming.preparation_minutes_by_store?.[storeId] ?? 60, event.date, candidate.date, scenarioTiming.cleanup_minutes_by_event?.[event.id] ?? 0, scenarioTiming.cleanup_minutes_by_store?.[storeId] ?? 0).overlap
           })
         })
         if (viableStoreIds.length > 0) return []
