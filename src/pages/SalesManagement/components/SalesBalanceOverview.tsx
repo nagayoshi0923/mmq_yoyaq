@@ -12,7 +12,8 @@ import { ActualExpensesDialog } from './ActualExpensesSection'
 import { isWholeMonths, monthsInRange } from '../utils/actualExpenses'
 import { buildExpenseComparison, sumByCategory } from '../utils/balanceOverview'
 
-const yen = (amount: number) => `¥${Math.round(amount).toLocaleString('ja-JP')}`
+const yenFormat = new Intl.NumberFormat('ja-JP', { maximumFractionDigits: 0 })
+const yen = (amount: number) => `¥${yenFormat.format(Math.round(amount))}`
 const signedYen = (amount: number) => `${amount > 0 ? '+' : amount < 0 ? '−' : '±'}${yen(Math.abs(amount))}`
 const monthLabel = (month: string) => `${Number(month.slice(0, 4))}年${Number(month.slice(5, 7))}月`
 
