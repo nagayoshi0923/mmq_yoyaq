@@ -62,6 +62,9 @@ interface SalesEvent {
   has_demo_participant?: boolean
 }
 
+/** 固定給の社員（固定費の社員1〜3で数える）。公演ごとのGM報酬からは外す */
+export const FIXED_SALARY_GM_NAMES = new Set(['ソラ'])
+
 type UpcomingSummary = { count: number; revenue: number; licenseCost: number; gmCost: number }
 
 /** 満席か（貸切は満席と同じ扱い）。人数は実参加→予約人数、定員は max_participants→capacity→8 */
@@ -362,8 +365,10 @@ export function calculateSalesData(
       isGmTest ? 'gmtest' : 'normal',
     ) : 0
     // GM の照合は担当表（ID）を正にする（#734）
+    // 固定給の社員は固定費（社員1〜3）で数えるので、公演ごとのGM報酬には入れない（えいきち 12/30「ソラは固定額なので、現在二重加算されてる」）
     const gmCost = calculateEventGmCost({
       ...resolveGmCostIdentity(event as SalesEvent, staffById, staffByName),
+      unpaidNames: FIXED_SALARY_GM_NAMES,
       duration: scenario?.duration ?? 180, isGmTest, costs: scenario?.gm_costs ?? [],
       getSettings: () => settingsForDate(event.date), storeId: event.store_id,
       transportAllowance: store?.transport_allowance,

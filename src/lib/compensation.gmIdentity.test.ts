@@ -58,3 +58,16 @@ describe('resolveGmCostIdentity', () => {
     expect(costFor(byId)).toBe(costFor(named))
   })
 })
+
+describe('固定給の社員は公演ごとのGM報酬に入れない', () => {
+  it('unpaidNames の人は0円、ほかの人の順番（メイン/サブ）は変えない', () => {
+    const settings = { gm_base_pay: 2000, gm_hourly_rate: 1000, gm_test_base_pay: 0, gm_test_hourly_rate: 0, reception_fixed_pay: 0, use_hourly_table: false, hourly_rates: [], gm_test_hourly_rates: [] } as unknown as SalarySettings
+    const base = { roles: {}, duration: 180, isGmTest: false, costs: [], getSettings: () => settings, storeId: 's', homeStores: new Map() }
+    const both = calculateEventGmCost({ ...base, gms: ['ソラ', 'A'] })
+    const onlyA = calculateEventGmCost({ ...base, gms: ['ソラ', 'A'], unpaidNames: new Set(['ソラ']) })
+    const soraOnly = calculateEventGmCost({ ...base, gms: ['ソラ'], unpaidNames: new Set(['ソラ']) })
+    expect(onlyA).toBeLessThan(both)
+    expect(onlyA).toBe(both - calculateEventGmCost({ ...base, gms: ['ソラ'] }))
+    expect(soraOnly).toBe(0)
+  })
+})
