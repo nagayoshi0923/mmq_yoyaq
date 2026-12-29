@@ -11,7 +11,7 @@ import { formatJstYmd } from '@/utils/jstDate'
 import type { SalesData } from '@/types/sales'
 import { ActualExpensesDialog } from './ActualExpensesSection'
 import { isWholeMonths, monthsInRange } from '../utils/actualExpenses'
-import { buildExpenseComparison, isSquareCategory, squareFirst, sumByCategory } from '../utils/balanceOverview'
+import { EXPENSE_GROUPS, buildExpenseComparison, expenseGroupOf, orderByExpenseGroup, squareFirst, sumByCategory } from '../utils/balanceOverview'
 
 const yenFormat = new Intl.NumberFormat('ja-JP', { maximumFractionDigits: 0 })
 const yen = (amount: number) => `¥${yenFormat.format(Math.round(amount))}`
@@ -239,25 +239,47 @@ export const SalesBalanceOverview: React.FC<SalesBalanceOverviewProps> = ({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/50">
-                  {(showActualNumbers ? comparison : calcItems.map(([category, amount]) => ({ category, calc: amount, actual: null }))).map((row, index, list) => (
-                    <React.Fragment key={row.category}>
-                    {isSquareCategory(row.category) && (index === 0 || !isSquareCategory(list[index - 1].category)) && (
-                      <tr>
-                        <td colSpan={showActualNumbers ? 4 : 2} className="pt-3 pb-1 text-xs text-muted-foreground">Square（売上から天引き・銀行の出金ではない）</td>
-                      </tr>
-                    )}
-                    <tr className={row.calc === 0 && !row.actual ? 'text-muted-foreground text-xs' : ''}>
-                      <td className="py-1 pr-2">{row.category}</td>
-                      {showActualNumbers && <td className="py-1 pl-2 text-right tabular-nums whitespace-nowrap">{row.actual != null ? yen(row.actual) : '—'}</td>}
-                      <td className="py-1 pl-2 text-right tabular-nums whitespace-nowrap text-muted-foreground">{row.calc != null ? yen(row.calc) : '—'}</td>
-                      {showActualNumbers && (
-                        <td className="py-1 pl-2 text-right tabular-nums whitespace-nowrap text-muted-foreground">
-                          {row.calc != null && row.actual != null ? signedYen(row.actual - row.calc) : ''}
-                        </td>
-                      )}
-                    </tr>
-                    </React.Fragment>
-                  ))}
+                  {(() => {
+                    const tableRows = showActualNumbers ? comparison : orderByExpenseGroup(calcItems.map(([category, amount]) => ({ category, calc: amount, actual: null as number | null })))
+                    const cols = showActualNumbers ? 4 : 2
+                    return EXPENSE_GROUPS.map(group => {
+                      const groupRows = tableRows.filter(row => expenseGroupOf(row.category).key === group.key)
+                      if (groupRows.length === 0) return null
+                      const sumActual = groupRows.reduce((sum, row) => sum + (row.actual ?? 0), 0)
+                      const sumCalc = groupRows.reduce((sum, row) => sum + (row.calc ?? 0), 0)
+                      const isProduction = group.key === 'production'
+                      return (
+                        <React.Fragment key={group.key}>
+                          <tr className={group.rowClass}>
+                            <td colSpan={cols} className={`pt-3 pb-1 text-xs ${isProduction ? 'font-semibold text-orange-700 dark:text-orange-300' : 'text-muted-foreground'}`}>
+                              <span className={`inline-block h-2 w-2 rounded-full mr-1.5 align-middle ${group.dotClass}`} aria-hidden="true" />
+                              {group.label}
+                            </td>
+                          </tr>
+                          {groupRows.map(row => (
+                            <tr key={row.category} className={`${group.rowClass} ${row.calc === 0 && !row.actual ? 'text-muted-foreground text-xs' : ''}`}>
+                              <td className="py-1 pr-2 pl-3.5">{row.category}</td>
+                              {showActualNumbers && <td className="py-1 pl-2 text-right tabular-nums whitespace-nowrap">{row.actual != null ? yen(row.actual) : '—'}</td>}
+                              <td className="py-1 pl-2 text-right tabular-nums whitespace-nowrap text-muted-foreground">{row.calc != null ? yen(row.calc) : '—'}</td>
+                              {showActualNumbers && (
+                                <td className="py-1 pl-2 text-right tabular-nums whitespace-nowrap text-muted-foreground">
+                                  {row.calc != null && row.actual != null ? signedYen(row.actual - row.calc) : ''}
+                                </td>
+                              )}
+                            </tr>
+                          ))}
+                          {isProduction && (
+                            <tr className={`${group.rowClass} font-semibold text-orange-700 dark:text-orange-300`}>
+                              <td className="py-1 pr-2 pl-3.5">制作費の合計</td>
+                              {showActualNumbers && <td className="py-1 pl-2 text-right tabular-nums whitespace-nowrap">{yen(sumActual)}</td>}
+                              <td className="py-1 pl-2 text-right tabular-nums whitespace-nowrap">{yen(sumCalc)}</td>
+                              {showActualNumbers && <td className="py-1 pl-2 text-right tabular-nums whitespace-nowrap">{signedYen(sumActual - sumCalc)}</td>}
+                            </tr>
+                          )}
+                        </React.Fragment>
+                      )
+                    })
+                  })()}
                   <tr className="font-semibold border-t-2">
                     <td className="py-1.5">合計</td>
                     {showActualNumbers && <td className="py-1.5 pl-2 text-right tabular-nums whitespace-nowrap">{expenseRows.length > 0 ? yen(actualExpense) : '未入力'}</td>}
