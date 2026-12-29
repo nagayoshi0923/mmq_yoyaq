@@ -90,7 +90,7 @@ export function MonthlyBalanceSection() {
         <div className="space-y-4">
           <StatGrid className="sm:grid-cols-3">
             <StatCard label="収入（実際の入金）" value={balance.hasIncome ? yen(balance.incomeTotal) : '未入力'} />
-            <StatCard label="支出（実際の出金）" value={balance.hasExpense ? yen(balance.expenseTotal) : '未入力'} />
+            <StatCard label="支出（実際の出金・天引き）" value={balance.hasExpense ? yen(balance.expenseTotal) : '未入力'} />
             <StatCard
               label="差し引き"
               value={balance.hasIncome && balance.hasExpense ? signedYen(balance.net) : '—'}
