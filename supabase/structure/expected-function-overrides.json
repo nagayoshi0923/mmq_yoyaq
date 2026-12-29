@@ -1565,19 +1565,19 @@
       "postgres=X/postgres",
       "service_role=X/postgres"
     ],
-    "returns": "TABLE(month date, category text, amount integer, note text, updated_at timestamp with time zone)",
-    "body_md5": "28c794cfcbebc083df515b2979a96fea",
+    "returns": "TABLE(month date, kind text, category text, amount integer, note text, updated_at timestamp with time zone)",
+    "body_md5": "2f74babcf26e192bb81e477f6cba1cd2",
     "language": "plpgsql",
     "security_definer": true
   },
-  "save_monthly_actual_expenses(p_month date, p_items jsonb)": {
+  "save_monthly_actual_expenses(p_month date, p_items jsonb, p_kind text)": {
     "acl": [
       "authenticated=X/postgres",
       "postgres=X/postgres",
       "service_role=X/postgres"
     ],
     "returns": "jsonb",
-    "body_md5": "eb9e11e7f78e01b045a9eb0d4f62406e",
+    "body_md5": "0b2beb9f8ebdd6ea8c909ba49261db39",
     "language": "plpgsql",
     "security_definer": true
   }
