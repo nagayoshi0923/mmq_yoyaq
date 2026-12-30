@@ -278,15 +278,12 @@ export const SalesBalanceOverview: React.FC<SalesBalanceOverviewProps> = ({
                 </div>
               )
             })()}
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-xs text-muted-foreground border-b">
-                    <th className="text-left font-normal py-1">項目</th>
-                    {/* 支出の表は実際だけ（えいきち 12/31「計算上の列を削除して」）。実際が無いときだけ計算上を出す */}
-                    <th className="text-right font-normal py-1 pl-2">{showActualNumbers ? '金額' : '計算上'}</th>
-                  </tr>
-                </thead>
+            <div className="space-y-2">
+              {/* 支出の表は実際だけ（えいきち 12/31「計算上の列を削除して」）。実際が無いときだけ計算上を出す */}
+              <div className="flex justify-between px-3 text-xs text-muted-foreground">
+                <span>項目</span>
+                <span>{showActualNumbers ? '金額' : '計算上'}</span>
+              </div>
                   {(() => {
                     const tableRows = showActualNumbers ? comparison.filter(row => row.actual != null) : orderByExpenseGroup(calcItems.map(([category, amount]) => ({ category, calc: amount, actual: null as number | null })))
                     const cols = 2
@@ -298,13 +295,11 @@ export const SalesBalanceOverview: React.FC<SalesBalanceOverviewProps> = ({
                       const sectionActual = sum(sectionRows, 'actual')
                       const sectionCalc = sum(sectionRows, 'calc')
                       return (
-                        // 変動費・固定費をそれぞれ枠で囲む（えいきち 12/31「ここまで全部枠で囲って」）。枠の間は空白の行であける
-                        <React.Fragment key={section.key}>
-                        {section.key !== EXPENSE_SECTIONS[0].key && <tbody aria-hidden="true"><tr><td colSpan={cols} className="h-3" /></tr></tbody>}
-                        <tbody className={`divide-y divide-border/50 border-2 ${EXPENSE_SECTION_STYLE[section.key].edge} ${EXPENSE_SECTION_STYLE[section.key].body}`}>
-                          <tr className={EXPENSE_SECTION_STYLE[section.key].band}>
-                            <td colSpan={cols} className="py-1.5 px-2 text-sm font-semibold">{section.label}</td>
-                          </tr>
+                        // 変動費・固定費をそれぞれ上の合計の箱と同じ枠（角・太さ・色・余白）で囲む（えいきち 12/31「枠はカードと同じにして」「マージンなどは揃えて」）
+                        <div key={section.key} className={`rounded-md border px-3 py-2 ${EXPENSE_SECTION_STYLE[section.key].card}`}>
+                        <div className="text-xs font-medium">{section.label}</div>
+                        <table className="w-full text-sm">
+                        <tbody className="divide-y divide-border/50">
                     {EXPENSE_GROUPS.filter(group => group.section === section.key).map(group => {
                       const groupRows = tableRows.filter(row => expenseGroupOf(row.category).key === group.key)
                       if (groupRows.length === 0) return null
@@ -325,7 +320,7 @@ export const SalesBalanceOverview: React.FC<SalesBalanceOverviewProps> = ({
                             return (
                               <React.Fragment key={row.category}>
                                 <tr className={`${production ? PRODUCTION_ROW_CLASS : ''} ${row.calc === 0 && !row.actual ? 'text-muted-foreground text-xs' : ''}`}>
-                                  <td className={`py-1 pr-2 pl-3.5 ${production ? 'font-medium text-orange-700 dark:text-orange-300' : ''}`}>
+                                  <td className={`py-1 pr-2 pl-2 ${production ? 'font-medium text-orange-700 dark:text-orange-300' : ''}`}>
                                     {row.category}
                                     {showActualNumbers && purchaseNotes.get(row.category)?.map(text => (
                                       <div key={text} className="text-xs text-muted-foreground leading-relaxed">{text}</div>
@@ -335,7 +330,7 @@ export const SalesBalanceOverview: React.FC<SalesBalanceOverviewProps> = ({
                                 </tr>
                                 {row === lastProduction && (
                                   <tr className={`${PRODUCTION_ROW_CLASS} font-semibold text-orange-700 dark:text-orange-300`}>
-                                    <td className="py-1 pr-2 pl-3.5">制作費の合計</td>
+                                    <td className="py-1 pr-2 pl-2">制作費の合計</td>
                                     <td className="py-1 pl-2 text-right tabular-nums whitespace-nowrap">{yen(showActualNumbers ? sumActual : sumCalc)}</td>
                                   </tr>
                                 )}
@@ -345,22 +340,20 @@ export const SalesBalanceOverview: React.FC<SalesBalanceOverviewProps> = ({
                         </React.Fragment>
                       )
                     })}
-                          <tr className={`font-semibold ${EXPENSE_SECTION_STYLE[section.key].band}`}>
-                            <td className="py-1.5 pr-2 pl-2">{section.key === 'main' ? '固定費の合計' : '変動費の合計'}</td>
-                            <td className="py-1.5 px-2 text-right tabular-nums whitespace-nowrap">{yen(showActualNumbers ? sectionActual : sectionCalc)}</td>
+                          <tr className="font-semibold">
+                            <td className="pt-2 pb-0.5 pr-2">{section.key === 'main' ? '固定費の合計' : '変動費の合計'}</td>
+                            <td className="pt-2 pb-0.5 pl-2 text-right tabular-nums whitespace-nowrap">{yen(showActualNumbers ? sectionActual : sectionCalc)}</td>
                           </tr>
                         </tbody>
-                        </React.Fragment>
+                        </table>
+                        </div>
                       )
                     })
                   })()}
-                <tbody>
-                  <tr className="font-semibold">
-                    <td className="py-1.5">合計</td>
-                    <td className="py-1.5 pl-2 text-right tabular-nums whitespace-nowrap">{showActualNumbers ? (expenseRows.length > 0 ? yen(actualExpense) : '未入力') : yen(calcExpenses)}</td>
-                  </tr>
-                </tbody>
-              </table>
+              <div className="flex justify-between px-3 py-1 text-sm font-semibold">
+                <span>合計</span>
+                <span className="tabular-nums whitespace-nowrap">{showActualNumbers ? (expenseRows.length > 0 ? yen(actualExpense) : '未入力') : yen(calcExpenses)}</span>
+              </div>
             </div>
           </div>
 
