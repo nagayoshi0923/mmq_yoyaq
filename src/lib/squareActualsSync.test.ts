@@ -51,26 +51,24 @@ describe('Square の自動取り込み（月ごとの実際の入出金）', () 
 })
 
 describe('割引の項目', () => {
-  it('回数券（5,000円券）はクラファン、ポイントカード、Squareのクーポン、スタッフ参加、任意の割引、調整用500を名前ごとに分ける', () => {
+  it('割引名で4つに分ける（金額では分けない）。クラファンのチケットはコードを出さない', () => {
     const items = buildDiscountItems([
       { name: '共通回数券 — C2QF', faceAmount: 5000, applied: 4500 },
+      { name: '貸切回数券 — X9AB', faceAmount: 5000, applied: 5000 },
       { name: '次回ご来店時に、¥5,000オフを進呈', faceAmount: 5000, applied: 5000 },
       { name: 'ポイントカード利用', faceAmount: 1000, applied: 1000 },
       { name: 'クーポン', faceAmount: 1000, applied: 1000 },
       { name: 'スタッフ参加', faceAmount: null, applied: 7000 },
       { name: '調整用500', faceAmount: 500, applied: 500 },
       { name: '任意の割引', faceAmount: null, applied: 800 },
-      { name: 'なぞの割引', faceAmount: null, applied: 300 },
     ])
     expect(items.map(i => [i.kind, i.category, i.amount])).toEqual([
-      ['discount', '回数券（クラファン5,000円券）', 9500],
-      ['discount', 'ポイントカード（1,000円券）', 1000],
-      ['discount', 'クーポン（Squareの1,000円割引）', 1000],
+      ['discount', 'クラファンのチケット', 9500],
+      ['discount', 'ポイントカード', 2000],
       ['discount', 'スタッフ参加', 7000],
-      ['discount', '任意の割引', 800],
-      ['discount', '調整用500', 500],
-      ['discount', 'その他の割引', 300],
+      ['discount', '任意の割引・調整用500', 6300],
     ])
+    expect(items.some(i => /C2QF|X9AB/.test(i.category + (i.note ?? '')))).toBe(false)
   })
 })
 

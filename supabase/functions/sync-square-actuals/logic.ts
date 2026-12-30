@@ -64,24 +64,19 @@ export interface CapitalEntry {
 /**
  * Square の割引の名前から項目を決める（えいきち 12/30「クラファンのディスカウントの項目も作って＞5000円のやつ」「1000クーポンはポイントカードのやつ」）。
  */
-// Square の割引の名前ごとに分ける（バックオフィスの DiscountsAndComps の集計と同じ分け方、2026-12-30）。
-// 回数券=クラファンの5,000円券、ポイントカード=1,000円券（えいきち）。Square の「クーポン」は1回1,000円の別の割引で、MMQのクーポンとは結びつけない。
-export const CROWDFUNDING_DISCOUNT_CATEGORY = '回数券（クラファン5,000円券）'
-export const POINT_CARD_DISCOUNT_CATEGORY = 'ポイントカード（1,000円券）'
-export const SQUARE_COUPON_DISCOUNT_CATEGORY = 'クーポン（Squareの1,000円割引）'
+// Square の割引を4つに分ける（2026-12-30 バックオフィス決定。えいきち「MMQとは別のクーポン、ポイントカードと、クラファンで販売したチケット…スクエアではクーポンとして処理してる」）。
+// 金額ではなく割引名で分ける。クラファンのチケットは「共通回数券 — コード」「貸切回数券 — コード」なので前の部分で合わせ、コードは項目名に出さない。
+// Square の「クーポン」は1回ほぼ1,000円なのでポイントカードに入れる（推定）。MMQのクーポンとは結びつけない。
+export const CROWDFUNDING_DISCOUNT_CATEGORY = 'クラファンのチケット'
+export const POINT_CARD_DISCOUNT_CATEGORY = 'ポイントカード'
 export const STAFF_DISCOUNT_CATEGORY = 'スタッフ参加'
-export const OPEN_DISCOUNT_CATEGORY = '任意の割引'
-export const ADJUST_500_DISCOUNT_CATEGORY = '調整用500'
-export const OTHER_DISCOUNT_CATEGORY = 'その他の割引'
+export const OTHER_DISCOUNT_CATEGORY = '任意の割引・調整用500'
 
-export function discountCategory(name: string, faceAmount: number | null): string {
+export function discountCategory(name: string): string {
   const n = (name ?? '').trim()
-  if (/回数券/.test(n) || faceAmount === 5000) return CROWDFUNDING_DISCOUNT_CATEGORY
-  if (/ポイントカード/.test(n)) return POINT_CARD_DISCOUNT_CATEGORY
-  if (/^クーポン$/.test(n)) return SQUARE_COUPON_DISCOUNT_CATEGORY
-  if (/スタッフ/.test(n)) return STAFF_DISCOUNT_CATEGORY
-  if (/任意/.test(n)) return OPEN_DISCOUNT_CATEGORY
-  if (/調整用\s*500/.test(n)) return ADJUST_500_DISCOUNT_CATEGORY
+  if (/^(共通|貸切)回数券/.test(n)) return CROWDFUNDING_DISCOUNT_CATEGORY
+  if (/^ポイントカード|^クーポン$/.test(n)) return POINT_CARD_DISCOUNT_CATEGORY
+  if (/^スタッフ参加/.test(n)) return STAFF_DISCOUNT_CATEGORY
   return OTHER_DISCOUNT_CATEGORY
 }
 
@@ -96,11 +91,11 @@ export function buildDiscountItems(discounts: AppliedDiscount[]): SquareActualIt
   for (const d of discounts) {
     const applied = Math.round(Math.abs(d.applied))
     if (applied <= 0) continue
-    const category = discountCategory(d.name, d.faceAmount)
+    const category = discountCategory(d.name)
     const cur = totals.get(category) ?? { amount: 0, count: 0 }
     totals.set(category, { amount: cur.amount + applied, count: cur.count + 1 })
   }
-  const order = [CROWDFUNDING_DISCOUNT_CATEGORY, POINT_CARD_DISCOUNT_CATEGORY, SQUARE_COUPON_DISCOUNT_CATEGORY, STAFF_DISCOUNT_CATEGORY, OPEN_DISCOUNT_CATEGORY, ADJUST_500_DISCOUNT_CATEGORY, OTHER_DISCOUNT_CATEGORY]
+  const order = [CROWDFUNDING_DISCOUNT_CATEGORY, POINT_CARD_DISCOUNT_CATEGORY, STAFF_DISCOUNT_CATEGORY, OTHER_DISCOUNT_CATEGORY]
   return order
     .filter((category) => totals.has(category))
     .map((category) => ({
