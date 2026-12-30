@@ -30,6 +30,17 @@ export const squareLast = <T extends { category: string }>(rows: T[]): T[] =>
   [...rows.filter(row => !isSquareCategory(row.category)), ...rows.filter(row => isSquareCategory(row.category))]
 
 /** Square の項目を先にまとめる（入金の店別など） */
+/**
+ * 実際の入金を「公演の入金（Square の店ごとの受取）」と「公演以外の入金（BOOTH・他店のライセンス料など）」に分ける。
+ * 計算上の売上は公演からしか出ないので、「実際の入金との差」は公演の入金どうしで比べる（2026-12-30 窓口・バックオフィス）。
+ */
+export const splitIncomeByPerformance = (rows: Pick<MonthlyActualExpense, 'category' | 'amount'>[]) => {
+  const performance = rows.filter(row => isSquareCategory(row.category))
+  const other = rows.filter(row => !isSquareCategory(row.category))
+  const total = (list: typeof rows) => list.reduce((sum, row) => sum + row.amount, 0)
+  return { performance, other, performanceTotal: total(performance), otherTotal: total(other) }
+}
+
 export const squareFirst = <T,>(rows: Array<[string, T]>): Array<[string, T]> =>
   [...rows.filter(([category]) => isSquareCategory(category)), ...rows.filter(([category]) => !isSquareCategory(category))]
 
