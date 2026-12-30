@@ -62,8 +62,8 @@ interface SalesEvent {
   has_demo_participant?: boolean
 }
 
-/** 固定給の社員（固定費の社員1〜3で数える）。公演ごとのGM報酬からは外す（えいきち 12/30「1はい」でえなみ・さくも） */
-export const FIXED_SALARY_GM_NAMES = new Set(['えなみ', 'さく', 'ソラ'])
+/** 固定給の社員（固定費の社員1〜4で数える）。公演ごとのGM報酬からは外す（えいきち 12/30「1はい」でえなみ・さくも、12/31「社員は4人で30万円ずつ」「わたし」でえいきちも） */
+export const FIXED_SALARY_GM_NAMES = new Set(['えなみ', 'さく', 'ソラ', 'えいきち'])
 
 type UpcomingSummary = { count: number; revenue: number; licenseCost: number; gmCost: number }
 
@@ -408,7 +408,7 @@ export function calculateSalesData(
       isGmTest ? 'gmtest' : 'normal',
     ) : 0
     // GM の照合は担当表（ID）を正にする（#734）
-    // 固定給の社員は固定費（社員1〜3）で数えるので、公演ごとのGM報酬には入れない（えいきち 12/30「ソラは固定額なので、現在二重加算されてる」）
+    // 固定給の社員は固定費（社員1〜4）で数えるので、公演ごとのGM報酬には入れない（えいきち 12/30「ソラは固定額なので、現在二重加算されてる」）
     // 担当表で照合できた GM はスタッフIDで返るので、元の名前（gms の同じ位置）で固定給かを見る
     const identity = resolveGmCostIdentity(event as SalesEvent, staffById, staffByName)
     const originalNames = Array.isArray((event as SalesEvent).gms) ? (event as SalesEvent).gms! : []
