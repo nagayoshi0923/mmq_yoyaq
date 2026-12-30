@@ -142,6 +142,16 @@ export const SalesBalanceOverview: React.FC<SalesBalanceOverviewProps> = ({
   const expenseComplete = expenseRows.length > 0 && missingExpense.length === 0
   const showActualNumbers = actualAvailable && !isStoreFiltered
   const comparison = useMemo(() => buildExpenseComparison(calcItems, sumByCategory(expenseRows)), [calcItems, expenseRows])
+  // ライセンス購入は作品名（メモ）を行の下に出す（えいきち 12/31「ライセンス購入は必ずタイトルも入れて」）
+  const purchaseNotes = useMemo(() => {
+    const map = new Map<string, string[]>()
+    expenseRows.forEach(row => {
+      if (!/ライセンス.*購入|買取/.test(row.category) || !row.note) return
+      const text = row.note.replace(/^[^。]*途中の数字。/, '').trim()
+      if (text) map.set(row.category, [...(map.get(row.category) ?? []), text])
+    })
+    return map
+  }, [expenseRows])
 
   const notes: string[] = []
   if (actualAvailable && isStoreFiltered) notes.push('実際の入金・支出は組織全体の金額です。店舗で絞り込んでいるときは出しません。')
@@ -313,7 +323,12 @@ export const SalesBalanceOverview: React.FC<SalesBalanceOverviewProps> = ({
                             return (
                               <React.Fragment key={row.category}>
                                 <tr className={`${production ? PRODUCTION_ROW_CLASS : ''} ${row.calc === 0 && !row.actual ? 'text-muted-foreground text-xs' : ''}`}>
-                                  <td className={`py-1 pr-2 pl-3.5 ${production ? 'font-medium text-orange-700 dark:text-orange-300' : ''}`}>{row.category}</td>
+                                  <td className={`py-1 pr-2 pl-3.5 ${production ? 'font-medium text-orange-700 dark:text-orange-300' : ''}`}>
+                                    {row.category}
+                                    {showActualNumbers && purchaseNotes.get(row.category)?.map(text => (
+                                      <div key={text} className="text-xs text-muted-foreground leading-relaxed">{text}</div>
+                                    ))}
+                                  </td>
                                   <td className="py-1 pl-2 text-right tabular-nums whitespace-nowrap">{pick(row) != null ? yen(pick(row)!) : '—'}</td>
                                 </tr>
                                 {row === lastProduction && (
