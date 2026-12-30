@@ -80,7 +80,7 @@ describe('実際の入金を公演と公演以外に分ける', () => {
 describe('固定費と変動費', () => {
   it('ライセンス・GM報酬・社員・家賃・水道光熱費・通信費は固定費、それ以外は変動費', () => {
     expect(['ライセンス料', 'GM報酬', '社員2', '家賃', '水道光熱費', '通信費'].map(c => expenseGroupOf(c).section)).toEqual(['main', 'main', 'main', 'main', 'main', 'main'])
-    expect(['ライセンス購入', 'ライセンス料（他店の分）', 'ライセンス料（BOOTH・グッズの分）', 'ライセンス料（公演以外）', 'ライセンス料（イベントの分）'].map(c => expenseGroupOf(c).key)).toEqual(['licenseOther', 'licenseOther', 'licenseOther', 'licenseOther', 'licenseOther'])
+    expect(['ライセンス購入', 'ライセンス料（他店の分）', 'ライセンス料（BOOTH・グッズの分）', 'ライセンス料（BOOTHの分）', 'ライセンス料（グッズの分）', 'ライセンス料（公演以外）', 'ライセンス料（イベントの分）'].map(c => expenseGroupOf(c).key)).toEqual(['licenseOther', 'licenseOther', 'licenseOther', 'licenseOther', 'licenseOther', 'licenseOther', 'licenseOther'])
     expect(['制作費', '大宮店の月次清算', '雑費', '事業者返済', 'なぞの項目', 'カード手数料（Square）'].map(c => expenseGroupOf(c).section)).toEqual(['variable', 'variable', 'variable', 'variable', 'variable', 'variable'])
   })
 })

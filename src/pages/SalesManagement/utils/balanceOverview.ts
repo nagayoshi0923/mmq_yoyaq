@@ -70,7 +70,7 @@ export interface ExpenseGroup {
 export const EXPENSE_GROUPS: ExpenseGroup[] = [
   { key: 'production', section: 'variable', label: '制作費', dotClass: 'bg-orange-500', names: ['制作費', '制作費・調整'], match: /制作/ },
   // えいきち 12/30「ライセンスは公演で予定されてるもの以外は変動費にいれて」「他店の分とかも分けて」
-  { key: 'licenseOther', section: 'variable', label: 'ライセンス（公演以外：他店・BOOTH・グッズ・購入の分など）', dotClass: 'bg-purple-300', names: ['ライセンス料（他店の分）', 'ライセンス料（BOOTH・グッズの分）', 'ライセンス料（公演以外）', 'ライセンス購入'], match: /^ライセンス料（|他店|ライセンス.*購入|買取|BOOTH|グッズ/ },
+  { key: 'licenseOther', section: 'variable', label: 'ライセンス（公演以外：他店・BOOTH・グッズ・購入の分など）', dotClass: 'bg-purple-300', names: ['ライセンス料（他店の分）', 'ライセンス料（BOOTHの分）', 'ライセンス料（グッズの分）', 'ライセンス料（BOOTH・グッズの分）', 'ライセンス料（公演以外）', 'ライセンス購入'], match: /^ライセンス料（|他店|ライセンス.*購入|買取|BOOTH|グッズ/ },
   { key: 'works', section: 'variable', label: '印刷・仕入れ', dotClass: 'bg-purple-300', names: ['印刷', '仕入れ'], match: /印刷|仕入|FC料金/ },
   { key: 'store', section: 'variable', label: '店舗', dotClass: 'bg-green-400', names: ['大宮店の月次清算'], match: /月次清算|フランチャイズ店/ },
   { key: 'shopping', section: 'variable', label: '買い物など', dotClass: 'bg-amber-400', names: ['備品・消耗品', '生活用品・食品', '雑費', '出張費'], match: /備品|消耗品|生活用品|雑費|出張/ },
