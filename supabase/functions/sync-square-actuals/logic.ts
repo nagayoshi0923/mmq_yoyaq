@@ -64,16 +64,19 @@ export interface CapitalEntry {
 /**
  * Square の割引の名前から項目を決める（えいきち 12/30「クラファンのディスカウントの項目も作って＞5000円のやつ」「1000クーポンはポイントカードのやつ」）。
  */
-export const CROWDFUNDING_DISCOUNT_CATEGORY = 'クラファン割引（5,000円券）'
-export const POINT_CARD_DISCOUNT_CATEGORY = 'ポイントカード割引（1,000円券）'
+// Square の割引を4つに分ける（2026-12-30 バックオフィス決定。えいきち「MMQとは別のクーポン、ポイントカードと、クラファンで販売したチケット…スクエアではクーポンとして処理してる」）。
+// 金額ではなく割引名で分ける。クラファンのチケットは「共通回数券 — コード」「貸切回数券 — コード」なので前の部分で合わせ、コードは項目名に出さない。
+// Square の「クーポン」は1回ほぼ1,000円なのでポイントカードに入れる（推定）。MMQのクーポンとは結びつけない。
+export const CROWDFUNDING_DISCOUNT_CATEGORY = 'クラファンのチケット'
+export const POINT_CARD_DISCOUNT_CATEGORY = 'ポイントカード'
 export const STAFF_DISCOUNT_CATEGORY = 'スタッフ参加'
-export const OTHER_DISCOUNT_CATEGORY = 'その他の割引'
+export const OTHER_DISCOUNT_CATEGORY = '任意の割引・調整用500'
 
-export function discountCategory(name: string, faceAmount: number | null): string {
-  const n = name ?? ''
-  if (/共通回数券|5,000|5000/.test(n) || faceAmount === 5000) return CROWDFUNDING_DISCOUNT_CATEGORY
-  if (/ポイントカード|^クーポン$/.test(n) || faceAmount === 1000) return POINT_CARD_DISCOUNT_CATEGORY
-  if (/スタッフ/.test(n)) return STAFF_DISCOUNT_CATEGORY
+export function discountCategory(name: string): string {
+  const n = (name ?? '').trim()
+  if (/^(共通|貸切)回数券/.test(n)) return CROWDFUNDING_DISCOUNT_CATEGORY
+  if (/^ポイントカード|^クーポン$/.test(n)) return POINT_CARD_DISCOUNT_CATEGORY
+  if (/^スタッフ参加/.test(n)) return STAFF_DISCOUNT_CATEGORY
   return OTHER_DISCOUNT_CATEGORY
 }
 
@@ -88,7 +91,7 @@ export function buildDiscountItems(discounts: AppliedDiscount[]): SquareActualIt
   for (const d of discounts) {
     const applied = Math.round(Math.abs(d.applied))
     if (applied <= 0) continue
-    const category = discountCategory(d.name, d.faceAmount)
+    const category = discountCategory(d.name)
     const cur = totals.get(category) ?? { amount: 0, count: 0 }
     totals.set(category, { amount: cur.amount + applied, count: cur.count + 1 })
   }

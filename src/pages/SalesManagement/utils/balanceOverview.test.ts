@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildExpenseComparison, sumByCategory, splitIncomeByPerformance } from './balanceOverview'
+import { buildExpenseComparison, expenseGroupOf, sumByCategory, splitIncomeByPerformance } from './balanceOverview'
 
 describe('売上ページの支出の並べ方', () => {
   it('項目名が同じものだけ横に並べ、まとまり（ライセンス・人件費・家賃…）の順に出す', () => {
@@ -42,15 +42,24 @@ describe('Square の項目を並べる', () => {
       [['GM報酬', 100]],
       [['Square資金調達の返済', 300], ['家賃', 200], ['カード手数料（Square）', 50]],
     )
-    expect(rows.map(r => r.category)).toEqual(['GM報酬', '家賃', 'Square資金調達の返済', 'カード手数料（Square）'])
+    expect(rows.map(r => r.category)).toEqual(['GM報酬', '家賃', 'カード手数料（Square）', 'Square資金調達の返済'])
   })
 
-  it('制作費・ライセンス・人件費・家賃光熱費・その他・Square の順にまとめ、知らない名前はその他に入れる', () => {
+  it('主な費用（ライセンス・GM報酬・社員・家賃）を上に、変動費を制作費から順に並べる（金額順ではない）', () => {
     const rows = buildExpenseComparison(
       [['ライセンス料', 10], ['GM報酬', 20], ['制作費・調整', 30], ['家賃', 40]],
-      [['なぞの項目', 5], ['制作費', 25], ['ライセンス購入', 7], ['カード手数料（Square）', 3], ['社員1', 300]],
+      [['なぞの項目', 5], ['借入金の返済', 9], ['制作費', 25], ['ライセンス購入', 7], ['カード手数料（Square）', 3], ['社員1', 300],
+        ['雑費', 1], ['税理士報酬', 2], ['事業者返済', 8], ['Square資金調達の返済', 6], ['現金引き出し', 4], ['印刷', 11]],
     )
-    expect(rows.map(r => r.category)).toEqual(['制作費・調整', '制作費', 'ライセンス料', 'ライセンス購入', 'GM報酬', '社員1', '家賃', 'なぞの項目', 'カード手数料（Square）'])
+    expect(rows.map(r => r.category)).toEqual([
+      'ライセンス料', 'ライセンス購入', 'GM報酬', '社員1', '家賃',
+      '制作費', '制作費・調整', '印刷',
+      '雑費',
+      '税理士報酬',
+      'カード手数料（Square）',
+      '現金引き出し', 'なぞの項目',
+      'Square資金調達の返済', '事業者返済', '借入金の返済',
+    ])
   })
 })
 
@@ -65,5 +74,12 @@ describe('実際の入金を公演と公演以外に分ける', () => {
     expect(r.performanceTotal).toBe(2615000)
     expect(r.otherTotal).toBe(495904)
     expect(r.other.map(row => row.category)).toEqual(['BOOTH', '他店のライセンス料'])
+  })
+})
+
+describe('主な費用と変動費', () => {
+  it('ライセンス・GM報酬・社員・家賃は主な費用、それ以外は変動費', () => {
+    expect(['ライセンス料', 'ライセンス購入', 'GM報酬', '社員2', '家賃'].map(c => expenseGroupOf(c).section)).toEqual(['main', 'main', 'main', 'main', 'main'])
+    expect(['制作費', '水道光熱費', '雑費', '事業者返済', 'なぞの項目', 'カード手数料（Square）'].map(c => expenseGroupOf(c).section)).toEqual(['variable', 'variable', 'variable', 'variable', 'variable', 'variable'])
   })
 })
