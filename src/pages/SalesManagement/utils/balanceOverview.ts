@@ -48,14 +48,14 @@ export const squareFirst = <T,>(rows: Array<[string, T]>): Array<[string, T]> =>
  * 支出の表のまとまりと並び。
  * えいきち 12/30「ライセンス GM報酬 社員の人件費 家賃 それ以外の項目が変動費でそれらがわかるようにして、制作費のちかくに」:
  * 「変動費」（それ以外）を制作費から始めて並べ、その下に「主な費用」（ライセンス・GM報酬・社員・家賃）。それぞれ合計を出す。
- * えいきち 12/30 10:58「変動費を一番上に」。
+ * えいきち 12/30 10:58「変動費を一番上に」。12/31 5:04「支出の欄、固定費と変動費でわかりやすくして」→「主な費用」を「固定費」と呼び、表の上に両方の合計を並べる。
  * 変動費の中はバックオフィスの仕分け表の順（作品・店舗・買い物など・サービス・手数料・その他・返済。「支出、近い項目ごとに並ぶようにして」）。
  * 金額順ではなく、まとまりの中も names の順。知らない名前は合う言葉のまとまり、無ければ「その他」（表から消えない・合計から漏れない）。
  */
 export type ExpenseSection = 'main' | 'variable'
 export const EXPENSE_SECTIONS: Array<{ key: ExpenseSection; label: string }> = [
-  { key: 'variable', label: '変動費（公演のライセンス・GM報酬・社員・家賃以外）' },
-  { key: 'main', label: '主な費用（公演のライセンス・GM報酬・社員・家賃）' },
+  { key: 'variable', label: '変動費（固定費以外）' },
+  { key: 'main', label: '固定費（公演のライセンス・GM報酬・社員・家賃）' },
 ]
 export interface ExpenseGroup {
   key: 'license' | 'licenseOther' | 'people' | 'rent' | 'production' | 'works' | 'store' | 'shopping' | 'service' | 'fee' | 'other' | 'repay'

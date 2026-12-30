@@ -45,7 +45,7 @@ describe('Square の項目を並べる', () => {
     expect(rows.map(r => r.category)).toEqual(['カード手数料（Square）', 'Square資金調達の返済', 'GM報酬', '家賃'])
   })
 
-  it('変動費を制作費から順に上に、主な費用（ライセンス・GM報酬・社員・家賃）をその下に並べる（金額順ではない）', () => {
+  it('変動費を制作費から順に上に、固定費（ライセンス・GM報酬・社員・家賃）をその下に並べる（金額順ではない）', () => {
     const rows = buildExpenseComparison(
       [['ライセンス料', 10], ['GM報酬', 20], ['制作費・調整', 30], ['家賃', 40]],
       [['なぞの項目', 5], ['借入金の返済', 9], ['制作費', 25], ['ライセンス購入', 7], ['カード手数料（Square）', 3], ['社員1', 300],
@@ -77,8 +77,8 @@ describe('実際の入金を公演と公演以外に分ける', () => {
   })
 })
 
-describe('主な費用と変動費', () => {
-  it('ライセンス・GM報酬・社員・家賃は主な費用、それ以外は変動費', () => {
+describe('固定費と変動費', () => {
+  it('ライセンス・GM報酬・社員・家賃は固定費、それ以外は変動費', () => {
     expect(['ライセンス料', 'GM報酬', '社員2', '家賃'].map(c => expenseGroupOf(c).section)).toEqual(['main', 'main', 'main', 'main'])
     expect(['ライセンス購入', 'ライセンス料（他店の分）', 'ライセンス料（BOOTH・グッズの分）', 'ライセンス料（公演以外）', 'ライセンス料（イベントの分）'].map(c => expenseGroupOf(c).key)).toEqual(['licenseOther', 'licenseOther', 'licenseOther', 'licenseOther', 'licenseOther'])
     expect(['制作費', '水道光熱費', '雑費', '事業者返済', 'なぞの項目', 'カード手数料（Square）'].map(c => expenseGroupOf(c).section)).toEqual(['variable', 'variable', 'variable', 'variable', 'variable', 'variable'])
