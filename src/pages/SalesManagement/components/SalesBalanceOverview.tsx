@@ -70,7 +70,7 @@ const SubHeading: React.FC<{ children: React.ReactNode; action?: React.ReactNode
  * 今日以降の公演は下の「見込み」に分け、粗利にも実績にも入れない。
  */
 export const SalesBalanceOverview: React.FC<SalesBalanceOverviewProps> = ({
-  salesData, franchiseSalesData, franchiseStoreNames = [], prevMonthLicenseCost = null, dateRange, showActual, isStoreFiltered, onProductionCostClick, onProductionCostEdit, onAdjustmentEdit,
+  salesData, franchiseSalesData, franchiseStoreNames = [], dateRange, showActual, isStoreFiltered, onProductionCostClick, onProductionCostEdit, onAdjustmentEdit,
 }) => {
   const { startDate, endDate } = dateRange
   const months = useMemo(() => monthsInRange(startDate, endDate), [startDate, endDate])
@@ -243,7 +243,7 @@ export const SalesBalanceOverview: React.FC<SalesBalanceOverviewProps> = ({
         <ColumnCard title="支出" total={showActualNumbers && expenseComplete ? yen(actualExpense) : yen(calcExpenses)}>
           <div className="space-y-1">
             <SubHeading action={inputButton('expense')}>
-              {showActualNumbers ? '項目ごと（実際は銀行の出金と天引き、計算上は公演から）' : '計算上の支出（公演から・開催済み）'}
+              {showActualNumbers ? '項目ごと（銀行の出金と天引き）' : '計算上の支出（公演から・開催済み）'}
             </SubHeading>
             {(() => {
               // 固定費と変動費の合計を表の上に並べる（えいきち 12/31「固定費と変動費でわかりやすくして」。箱には計算上を出さない「計算上っていらない」）
@@ -273,15 +273,15 @@ export const SalesBalanceOverview: React.FC<SalesBalanceOverviewProps> = ({
                 <thead>
                   <tr className="text-xs text-muted-foreground border-b">
                     <th className="text-left font-normal py-1">項目</th>
-                    {showActualNumbers && <th className="text-right font-normal py-1 pl-2">実際</th>}
-                    <th className="text-right font-normal py-1 pl-2">計算上</th>
-                    {showActualNumbers && <th className="text-right font-normal py-1 pl-2">差</th>}
+                    {/* 支出の表は実際だけ（えいきち 12/31「計算上の列を削除して」）。実際が無いときだけ計算上を出す */}
+                    <th className="text-right font-normal py-1 pl-2">{showActualNumbers ? '金額' : '計算上'}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/50">
                   {(() => {
-                    const tableRows = showActualNumbers ? comparison : orderByExpenseGroup(calcItems.map(([category, amount]) => ({ category, calc: amount, actual: null as number | null })))
-                    const cols = showActualNumbers ? 4 : 2
+                    const tableRows = showActualNumbers ? comparison.filter(row => row.actual != null) : orderByExpenseGroup(calcItems.map(([category, amount]) => ({ category, calc: amount, actual: null as number | null })))
+                    const cols = 2
+                    const pick = (row: { actual: number | null; calc: number | null }) => (showActualNumbers ? row.actual : row.calc)
                     const sum = (list: typeof tableRows, key: 'actual' | 'calc') => list.reduce((total, row) => total + (row[key] ?? 0), 0)
                     return EXPENSE_SECTIONS.map(section => {
                       const sectionRows = tableRows.filter(row => expenseGroupOf(row.category).section === section.key)
@@ -314,62 +314,23 @@ export const SalesBalanceOverview: React.FC<SalesBalanceOverviewProps> = ({
                               <React.Fragment key={row.category}>
                                 <tr className={`${production ? PRODUCTION_ROW_CLASS : ''} ${row.calc === 0 && !row.actual ? 'text-muted-foreground text-xs' : ''}`}>
                                   <td className={`py-1 pr-2 pl-3.5 ${production ? 'font-medium text-orange-700 dark:text-orange-300' : ''}`}>{row.category}</td>
-                                  {showActualNumbers && <td className="py-1 pl-2 text-right tabular-nums whitespace-nowrap">{row.actual != null ? yen(row.actual) : '—'}</td>}
-                                  <td className="py-1 pl-2 text-right tabular-nums whitespace-nowrap text-muted-foreground">{row.calc != null ? yen(row.calc) : '—'}</td>
-                                  {showActualNumbers && (
-                                    <td className="py-1 pl-2 text-right tabular-nums whitespace-nowrap text-muted-foreground">
-                                      {row.calc != null && row.actual != null ? signedYen(row.actual - row.calc) : ''}
-                                    </td>
-                                  )}
+                                  <td className="py-1 pl-2 text-right tabular-nums whitespace-nowrap">{pick(row) != null ? yen(pick(row)!) : '—'}</td>
                                 </tr>
                                 {row === lastProduction && (
                                   <tr className={`${PRODUCTION_ROW_CLASS} font-semibold text-orange-700 dark:text-orange-300`}>
                                     <td className="py-1 pr-2 pl-3.5">制作費の合計</td>
-                                    {showActualNumbers && <td className="py-1 pl-2 text-right tabular-nums whitespace-nowrap">{yen(sumActual)}</td>}
-                                    <td className="py-1 pl-2 text-right tabular-nums whitespace-nowrap">{yen(sumCalc)}</td>
-                                    {showActualNumbers && <td className="py-1 pl-2 text-right tabular-nums whitespace-nowrap">{signedYen(sumActual - sumCalc)}</td>}
+                                    <td className="py-1 pl-2 text-right tabular-nums whitespace-nowrap">{yen(showActualNumbers ? sumActual : sumCalc)}</td>
                                   </tr>
                                 )}
                               </React.Fragment>
                             )
                           })}
-                          {group.key === 'license' && showActualNumbers && (() => {
-                            // ライセンス料の実際と計算上の差の内訳（えいきち 12/30「なんでMMQ計算とずれるのか」「それを書かないとだめ」「この金額分」）
-                            const calcLicense = calcItems.find(([category]) => category === 'ライセンス料')?.[1] ?? 0
-                            const licenseRows = sumByCategory(expenseRows.filter(row => row.category.startsWith('ライセンス料')))
-                            const actualLicense = licenseRows.reduce((total, [, amount]) => total + amount, 0)
-                            const otherRows = licenseRows.filter(([category]) => category !== 'ライセンス料')
-                            const diff = actualLicense - calcLicense
-                            const shift = prevMonthLicenseCost != null ? prevMonthLicenseCost - calcLicense : null
-                            const rest = diff - otherRows.reduce((total, [, amount]) => total + amount, 0) - (shift ?? 0)
-                            return (
-                              <tr>
-                                <td colSpan={cols} className="pb-2 pl-3.5 pr-2 text-xs text-muted-foreground leading-relaxed">
-                                  {licenseRows.length > 0 && expenseComplete && (
-                                    <div className="mb-1 space-y-0.5">
-                                      <div className="flex justify-between gap-2"><span>ライセンス料の実際と計算上の差</span><span className="tabular-nums">{signedYen(diff)}</span></div>
-                                      {otherRows.map(([category, amount]) => (
-                                        <div key={category} className="flex justify-between gap-2 pl-3"><span>{category.replace(/^ライセンス料/, '')}</span><span className="tabular-nums">{signedYen(amount)}</span></div>
-                                      ))}
-                                      {shift != null && (
-                                        <div className="flex justify-between gap-2 pl-3"><span>支払いの月のずれ（前の月の公演の分 {yen(prevMonthLicenseCost!)} − この月の公演の分 {yen(calcLicense)}）</span><span className="tabular-nums">{signedYen(shift)}</span></div>
-                                      )}
-                                      <div className="flex justify-between gap-2 pl-3"><span>残り（理由は未確認）</span><span className="tabular-nums">{signedYen(rest)}</span></div>
-                                    </div>
-                                  )}
-                                  ずれる理由：実際は公演の翌月に払うので、この月の実際はおもに前の月の公演の分です。実際の支払いには他店の分・BOOTHやグッズの分なども入り、「ライセンス料（他店の分）」などに分けた行は変動費に出ます。計算上には大宮店の公演の分も入っています。
-                                </td>
-                              </tr>
-                            )
-                          })()}
                         </React.Fragment>
                       )
                     })}
                           <tr className="font-semibold">
                             <td className="py-1 pr-2 pl-3.5">{section.key === 'main' ? '固定費の合計' : '変動費の合計'}</td>
-                            {showActualNumbers && <td className="py-1 pl-2 text-right tabular-nums whitespace-nowrap">{yen(sectionActual)}</td>}
-                            <td className="py-1 pl-2 text-right tabular-nums whitespace-nowrap text-muted-foreground">{yen(sectionCalc)}</td>
-                            {showActualNumbers && <td className="py-1 pl-2 text-right tabular-nums whitespace-nowrap text-muted-foreground">{signedYen(sectionActual - sectionCalc)}</td>}
+                            <td className="py-1 pl-2 text-right tabular-nums whitespace-nowrap">{yen(showActualNumbers ? sectionActual : sectionCalc)}</td>
                           </tr>
                         </React.Fragment>
                       )
@@ -377,14 +338,11 @@ export const SalesBalanceOverview: React.FC<SalesBalanceOverviewProps> = ({
                   })()}
                   <tr className="font-semibold border-t-2">
                     <td className="py-1.5">合計</td>
-                    {showActualNumbers && <td className="py-1.5 pl-2 text-right tabular-nums whitespace-nowrap">{expenseRows.length > 0 ? yen(actualExpense) : '未入力'}</td>}
-                    <td className="py-1.5 pl-2 text-right tabular-nums whitespace-nowrap text-muted-foreground">{yen(calcExpenses)}</td>
-                    {showActualNumbers && <td className="py-1.5 pl-2 text-right tabular-nums whitespace-nowrap">{expenseComplete ? signedYen(actualExpense - calcExpenses) : ''}</td>}
+                    <td className="py-1.5 pl-2 text-right tabular-nums whitespace-nowrap">{showActualNumbers ? (expenseRows.length > 0 ? yen(actualExpense) : '未入力') : yen(calcExpenses)}</td>
                   </tr>
                 </tbody>
               </table>
             </div>
-            {showActualNumbers && <p className="text-xs text-muted-foreground">項目名が同じものだけ横に並べています。分け方が違う項目は片方だけに出ます。</p>}
           </div>
 
           {/* 制作費・調整（入力の入口） */}
