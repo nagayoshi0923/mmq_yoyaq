@@ -246,7 +246,7 @@ export const SalesBalanceOverview: React.FC<SalesBalanceOverviewProps> = ({
               {showActualNumbers ? '項目ごと（実際は銀行の出金と天引き、計算上は公演から）' : '計算上の支出（公演から・開催済み）'}
             </SubHeading>
             {(() => {
-              // 固定費と変動費の合計を表の上に並べる（えいきち 12/31「固定費と変動費でわかりやすくして」）
+              // 固定費と変動費の合計を表の上に並べる（えいきち 12/31「固定費と変動費でわかりやすくして」。箱には計算上を出さない「計算上っていらない」）
               const rows = showActualNumbers ? comparison : calcItems.map(([category, amount]) => ({ category, calc: amount, actual: null as number | null }))
               const totals = EXPENSE_SECTIONS.map(section => {
                 const list = rows.filter(row => expenseGroupOf(row.category).section === section.key)
@@ -263,7 +263,6 @@ export const SalesBalanceOverview: React.FC<SalesBalanceOverviewProps> = ({
                     <div key={item.key} className="rounded-md border bg-muted/40 px-3 py-2">
                       <div className="text-xs text-muted-foreground">{item.name}</div>
                       <div className="text-base font-semibold tabular-nums">{yen(showActualNumbers ? item.actual : item.calc)}</div>
-                      {showActualNumbers && <div className="text-xs text-muted-foreground tabular-nums">計算上 {yen(item.calc)}</div>}
                     </div>
                   ))}
                 </div>
