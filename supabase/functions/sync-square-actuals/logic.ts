@@ -64,16 +64,24 @@ export interface CapitalEntry {
 /**
  * Square の割引の名前から項目を決める（えいきち 12/30「クラファンのディスカウントの項目も作って＞5000円のやつ」「1000クーポンはポイントカードのやつ」）。
  */
-export const CROWDFUNDING_DISCOUNT_CATEGORY = 'クラファン割引（5,000円券）'
-export const POINT_CARD_DISCOUNT_CATEGORY = 'ポイントカード割引（1,000円券）'
+// Square の割引の名前ごとに分ける（バックオフィスの DiscountsAndComps の集計と同じ分け方、2026-12-30）。
+// 回数券=クラファンの5,000円券、ポイントカード=1,000円券（えいきち）。Square の「クーポン」は1回1,000円の別の割引で、MMQのクーポンとは結びつけない。
+export const CROWDFUNDING_DISCOUNT_CATEGORY = '回数券（クラファン5,000円券）'
+export const POINT_CARD_DISCOUNT_CATEGORY = 'ポイントカード（1,000円券）'
+export const SQUARE_COUPON_DISCOUNT_CATEGORY = 'クーポン（Squareの1,000円割引）'
 export const STAFF_DISCOUNT_CATEGORY = 'スタッフ参加'
+export const OPEN_DISCOUNT_CATEGORY = '任意の割引'
+export const ADJUST_500_DISCOUNT_CATEGORY = '調整用500'
 export const OTHER_DISCOUNT_CATEGORY = 'その他の割引'
 
 export function discountCategory(name: string, faceAmount: number | null): string {
-  const n = name ?? ''
-  if (/共通回数券|5,000|5000/.test(n) || faceAmount === 5000) return CROWDFUNDING_DISCOUNT_CATEGORY
-  if (/ポイントカード|^クーポン$/.test(n) || faceAmount === 1000) return POINT_CARD_DISCOUNT_CATEGORY
+  const n = (name ?? '').trim()
+  if (/回数券/.test(n) || faceAmount === 5000) return CROWDFUNDING_DISCOUNT_CATEGORY
+  if (/ポイントカード/.test(n)) return POINT_CARD_DISCOUNT_CATEGORY
+  if (/^クーポン$/.test(n)) return SQUARE_COUPON_DISCOUNT_CATEGORY
   if (/スタッフ/.test(n)) return STAFF_DISCOUNT_CATEGORY
+  if (/任意/.test(n)) return OPEN_DISCOUNT_CATEGORY
+  if (/調整用\s*500/.test(n)) return ADJUST_500_DISCOUNT_CATEGORY
   return OTHER_DISCOUNT_CATEGORY
 }
 
@@ -92,7 +100,7 @@ export function buildDiscountItems(discounts: AppliedDiscount[]): SquareActualIt
     const cur = totals.get(category) ?? { amount: 0, count: 0 }
     totals.set(category, { amount: cur.amount + applied, count: cur.count + 1 })
   }
-  const order = [CROWDFUNDING_DISCOUNT_CATEGORY, POINT_CARD_DISCOUNT_CATEGORY, STAFF_DISCOUNT_CATEGORY, OTHER_DISCOUNT_CATEGORY]
+  const order = [CROWDFUNDING_DISCOUNT_CATEGORY, POINT_CARD_DISCOUNT_CATEGORY, SQUARE_COUPON_DISCOUNT_CATEGORY, STAFF_DISCOUNT_CATEGORY, OPEN_DISCOUNT_CATEGORY, ADJUST_500_DISCOUNT_CATEGORY, OTHER_DISCOUNT_CATEGORY]
   return order
     .filter((category) => totals.has(category))
     .map((category) => ({

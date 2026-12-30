@@ -212,6 +212,7 @@ export const SalesBalanceOverview: React.FC<SalesBalanceOverviewProps> = ({
                   <p className="text-xs text-muted-foreground">使われた割引（入金からすでに引かれています。利益は変わりません）</p>
                   <div className="text-sm divide-y divide-border/50">
                     {sumByCategory(discountRows).map(([category, amount]) => <Row key={category} label={category} value={yen(amount)} muted />)}
+                    <Row label="割引の合計（参考・合計や利益には入れない）" value={yen(discountRows.reduce((total, row) => total + row.amount, 0))} muted />
                   </div>
                 </div>
               )}
