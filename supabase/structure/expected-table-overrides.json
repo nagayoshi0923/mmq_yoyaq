@@ -6070,6 +6070,18 @@
         "type": "text",
         "default": "'expense'::text",
         "not_null": true
+      },
+      {
+        "name": "source",
+        "type": "text",
+        "default": "'manual'::text",
+        "not_null": true
+      },
+      {
+        "name": "synced_at",
+        "type": "timestamp with time zone",
+        "default": null,
+        "not_null": false
       }
     ],
     "constraints": [
@@ -6084,7 +6096,7 @@
         "type": "c"
       },
       {
-        "def": "CHECK ((kind = ANY (ARRAY['expense'::text, 'income'::text])))",
+        "def": "CHECK ((kind = ANY (ARRAY['expense'::text, 'income'::text, 'discount'::text])))",
         "name": "monthly_actual_expenses_kind_check",
         "type": "c"
       },
@@ -6112,6 +6124,11 @@
         "def": "PRIMARY KEY (id)",
         "name": "monthly_actual_expenses_pkey",
         "type": "p"
+      },
+      {
+        "def": "CHECK ((source = ANY (ARRAY['manual'::text, 'square'::text])))",
+        "name": "monthly_actual_expenses_source_check",
+        "type": "c"
       }
     ],
     "indexes": [

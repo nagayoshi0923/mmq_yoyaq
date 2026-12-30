@@ -62,6 +62,9 @@ interface SalesEvent {
   has_demo_participant?: boolean
 }
 
+/** 固定給の社員（固定費の社員1〜3で数える）。公演ごとのGM報酬からは外す（えいきち 12/30「1はい」でえなみ・さくも） */
+export const FIXED_SALARY_GM_NAMES = new Set(['えなみ', 'さく', 'ソラ'])
+
 type UpcomingSummary = { count: number; revenue: number; licenseCost: number; gmCost: number }
 
 /** 満席か（貸切は満席と同じ扱い）。人数は実参加→予約人数、定員は max_participants→capacity→8 */
@@ -256,6 +259,46 @@ export function useSalesData() {
     staleTime: 5 * 60 * 1000,
   })
 
+  // 直営店の画面（店舗の絞り込み無し）では、収支の比較用にフランチャイズ店の分も読む。
+  // 実際の入金（Square）には大宮などのフランチャイズ店の売上も入っているため（えいきち 12/30「入れる」）
+  const wantFranchise = !!activeParams && activeParams.ownershipFilter === 'corporate' && activeParams.storeIds.length === 0
+    && stores.some(store => store.ownership_type === 'franchise')
+  const { data: franchiseSalesData = null } = useQuery<SalesData | null>({
+    queryKey: [...salesDataKeys.data(activeParams?.startDate ?? '', activeParams?.endDate ?? '', '', 'franchise'), organizationId],
+    queryFn: () => fetchSalesDataForPeriod(activeParams!.startDate, activeParams!.endDate, [], 'franchise', stores, organizationId!),
+    enabled: !!organizationId && wantFranchise,
+    retry: false,
+    staleTime: 5 * 60 * 1000,
+  })
+  // ライセンス料の「実際と計算上のずれ」の内訳用: 1か月だけを見ているとき、前の月の公演から計算したライセンス料も読む。
+  // 実際は公演の翌月に払うため（えいきち 12/30「なんでMMQ計算とずれるのか」「それを書かないとだめ」）
+  const prevMonthRange = (() => {
+    if (!activeParams) return null
+    const [sy, sm, sd] = activeParams.startDate.split('-').map(Number)
+    const [ey, em, ed] = activeParams.endDate.split('-').map(Number)
+    const lastDay = new Date(Date.UTC(ey, em, 0)).getUTCDate()
+    if (sd !== 1 || sy !== ey || sm !== em || ed !== lastDay) return null
+    const py = sm === 1 ? sy - 1 : sy
+    const pm = sm === 1 ? 12 : sm - 1
+    const pad = (n: number) => String(n).padStart(2, '0')
+    return { startDate: `${py}-${pad(pm)}-01`, endDate: `${py}-${pad(pm)}-${pad(new Date(Date.UTC(py, pm, 0)).getUTCDate())}` }
+  })()
+  const { data: prevMonthLicenseCost = null } = useQuery<number | null>({
+    queryKey: ['sales-data', 'prev-month-license', prevMonthRange?.startDate ?? '', activeParams?.storeIds.slice().sort().join(',') ?? '', activeParams?.ownershipFilter ?? 'all', wantFranchise, organizationId],
+    queryFn: async () => {
+      const license = (data: SalesData) => data.heldLicenseCost ?? data.totalLicenseCost
+      const main = await fetchSalesDataForPeriod(prevMonthRange!.startDate, prevMonthRange!.endDate, activeParams!.storeIds, activeParams!.ownershipFilter, stores, organizationId!)
+      const fc = wantFranchise ? await fetchSalesDataForPeriod(prevMonthRange!.startDate, prevMonthRange!.endDate, [], 'franchise', stores, organizationId!) : null
+      return license(main) + (fc ? license(fc) : 0)
+    },
+    enabled: !!organizationId && !!prevMonthRange && stores.length > 0,
+    retry: false,
+    staleTime: 5 * 60 * 1000,
+  })
+  const franchiseStoreNames = stores
+    .filter(store => store.ownership_type === 'franchise')
+    .map(store => store.short_name || store.name)
+
   // loadSalesData: 期間・フィルターを受け取り activeParams を更新 → React Query が再フェッチ
   const loadSalesData = useCallback(async (period: string, storeIds: string[], ownershipFilter?: 'corporate' | 'franchise') => {
     logger.log('📊 売上データ取得開始:', { period, storeIds, ownershipFilter })
@@ -283,6 +326,9 @@ export function useSalesData() {
   const error = organizationError ?? storesError ?? salesError ?? (!organizationLoading && !organizationId ? new Error('組織を確認できません。再ログインしてください。') : null)
   return {
     salesData: error ? null : salesData,
+    franchiseSalesData: wantFranchise ? franchiseSalesData : null,
+    franchiseStoreNames,
+    prevMonthLicenseCost: error ? null : prevMonthLicenseCost,
     error,
     loading: organizationLoading || loading,
     stores,
@@ -362,8 +408,14 @@ export function calculateSalesData(
       isGmTest ? 'gmtest' : 'normal',
     ) : 0
     // GM の照合は担当表（ID）を正にする（#734）
+    // 固定給の社員は固定費（社員1〜3）で数えるので、公演ごとのGM報酬には入れない（えいきち 12/30「ソラは固定額なので、現在二重加算されてる」）
+    // 担当表で照合できた GM はスタッフIDで返るので、元の名前（gms の同じ位置）で固定給かを見る
+    const identity = resolveGmCostIdentity(event as SalesEvent, staffById, staffByName)
+    const originalNames = Array.isArray((event as SalesEvent).gms) ? (event as SalesEvent).gms! : []
+    const unpaidNames = new Set(identity.gms.filter((key, index) => FIXED_SALARY_GM_NAMES.has(key) || FIXED_SALARY_GM_NAMES.has(originalNames[index] ?? '')))
     const gmCost = calculateEventGmCost({
-      ...resolveGmCostIdentity(event as SalesEvent, staffById, staffByName),
+      ...identity,
+      unpaidNames,
       duration: scenario?.duration ?? 180, isGmTest, costs: scenario?.gm_costs ?? [],
       getSettings: () => settingsForDate(event.date), storeId: event.store_id,
       transportAllowance: store?.transport_allowance,

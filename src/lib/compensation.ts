@@ -197,6 +197,8 @@ export function calculateEventGmCost(input: {
   costs: IndividualGmCost[]; getSettings: () => SalarySettings;
   storeId: string; homeStores: Map<string, string[]>; transportAllowance?: number | null;
   estimateUnassigned?: boolean; isCancelled?: boolean;
+  /** 固定給などで公演ごとの報酬を払わない人（メイン/サブの順番には数える） */
+  unpaidNames?: ReadonlySet<string>;
 }): number {
   if (input.isCancelled) return 0
   if (!input.gms.length && input.estimateUnassigned) {
@@ -208,6 +210,7 @@ export function calculateEventGmCost(input: {
   return input.gms.reduce((sum, name) => {
     const role = input.roles[name]
     if (role !== 'staff' && role !== 'observer' && role !== 'reception') ordinal++
+    if (input.unpaidNames?.has(name)) return sum
     return sum + calculateAssignmentPay(role, ordinal, input.duration, input.isGmTest, input.costs, input.getSettings)
       + calculateTransportAllowance(input.storeId, input.homeStores.get(name), input.transportAllowance)
   }, 0)

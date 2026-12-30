@@ -27,6 +27,10 @@ interface StoreInfo {
 
 interface SalesOverviewProps {
   salesData: SalesData | null
+  /** 収支の比較用のフランチャイズ店の分（直営店の画面で絞り込み無しのとき） */
+  franchiseSalesData?: SalesData | null
+  franchiseStoreNames?: string[]
+  prevMonthLicenseCost?: number | null
   loading: boolean
   stores: StoreInfo[]
   selectedPeriod: string
@@ -47,6 +51,9 @@ interface SalesOverviewProps {
  */
 export const SalesOverview: React.FC<SalesOverviewProps> = ({
   salesData,
+  franchiseSalesData,
+  franchiseStoreNames,
+  prevMonthLicenseCost,
   loading,
   stores,
   selectedPeriod,
@@ -440,6 +447,9 @@ export const SalesOverview: React.FC<SalesOverviewProps> = ({
           <div className="mb-4 sm:mb-6">
             <SalesBalanceOverview
               salesData={salesData}
+              franchiseSalesData={franchiseSalesData}
+              franchiseStoreNames={franchiseStoreNames}
+            prevMonthLicenseCost={prevMonthLicenseCost}
               dateRange={dateRange}
               showActual={!isFranchiseOnly}
               isStoreFiltered={selectedStoreIds.length > 0 && !stores.every(store => selectedStoreIds.includes(store.id))}

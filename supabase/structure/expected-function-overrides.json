@@ -1565,8 +1565,8 @@
       "postgres=X/postgres",
       "service_role=X/postgres"
     ],
-    "returns": "TABLE(month date, kind text, category text, amount integer, note text, updated_at timestamp with time zone)",
-    "body_md5": "2f74babcf26e192bb81e477f6cba1cd2",
+    "returns": "TABLE(month date, kind text, category text, amount integer, note text, updated_at timestamp with time zone, source text, synced_at timestamp with time zone)",
+    "body_md5": "33dbcb134298bc3f4ef6687445358350",
     "language": "plpgsql",
     "security_definer": true
   },
@@ -1577,7 +1577,17 @@
       "service_role=X/postgres"
     ],
     "returns": "jsonb",
-    "body_md5": "0b2beb9f8ebdd6ea8c909ba49261db39",
+    "body_md5": "d09f44d09c87072b494127db532af8c7",
+    "language": "plpgsql",
+    "security_definer": true
+  },
+  "upsert_square_monthly_actuals(p_org uuid, p_month date, p_items jsonb, p_synced_at timestamp with time zone)": {
+    "acl": [
+      "postgres=X/postgres",
+      "service_role=X/postgres"
+    ],
+    "returns": "jsonb",
+    "body_md5": "f23136c39d815ce967dda553f8691236",
     "language": "plpgsql",
     "security_definer": true
   }
