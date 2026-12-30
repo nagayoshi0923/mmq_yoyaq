@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildExpenseComparison, sumByCategory, splitIncomeByPerformance } from './balanceOverview'
+import { buildExpenseComparison, expenseGroupOf, sumByCategory, splitIncomeByPerformance } from './balanceOverview'
 
 describe('売上ページの支出の並べ方', () => {
   it('項目名が同じものだけ横に並べ、まとまり（ライセンス・人件費・家賃…）の順に出す', () => {
@@ -8,9 +8,9 @@ describe('売上ページの支出の並べ方', () => {
       [['給与・GM報酬', 2000], ['ライセンス料', 1500], ['家賃', 880], ['返済額', 200]],
     )
     expect(rows).toEqual([
+      { category: 'ライセンス料', calc: 900, actual: 1500 },
       { category: 'GM報酬', calc: 1200, actual: null },
       { category: '給与・GM報酬', calc: null, actual: 2000 },
-      { category: 'ライセンス料', calc: 900, actual: 1500 },
       { category: '家賃', calc: 700, actual: 880 },
       { category: '返済額', calc: null, actual: 200 },
     ])
@@ -29,8 +29,8 @@ describe('計算上の項目名を実際の項目名にそろえる', () => {
       [['GM報酬', 520000], ['水道光熱費', 23127], ['社員1', 300000]],
     )
     expect(rows).toEqual([
-      { category: '社員1', calc: 300000, actual: 300000 },
       { category: 'GM報酬', calc: 500000, actual: 520000 },
+      { category: '社員1', calc: 300000, actual: 300000 },
       { category: '水道光熱費', calc: 60000, actual: 23127 },
     ])
   })
@@ -45,16 +45,15 @@ describe('Square の項目を並べる', () => {
     expect(rows.map(r => r.category)).toEqual(['GM報酬', '家賃', 'カード手数料（Square）', 'Square資金調達の返済'])
   })
 
-  it('人件費・作品・店舗・買い物など・サービス・手数料・その他・返済の順にまとめ、まとまりの中も決めた順にする（金額順ではない）', () => {
+  it('主な費用（ライセンス・GM報酬・社員・家賃）を上に、変動費を制作費から順に並べる（金額順ではない）', () => {
     const rows = buildExpenseComparison(
       [['ライセンス料', 10], ['GM報酬', 20], ['制作費・調整', 30], ['家賃', 40]],
       [['なぞの項目', 5], ['借入金の返済', 9], ['制作費', 25], ['ライセンス購入', 7], ['カード手数料（Square）', 3], ['社員1', 300],
         ['雑費', 1], ['税理士報酬', 2], ['事業者返済', 8], ['Square資金調達の返済', 6], ['現金引き出し', 4], ['印刷', 11]],
     )
     expect(rows.map(r => r.category)).toEqual([
-      '社員1', 'GM報酬',
-      'ライセンス料', 'ライセンス購入', '制作費', '制作費・調整', '印刷',
-      '家賃',
+      'ライセンス料', 'ライセンス購入', 'GM報酬', '社員1', '家賃',
+      '制作費', '制作費・調整', '印刷',
       '雑費',
       '税理士報酬',
       'カード手数料（Square）',
@@ -75,5 +74,12 @@ describe('実際の入金を公演と公演以外に分ける', () => {
     expect(r.performanceTotal).toBe(2615000)
     expect(r.otherTotal).toBe(495904)
     expect(r.other.map(row => row.category)).toEqual(['BOOTH', '他店のライセンス料'])
+  })
+})
+
+describe('主な費用と変動費', () => {
+  it('ライセンス・GM報酬・社員・家賃は主な費用、それ以外は変動費', () => {
+    expect(['ライセンス料', 'ライセンス購入', 'GM報酬', '社員2', '家賃'].map(c => expenseGroupOf(c).section)).toEqual(['main', 'main', 'main', 'main', 'main'])
+    expect(['制作費', '水道光熱費', '雑費', '事業者返済', 'なぞの項目', 'カード手数料（Square）'].map(c => expenseGroupOf(c).section)).toEqual(['variable', 'variable', 'variable', 'variable', 'variable', 'variable'])
   })
 })
