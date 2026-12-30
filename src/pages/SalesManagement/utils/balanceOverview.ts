@@ -55,10 +55,10 @@ export const squareFirst = <T,>(rows: Array<[string, T]>): Array<[string, T]> =>
 export type ExpenseSection = 'main' | 'variable'
 export const EXPENSE_SECTIONS: Array<{ key: ExpenseSection; label: string }> = [
   { key: 'variable', label: '変動費（固定費以外）' },
-  { key: 'main', label: '固定費（公演のライセンス・GM報酬・社員・家賃）' },
+  { key: 'main', label: '固定費（公演のライセンス・GM報酬・社員・家賃・水道光熱費・通信費）' },
 ]
 export interface ExpenseGroup {
-  key: 'license' | 'licenseOther' | 'people' | 'rent' | 'production' | 'works' | 'store' | 'shopping' | 'service' | 'fee' | 'other' | 'repay'
+  key: 'license' | 'licenseOther' | 'people' | 'rent' | 'production' | 'works' | 'store' | 'utilities' | 'shopping' | 'service' | 'fee' | 'other' | 'repay'
   section: ExpenseSection
   label: string
   dotClass: string
@@ -72,7 +72,7 @@ export const EXPENSE_GROUPS: ExpenseGroup[] = [
   // えいきち 12/30「ライセンスは公演で予定されてるもの以外は変動費にいれて」「他店の分とかも分けて」
   { key: 'licenseOther', section: 'variable', label: 'ライセンス（公演以外：他店・BOOTH・グッズ・購入の分など）', dotClass: 'bg-purple-300', names: ['ライセンス料（他店の分）', 'ライセンス料（BOOTH・グッズの分）', 'ライセンス料（公演以外）', 'ライセンス購入'], match: /^ライセンス料（|他店|ライセンス.*購入|買取|BOOTH|グッズ/ },
   { key: 'works', section: 'variable', label: '印刷・仕入れ', dotClass: 'bg-purple-300', names: ['印刷', '仕入れ'], match: /印刷|仕入|FC料金/ },
-  { key: 'store', section: 'variable', label: '店舗', dotClass: 'bg-green-400', names: ['水道光熱費', '通信費', '大宮店の月次清算'], match: /光熱|電気|ガス|水道|通信|月次清算|フランチャイズ店/ },
+  { key: 'store', section: 'variable', label: '店舗', dotClass: 'bg-green-400', names: ['大宮店の月次清算'], match: /月次清算|フランチャイズ店/ },
   { key: 'shopping', section: 'variable', label: '買い物など', dotClass: 'bg-amber-400', names: ['備品・消耗品', '生活用品・食品', '雑費', '出張費'], match: /備品|消耗品|生活用品|雑費|出張/ },
   { key: 'service', section: 'variable', label: 'サービス', dotClass: 'bg-sky-400', names: ['ソフト・サービス', 'サブスク', '税理士報酬'], match: /ソフト|サブスク|税理士/ },
   { key: 'fee', section: 'variable', label: '手数料（カード手数料は売上から天引き・銀行の出金ではない）', dotClass: 'bg-slate-400', names: ['カード手数料（Square）', '手数料'], match: /手数料/ },
@@ -81,6 +81,8 @@ export const EXPENSE_GROUPS: ExpenseGroup[] = [
   { key: 'license', section: 'main', label: 'ライセンス（公演の分）', dotClass: 'bg-purple-500', names: ['ライセンス料'], match: /ライセンス/ },
   { key: 'people', section: 'main', label: 'GM報酬・社員', dotClass: 'bg-blue-500', names: ['GM報酬', '社員1', '社員2', '社員3'], match: /GM報酬|社員|給与|人件費/ },
   { key: 'rent', section: 'main', label: '家賃', dotClass: 'bg-green-600', names: ['家賃'], match: /家賃/ },
+  // えいきち 12/31「水道光熱費・通信費 こっち固定費」
+  { key: 'utilities', section: 'main', label: '水道光熱費・通信費', dotClass: 'bg-green-400', names: ['水道光熱費', '通信費'], match: /光熱|電気|ガス|水道|通信/ },
 ]
 
 /** 制作費の行（作品のまとまりの中でオレンジにして合計を出す） */
