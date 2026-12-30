@@ -314,7 +314,7 @@ export const SalesBalanceOverview: React.FC<SalesBalanceOverviewProps> = ({
                         <React.Fragment key={group.key}>
                           <tr>
                             <td colSpan={cols} className={`pt-3 pb-1 text-xs ${group.key === 'production' ? 'font-semibold text-orange-700 dark:text-orange-300' : 'text-muted-foreground'}`}>
-                              <span className={`inline-block h-2 w-2 rounded-full mr-1.5 align-middle ${group.dotClass}`} aria-hidden="true" />
+                              <span className={`inline-block h-2 w-2 rounded-full mr-1.5 align-middle ${EXPENSE_SECTION_STYLE[group.section].dot}`} aria-hidden="true" />
                               {group.label}
                             </td>
                           </tr>
