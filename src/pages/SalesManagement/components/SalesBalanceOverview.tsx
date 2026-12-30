@@ -245,6 +245,30 @@ export const SalesBalanceOverview: React.FC<SalesBalanceOverviewProps> = ({
             <SubHeading action={inputButton('expense')}>
               {showActualNumbers ? '項目ごと（実際は銀行の出金と天引き、計算上は公演から）' : '計算上の支出（公演から・開催済み）'}
             </SubHeading>
+            {(() => {
+              // 固定費と変動費の合計を表の上に並べる（えいきち 12/31「固定費と変動費でわかりやすくして」）
+              const rows = showActualNumbers ? comparison : calcItems.map(([category, amount]) => ({ category, calc: amount, actual: null as number | null }))
+              const totals = EXPENSE_SECTIONS.map(section => {
+                const list = rows.filter(row => expenseGroupOf(row.category).section === section.key)
+                return {
+                  key: section.key,
+                  name: section.key === 'main' ? '固定費' : '変動費',
+                  actual: list.reduce((total, row) => total + (row.actual ?? 0), 0),
+                  calc: list.reduce((total, row) => total + (row.calc ?? 0), 0),
+                }
+              })
+              return (
+                <div className="grid grid-cols-2 gap-2 pb-1">
+                  {totals.map(item => (
+                    <div key={item.key} className="rounded-md border bg-muted/40 px-3 py-2">
+                      <div className="text-xs text-muted-foreground">{item.name}</div>
+                      <div className="text-base font-semibold tabular-nums">{yen(showActualNumbers ? item.actual : item.calc)}</div>
+                      {showActualNumbers && <div className="text-xs text-muted-foreground tabular-nums">計算上 {yen(item.calc)}</div>}
+                    </div>
+                  ))}
+                </div>
+              )
+            })()}
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
@@ -343,7 +367,7 @@ export const SalesBalanceOverview: React.FC<SalesBalanceOverviewProps> = ({
                       )
                     })}
                           <tr className="font-semibold">
-                            <td className="py-1 pr-2 pl-3.5">{section.key === 'main' ? '主な費用の合計' : '変動費の合計'}</td>
+                            <td className="py-1 pr-2 pl-3.5">{section.key === 'main' ? '固定費の合計' : '変動費の合計'}</td>
                             {showActualNumbers && <td className="py-1 pl-2 text-right tabular-nums whitespace-nowrap">{yen(sectionActual)}</td>}
                             <td className="py-1 pl-2 text-right tabular-nums whitespace-nowrap text-muted-foreground">{yen(sectionCalc)}</td>
                             {showActualNumbers && <td className="py-1 pl-2 text-right tabular-nums whitespace-nowrap text-muted-foreground">{signedYen(sectionActual - sectionCalc)}</td>}
