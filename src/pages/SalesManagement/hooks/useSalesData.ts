@@ -270,6 +270,31 @@ export function useSalesData() {
     retry: false,
     staleTime: 5 * 60 * 1000,
   })
+  // ライセンス料の「実際と計算上のずれ」の内訳用: 1か月だけを見ているとき、前の月の公演から計算したライセンス料も読む。
+  // 実際は公演の翌月に払うため（えいきち 12/30「なんでMMQ計算とずれるのか」「それを書かないとだめ」）
+  const prevMonthRange = (() => {
+    if (!activeParams) return null
+    const [sy, sm, sd] = activeParams.startDate.split('-').map(Number)
+    const [ey, em, ed] = activeParams.endDate.split('-').map(Number)
+    const lastDay = new Date(Date.UTC(ey, em, 0)).getUTCDate()
+    if (sd !== 1 || sy !== ey || sm !== em || ed !== lastDay) return null
+    const py = sm === 1 ? sy - 1 : sy
+    const pm = sm === 1 ? 12 : sm - 1
+    const pad = (n: number) => String(n).padStart(2, '0')
+    return { startDate: `${py}-${pad(pm)}-01`, endDate: `${py}-${pad(pm)}-${pad(new Date(Date.UTC(py, pm, 0)).getUTCDate())}` }
+  })()
+  const { data: prevMonthLicenseCost = null } = useQuery<number | null>({
+    queryKey: ['sales-data', 'prev-month-license', prevMonthRange?.startDate ?? '', activeParams?.storeIds.slice().sort().join(',') ?? '', activeParams?.ownershipFilter ?? 'all', wantFranchise, organizationId],
+    queryFn: async () => {
+      const license = (data: SalesData) => data.heldLicenseCost ?? data.totalLicenseCost
+      const main = await fetchSalesDataForPeriod(prevMonthRange!.startDate, prevMonthRange!.endDate, activeParams!.storeIds, activeParams!.ownershipFilter, stores, organizationId!)
+      const fc = wantFranchise ? await fetchSalesDataForPeriod(prevMonthRange!.startDate, prevMonthRange!.endDate, [], 'franchise', stores, organizationId!) : null
+      return license(main) + (fc ? license(fc) : 0)
+    },
+    enabled: !!organizationId && !!prevMonthRange && stores.length > 0,
+    retry: false,
+    staleTime: 5 * 60 * 1000,
+  })
   const franchiseStoreNames = stores
     .filter(store => store.ownership_type === 'franchise')
     .map(store => store.short_name || store.name)
@@ -303,6 +328,7 @@ export function useSalesData() {
     salesData: error ? null : salesData,
     franchiseSalesData: wantFranchise ? franchiseSalesData : null,
     franchiseStoreNames,
+    prevMonthLicenseCost: error ? null : prevMonthLicenseCost,
     error,
     loading: organizationLoading || loading,
     stores,
