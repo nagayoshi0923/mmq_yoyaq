@@ -308,6 +308,13 @@ export const SalesBalanceOverview: React.FC<SalesBalanceOverviewProps> = ({
                               </React.Fragment>
                             )
                           })}
+                          {group.key === 'license' && showActualNumbers && (
+                            <tr>
+                              <td colSpan={cols} className="pb-2 pl-3.5 pr-2 text-xs text-muted-foreground leading-relaxed">
+                                実際と計算上がずれる理由：①実際は公演の翌月に払うので、この月の実際はおもに前の月の公演の分（計算上はこの月の公演の分）。②実際の支払いには、他店の分・BOOTHやグッズの分・イベントの分なども入る（「ライセンス料（他店の分）」などに分けた行は変動費に出ます）。③それでも残る差の理由は、まだ確かめていません。
+                              </td>
+                            </tr>
+                          )}
                         </React.Fragment>
                       )
                     })}
