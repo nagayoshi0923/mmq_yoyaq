@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildExpenseComparison, sumByCategory } from './balanceOverview'
+import { buildExpenseComparison, sumByCategory, splitIncomeByPerformance } from './balanceOverview'
 
 describe('売上ページの支出の並べ方', () => {
   it('項目名が同じものだけ横に並べ、まとまり（ライセンス・人件費・家賃…）の順に出す', () => {
@@ -51,5 +51,19 @@ describe('Square の項目を並べる', () => {
       [['なぞの項目', 5], ['制作費', 25], ['ライセンス購入', 7], ['カード手数料（Square）', 3], ['社員1', 300]],
     )
     expect(rows.map(r => r.category)).toEqual(['制作費・調整', '制作費', 'ライセンス料', 'ライセンス購入', 'GM報酬', '社員1', '家賃', 'なぞの項目', 'カード手数料（Square）'])
+  })
+})
+
+describe('実際の入金を公演と公演以外に分ける', () => {
+  it('Square の店の行は公演、BOOTH や他店のライセンス料は公演以外', () => {
+    const r = splitIncomeByPerformance([
+      { category: '大塚（Square）', amount: 1541700 },
+      { category: 'BOOTH', amount: 68904 },
+      { category: '他店のライセンス料', amount: 427000 },
+      { category: '高田馬場（Square）', amount: 1073300 },
+    ])
+    expect(r.performanceTotal).toBe(2615000)
+    expect(r.otherTotal).toBe(495904)
+    expect(r.other.map(row => row.category)).toEqual(['BOOTH', '他店のライセンス料'])
   })
 })

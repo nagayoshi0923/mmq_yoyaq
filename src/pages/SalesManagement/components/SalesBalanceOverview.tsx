@@ -11,7 +11,7 @@ import { formatJstYmd } from '@/utils/jstDate'
 import type { SalesData } from '@/types/sales'
 import { ActualExpensesDialog } from './ActualExpensesSection'
 import { isWholeMonths, monthsInRange } from '../utils/actualExpenses'
-import { EXPENSE_GROUPS, buildExpenseComparison, expenseGroupOf, orderByExpenseGroup, squareFirst, sumByCategory } from '../utils/balanceOverview'
+import { EXPENSE_GROUPS, buildExpenseComparison, expenseGroupOf, orderByExpenseGroup, splitIncomeByPerformance, sumByCategory } from '../utils/balanceOverview'
 
 const yenFormat = new Intl.NumberFormat('ja-JP', { maximumFractionDigits: 0 })
 const yen = (amount: number) => `¥${yenFormat.format(Math.round(amount))}`
@@ -134,6 +134,7 @@ export const SalesBalanceOverview: React.FC<SalesBalanceOverviewProps> = ({
   const missingIncome = months.filter(month => !enteredMonths(incomeRows).has(month))
   const missingExpense = months.filter(month => !enteredMonths(expenseRows).has(month))
   const actualIncome = incomeRows.reduce((sum, row) => sum + row.amount, 0)
+  const incomeSplit = splitIncomeByPerformance(incomeRows)
   const actualExpense = expenseRows.reduce((sum, row) => sum + row.amount, 0)
   const incomeComplete = incomeRows.length > 0 && missingIncome.length === 0
   const expenseComplete = expenseRows.length > 0 && missingExpense.length === 0
@@ -196,7 +197,13 @@ export const SalesBalanceOverview: React.FC<SalesBalanceOverviewProps> = ({
                 <p className="text-xs text-muted-foreground">まだ入力されていません（Squareの売上やBOOTHなどの入金を月ごとに入れます）</p>
               ) : (
                 <div className="text-sm divide-y divide-border/50">
-                  {squareFirst(sumByCategory(incomeRows)).map(([category, amount]) => <Row key={category} label={category} value={yen(amount)} />)}
+                  {sumByCategory(incomeSplit.performance).map(([category, amount]) => <Row key={category} label={category} value={yen(amount)} />)}
+                  {incomeSplit.other.length > 0 && (
+                    <>
+                      <p className="pt-2 pb-0.5 text-xs text-muted-foreground">公演以外の入金</p>
+                      {sumByCategory(incomeSplit.other).map(([category, amount]) => <Row key={category} label={category} value={yen(amount)} />)}
+                    </>
+                  )}
                   <Row label="実際の入金の合計（これが収入）" value={yen(actualIncome)} strong />
                 </div>
               )}
@@ -218,7 +225,14 @@ export const SalesBalanceOverview: React.FC<SalesBalanceOverviewProps> = ({
               {adjustmentIncome > 0 && <Row label="調整の収入" value={yen(adjustmentIncome)} />}
               {/* 「合計」が2つ並ぶと紛らわしい（えいきち 12/30「合計ってどっちが合計」）。計算上は参考の数字として出す */}
               {(adjustmentIncome > 0 || !showActualNumbers || franchise) && <Row label={showActualNumbers ? '計算上の売上（参考）' : '合計'} value={yen(revenue)} strong={!showActualNumbers} muted={showActualNumbers} />}
+              {/* 計算上の売上は公演だけなので、差は「公演以外の入金」と「公演の入金どうしの差」に分けて出す */}
               {showActualNumbers && incomeComplete && <Row label="実際の入金との差" value={signedYen(actualIncome - revenue)} muted />}
+              {showActualNumbers && incomeComplete && incomeSplit.otherTotal !== 0 && (
+                <>
+                  <Row label="　うち公演以外の入金（BOOTH・他店のライセンス料など）" value={signedYen(incomeSplit.otherTotal)} muted />
+                  <Row label="　うち公演の入金（Square）と計算上の差" value={signedYen(incomeSplit.performanceTotal - revenue)} muted />
+                </>
+              )}
             </div>
           </div>
         </ColumnCard>
