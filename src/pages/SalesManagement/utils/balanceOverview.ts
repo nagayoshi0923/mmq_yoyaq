@@ -45,38 +45,48 @@ export const squareFirst = <T,>(rows: Array<[string, T]>): Array<[string, T]> =>
   [...rows.filter(([category]) => isSquareCategory(category)), ...rows.filter(([category]) => !isSquareCategory(category))]
 
 /**
- * 支出の表のまとまり（えいきち 12/30「制作費って大事な項目だからちゃんと分けて」「色を入れて」）。
- * 色は仕分け表と同じ: 制作費=オレンジ、ライセンス=紫、人件費=青、家賃・光熱費=緑。
- * 知らない名前は「その他」に入る（表から消えない・合計から漏れない）。
+ * 支出の表のまとまりと並び（えいきち 12/30「支出、近い項目ごとに並ぶようにして」「MMQにも反映して、並び替えも」。
+ * バックオフィスの仕分け表と同じ8つの順）。金額順ではなく、まとまりの中も下の names の順に並べる。
+ * 知らない名前は合う言葉のまとまり、無ければ「その他」に入る（表から消えない・合計から漏れない）。
+ * 制作費は大事な項目なので、作品のまとまりの中でオレンジにして合計を出す（えいきち「制作費って大事な項目だからちゃんと分けて」「色を入れて」）。
  */
 export interface ExpenseGroup {
-  key: 'production' | 'license' | 'people' | 'place' | 'other' | 'square'
+  key: 'people' | 'works' | 'store' | 'shopping' | 'service' | 'fee' | 'other' | 'repay'
   label: string
   dotClass: string
-  rowClass: string
+  /** まとまりの中の並び（この名前の順。ない名前は後ろ） */
+  names: string[]
+  /** names に無い名前をこのまとまりに入れる言葉 */
+  match?: RegExp
 }
 export const EXPENSE_GROUPS: ExpenseGroup[] = [
-  { key: 'production', label: '制作費', dotClass: 'bg-orange-500', rowClass: 'bg-orange-50 dark:bg-orange-950/30' },
-  { key: 'license', label: 'ライセンス', dotClass: 'bg-purple-500', rowClass: '' },
-  { key: 'people', label: '人件費', dotClass: 'bg-blue-500', rowClass: '' },
-  { key: 'place', label: '家賃・光熱費', dotClass: 'bg-green-600', rowClass: '' },
-  { key: 'other', label: 'その他', dotClass: 'bg-muted-foreground/40', rowClass: '' },
-  { key: 'square', label: 'Square（売上から天引き・銀行の出金ではない）', dotClass: 'bg-muted-foreground', rowClass: '' },
+  { key: 'people', label: '人件費', dotClass: 'bg-blue-500', names: ['社員1', '社員2', '社員3', 'GM報酬'], match: /GM報酬|社員|給与|人件費/ },
+  { key: 'works', label: '作品', dotClass: 'bg-purple-500', names: ['ライセンス料', 'ライセンス購入', '制作費', '制作費・調整', '印刷', '仕入れ'], match: /ライセンス|制作|印刷|仕入|FC料金/ },
+  { key: 'store', label: '店舗', dotClass: 'bg-green-600', names: ['家賃', '水道光熱費', '通信費', '大宮店の月次清算'], match: /家賃|光熱|電気|ガス|水道|通信|月次清算|フランチャイズ店/ },
+  { key: 'shopping', label: '買い物など', dotClass: 'bg-amber-400', names: ['備品・消耗品', '生活用品・食品', '雑費', '出張費'], match: /備品|消耗品|生活用品|雑費|出張/ },
+  { key: 'service', label: 'サービス', dotClass: 'bg-sky-400', names: ['ソフト・サービス', 'サブスク', '税理士報酬'], match: /ソフト|サブスク|税理士/ },
+  { key: 'fee', label: '手数料（カード手数料は売上から天引き・銀行の出金ではない）', dotClass: 'bg-slate-400', names: ['カード手数料（Square）', '手数料'], match: /手数料/ },
+  { key: 'other', label: 'その他', dotClass: 'bg-muted-foreground/40', names: ['現金引き出し', 'その他'] },
+  { key: 'repay', label: '返済（Square資金調達の返済は売上から天引き・銀行の出金ではない）', dotClass: 'bg-rose-400', names: ['Square資金調達の返済', '事業者返済', '借入金の返済'], match: /返済/ },
 ]
 
+/** 制作費の行（作品のまとまりの中でオレンジにして合計を出す） */
+export const isProductionCategory = (category: string) => /制作/.test(category)
+export const PRODUCTION_ROW_CLASS = 'bg-orange-50 dark:bg-orange-950/30'
+
 export function expenseGroupOf(category: string): ExpenseGroup {
-  const key: ExpenseGroup['key'] = isSquareCategory(category) ? 'square'
-    : /ライセンス/.test(category) ? 'license'
-    : /制作/.test(category) ? 'production'
-    : /GM報酬|社員|給与|人件費/.test(category) ? 'people'
-    : /家賃|光熱|電気|ガス|水道|通信/.test(category) ? 'place'
-    : 'other'
-  return EXPENSE_GROUPS.find(group => group.key === key)!
+  return EXPENSE_GROUPS.find(group => group.names.includes(category))
+    ?? EXPENSE_GROUPS.find(group => group.match?.test(category))
+    ?? EXPENSE_GROUPS.find(group => group.key === 'other')!
 }
 
-/** まとまりの順に並べ替える（まとまりの中の順は変えない） */
+/** まとまりの順、まとまりの中は names の順（ない名前は元の順のまま後ろ）に並べ替える */
 export const orderByExpenseGroup = <T extends { category: string }>(rows: T[]): T[] =>
-  EXPENSE_GROUPS.flatMap(group => rows.filter(row => expenseGroupOf(row.category).key === group.key))
+  EXPENSE_GROUPS.flatMap(group => {
+    const inGroup = rows.filter(row => expenseGroupOf(row.category).key === group.key)
+    const rank = (category: string) => { const i = group.names.indexOf(category); return i < 0 ? group.names.length : i }
+    return inGroup.map((row, index) => ({ row, index })).sort((a, b) => rank(a.row.category) - rank(b.row.category) || a.index - b.index).map(({ row }) => row)
+  })
 
 export const groupCalcItems = (calcItems: Array<[string, number]>): Array<[string, number]> => {
   const grouped = new Map<string, number>()
