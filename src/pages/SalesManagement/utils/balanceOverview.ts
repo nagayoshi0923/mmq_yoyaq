@@ -57,6 +57,11 @@ export const EXPENSE_SECTIONS: Array<{ key: ExpenseSection; label: string }> = [
   { key: 'variable', label: '変動費（固定費以外）' },
   { key: 'main', label: '固定費（公演のライセンス・GM報酬・社員・家賃・水道光熱費・通信費）' },
 ]
+/** 変動費と固定費の色（えいきち 12/31「変動費固定費でカードの色分けて、支出内でもどこまでが変動費なのかわかりやすく」） */
+export const EXPENSE_SECTION_STYLE: Record<ExpenseSection, { card: string; band: string; edge: string }> = {
+  variable: { card: 'border-teal-300 bg-teal-50 dark:border-teal-800 dark:bg-teal-950/30', band: 'bg-teal-100 text-teal-900 dark:bg-teal-900/40 dark:text-teal-100', edge: 'border-teal-400 dark:border-teal-700' },
+  main: { card: 'border-indigo-300 bg-indigo-50 dark:border-indigo-800 dark:bg-indigo-950/30', band: 'bg-indigo-100 text-indigo-900 dark:bg-indigo-900/40 dark:text-indigo-100', edge: 'border-indigo-400 dark:border-indigo-700' },
+}
 export interface ExpenseGroup {
   key: 'license' | 'licenseOther' | 'people' | 'rent' | 'production' | 'works' | 'store' | 'utilities' | 'shopping' | 'service' | 'fee' | 'other' | 'repay'
   section: ExpenseSection

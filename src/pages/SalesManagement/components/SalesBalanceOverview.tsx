@@ -11,7 +11,7 @@ import { formatJstYmd } from '@/utils/jstDate'
 import type { SalesData } from '@/types/sales'
 import { ActualExpensesDialog } from './ActualExpensesSection'
 import { isWholeMonths, monthsInRange } from '../utils/actualExpenses'
-import { EXPENSE_GROUPS, EXPENSE_SECTIONS, PRODUCTION_ROW_CLASS, buildExpenseComparison, expenseGroupOf, isProductionCategory, orderByExpenseGroup, splitIncomeByPerformance, sumByCategory } from '../utils/balanceOverview'
+import { EXPENSE_GROUPS, EXPENSE_SECTIONS, EXPENSE_SECTION_STYLE, PRODUCTION_ROW_CLASS, buildExpenseComparison, expenseGroupOf, isProductionCategory, orderByExpenseGroup, splitIncomeByPerformance, sumByCategory } from '../utils/balanceOverview'
 
 const yenFormat = new Intl.NumberFormat('ja-JP', { maximumFractionDigits: 0 })
 const yen = (amount: number) => `¥${yenFormat.format(Math.round(amount))}`
@@ -270,8 +270,8 @@ export const SalesBalanceOverview: React.FC<SalesBalanceOverviewProps> = ({
               return (
                 <div className="grid grid-cols-2 gap-2 pb-1">
                   {totals.map(item => (
-                    <div key={item.key} className="rounded-md border bg-muted/40 px-3 py-2">
-                      <div className="text-xs text-muted-foreground">{item.name}</div>
+                    <div key={item.key} className={`rounded-md border px-3 py-2 ${EXPENSE_SECTION_STYLE[item.key].card}`}>
+                      <div className="text-xs font-medium">{item.name}</div>
                       <div className="text-base font-semibold tabular-nums">{yen(showActualNumbers ? item.actual : item.calc)}</div>
                     </div>
                   ))}
@@ -300,8 +300,8 @@ export const SalesBalanceOverview: React.FC<SalesBalanceOverviewProps> = ({
                       const sectionCalc = sum(sectionRows, 'calc')
                       return (
                         <React.Fragment key={section.key}>
-                          <tr className="border-t">
-                            <td colSpan={cols} className="pt-3 pb-0.5 text-sm font-semibold">{section.label}</td>
+                          <tr className={`border-t-2 ${EXPENSE_SECTION_STYLE[section.key].edge} ${EXPENSE_SECTION_STYLE[section.key].band}`}>
+                            <td colSpan={cols} className="py-1.5 px-2 text-sm font-semibold">{section.label}</td>
                           </tr>
                     {EXPENSE_GROUPS.filter(group => group.section === section.key).map(group => {
                       const groupRows = tableRows.filter(row => expenseGroupOf(row.category).key === group.key)
@@ -343,8 +343,8 @@ export const SalesBalanceOverview: React.FC<SalesBalanceOverviewProps> = ({
                         </React.Fragment>
                       )
                     })}
-                          <tr className="font-semibold">
-                            <td className="py-1 pr-2 pl-3.5">{section.key === 'main' ? '固定費の合計' : '変動費の合計'}</td>
+                          <tr className={`font-semibold border-b-2 ${EXPENSE_SECTION_STYLE[section.key].edge} ${EXPENSE_SECTION_STYLE[section.key].band}`}>
+                            <td className="py-1.5 pr-2 pl-2">{section.key === 'main' ? '固定費の合計' : '変動費の合計'}</td>
                             <td className="py-1 pl-2 text-right tabular-nums whitespace-nowrap">{yen(showActualNumbers ? sectionActual : sectionCalc)}</td>
                           </tr>
                         </React.Fragment>
