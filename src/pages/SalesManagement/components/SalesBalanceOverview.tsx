@@ -26,6 +26,8 @@ interface SalesBalanceOverviewProps {
   /** 収支の比較用のフランチャイズ店の分（実際の入金に入っているので、計算上にも足して比べる） */
   franchiseSalesData?: SalesData | null
   franchiseStoreNames?: string[]
+  /** 前の月の公演から計算したライセンス料（1か月だけ見ているとき） */
+  prevMonthLicenseCost?: number | null
   dateRange: { startDate: string; endDate: string }
   /** 実際の入金・支出（組織の管理者だけ）を出すか。FC専用の画面では出さない */
   showActual: boolean
@@ -68,7 +70,7 @@ const SubHeading: React.FC<{ children: React.ReactNode; action?: React.ReactNode
  * 今日以降の公演は下の「見込み」に分け、粗利にも実績にも入れない。
  */
 export const SalesBalanceOverview: React.FC<SalesBalanceOverviewProps> = ({
-  salesData, franchiseSalesData, franchiseStoreNames = [], dateRange, showActual, isStoreFiltered, onProductionCostClick, onProductionCostEdit, onAdjustmentEdit,
+  salesData, franchiseSalesData, franchiseStoreNames = [], prevMonthLicenseCost = null, dateRange, showActual, isStoreFiltered, onProductionCostClick, onProductionCostEdit, onAdjustmentEdit,
 }) => {
   const { startDate, endDate } = dateRange
   const months = useMemo(() => monthsInRange(startDate, endDate), [startDate, endDate])
@@ -308,13 +310,35 @@ export const SalesBalanceOverview: React.FC<SalesBalanceOverviewProps> = ({
                               </React.Fragment>
                             )
                           })}
-                          {group.key === 'license' && showActualNumbers && (
-                            <tr>
-                              <td colSpan={cols} className="pb-2 pl-3.5 pr-2 text-xs text-muted-foreground leading-relaxed">
-                                実際と計算上がずれる理由：①実際は公演の翌月に払うので、この月の実際はおもに前の月の公演の分（計算上はこの月の公演の分）。②実際の支払いには、他店の分・BOOTHやグッズの分・イベントの分なども入る（「ライセンス料（他店の分）」などに分けた行は変動費に出ます）。③それでも残る差の理由は、まだ確かめていません。
-                              </td>
-                            </tr>
-                          )}
+                          {group.key === 'license' && showActualNumbers && (() => {
+                            // ライセンス料の実際と計算上の差の内訳（えいきち 12/30「なんでMMQ計算とずれるのか」「それを書かないとだめ」「この金額分」）
+                            const calcLicense = calcItems.find(([category]) => category === 'ライセンス料')?.[1] ?? 0
+                            const licenseRows = sumByCategory(expenseRows.filter(row => row.category.startsWith('ライセンス料')))
+                            const actualLicense = licenseRows.reduce((total, [, amount]) => total + amount, 0)
+                            const otherRows = licenseRows.filter(([category]) => category !== 'ライセンス料')
+                            const diff = actualLicense - calcLicense
+                            const shift = prevMonthLicenseCost != null ? prevMonthLicenseCost - calcLicense : null
+                            const rest = diff - otherRows.reduce((total, [, amount]) => total + amount, 0) - (shift ?? 0)
+                            return (
+                              <tr>
+                                <td colSpan={cols} className="pb-2 pl-3.5 pr-2 text-xs text-muted-foreground leading-relaxed">
+                                  {licenseRows.length > 0 && expenseComplete && (
+                                    <div className="mb-1 space-y-0.5">
+                                      <div className="flex justify-between gap-2"><span>ライセンス料の実際と計算上の差</span><span className="tabular-nums">{signedYen(diff)}</span></div>
+                                      {otherRows.map(([category, amount]) => (
+                                        <div key={category} className="flex justify-between gap-2 pl-3"><span>{category.replace(/^ライセンス料/, '')}</span><span className="tabular-nums">{signedYen(amount)}</span></div>
+                                      ))}
+                                      {shift != null && (
+                                        <div className="flex justify-between gap-2 pl-3"><span>支払いの月のずれ（前の月の公演の分 {yen(prevMonthLicenseCost!)} − この月の公演の分 {yen(calcLicense)}）</span><span className="tabular-nums">{signedYen(shift)}</span></div>
+                                      )}
+                                      <div className="flex justify-between gap-2 pl-3"><span>残り（理由は未確認）</span><span className="tabular-nums">{signedYen(rest)}</span></div>
+                                    </div>
+                                  )}
+                                  ずれる理由：実際は公演の翌月に払うので、この月の実際はおもに前の月の公演の分です。実際の支払いには他店の分・BOOTHやグッズの分なども入り、「ライセンス料（他店の分）」などに分けた行は変動費に出ます。計算上には大宮店の公演の分も入っています。
+                                </td>
+                              </tr>
+                            )
+                          })()}
                         </React.Fragment>
                       )
                     })}
