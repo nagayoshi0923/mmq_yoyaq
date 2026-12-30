@@ -301,7 +301,7 @@ export const SalesBalanceOverview: React.FC<SalesBalanceOverviewProps> = ({
                         // 変動費・固定費をそれぞれ枠で囲む（えいきち 12/31「ここまで全部枠で囲って」）。枠の間は空白の行であける
                         <React.Fragment key={section.key}>
                         {section.key !== EXPENSE_SECTIONS[0].key && <tbody aria-hidden="true"><tr><td colSpan={cols} className="h-3" /></tr></tbody>}
-                        <tbody className={`divide-y divide-border/50 border-2 ${EXPENSE_SECTION_STYLE[section.key].edge}`}>
+                        <tbody className={`divide-y divide-border/50 border-2 ${EXPENSE_SECTION_STYLE[section.key].edge} ${EXPENSE_SECTION_STYLE[section.key].body}`}>
                           <tr className={EXPENSE_SECTION_STYLE[section.key].band}>
                             <td colSpan={cols} className="py-1.5 px-2 text-sm font-semibold">{section.label}</td>
                           </tr>
