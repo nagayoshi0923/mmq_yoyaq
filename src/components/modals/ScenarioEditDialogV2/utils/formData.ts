@@ -254,3 +254,38 @@ export function scenarioToFormData(scenario: Scenario): ScenarioFormData {
     characters: [],  // organization_scenariosから後で取得
   }
 }
+
+/** 通常公演の参加費（料金タブの「通常公演」行）。未設定なら null */
+export function normalParticipationFee(formData: ScenarioFormData): number | null {
+  const normal = formData.participation_costs?.find(c => c.time_slot === 'normal')
+  return normal && typeof normal.amount === 'number' && Number.isFinite(normal.amount) ? normal.amount : null
+}
+
+/** 通常公演の参加費を書き換える（行が無ければ足す）。0円（無料）も入れられる */
+export function withNormalParticipationFee(formData: ScenarioFormData, amount: number | null): ScenarioFormData {
+  const costs = [...(formData.participation_costs || [])]
+  const index = costs.findIndex(c => c.time_slot === 'normal')
+  if (amount === null) {
+    return { ...formData, participation_costs: index >= 0 ? costs.filter((_, i) => i !== index) : costs }
+  }
+  if (index >= 0) costs[index] = { ...costs[index], amount }
+  else costs.unshift({ time_slot: 'normal', amount, type: 'fixed' })
+  return { ...formData, participation_costs: costs, participation_fee: amount }
+}
+
+/**
+ * 作品を作るのに要る項目のうち、まだ入っていないものの名前（基本情報タブに集めてある）。
+ * 空なら自動保存してよい。
+ */
+export function missingRequiredScenarioFields(formData: ScenarioFormData): string[] {
+  const missing: string[] = []
+  if (!formData.title?.trim()) missing.push('タイトル')
+  if (!formData.author?.trim()) missing.push('作者')
+  if (!formData.duration || formData.duration <= 0) missing.push('所要時間')
+  const min = formData.player_count_min
+  const max = formData.player_count_max
+  if (!min || min < 1 || !max || max < min) missing.push('プレイ人数')
+  const fee = normalParticipationFee(formData)
+  if (fee === null || fee < 0) missing.push('参加費')
+  return missing
+}

@@ -25,6 +25,9 @@ import type { Store } from '@/types'
 import { orgMasterApi } from '@/lib/api/orgMasterApi'
 import { getCurrentOrganizationId } from '@/lib/organization'
 import { useQueryClient } from '@tanstack/react-query'
+import { parseIntSafe } from '@/utils/number'
+import { ScenarioCategoryField } from './ScenarioCategoryField'
+import { missingRequiredScenarioFields, normalParticipationFee, withNormalParticipationFee } from '@/components/modals/ScenarioEditDialogV2/utils/formData'
 
 // 統一スタイル（コンパクト）
 const labelStyle = "text-xs font-medium mb-0.5 block"
@@ -46,6 +49,8 @@ export function BasicInfoSectionV2({ formData, setFormData, scenarioId, onDelete
   const [editingOldAuthorName, setEditingOldAuthorName] = useState<string | null>(null)
   const [stores, setStores] = useState<Store[]>([])
   const queryClient = useQueryClient()
+  const missing = missingRequiredScenarioFields(formData)
+  const normalFee = normalParticipationFee(formData)
   
   useEffect(() => {
     const loadStores = async () => {
@@ -169,6 +174,11 @@ export function BasicInfoSectionV2({ formData, setFormData, scenarioId, onDelete
         <p className="scenario-edit-card__title">
           <FileText className="h-3.5 w-3.5" />基本情報
         </p>
+        <p className="text-xs text-muted-foreground" role="status">
+          {missing.length === 0
+            ? '* の項目はそろっています。入力すると自動で保存されます。'
+            : `* は必須です。あと「${missing.join('」「')}」を入れると自動で保存されます。`}
+        </p>
 
         {/* 画像 + 管理作品 */}
         <div className="flex items-start gap-3">
@@ -241,6 +251,59 @@ export function BasicInfoSectionV2({ formData, setFormData, scenarioId, onDelete
               closeOnSelect={true} />
           </div>
         </div>
+
+        {/* 所要時間 */}
+        <div className="flex items-center gap-3">
+          <span className="text-xs text-muted-foreground w-[72px] shrink-0 text-right">所要時間 *</span>
+          <div className="flex items-center gap-2 flex-1">
+            <div className="relative w-24">
+              <Input id="duration" type="text" inputMode="numeric"
+                value={formData.duration === 0 ? '' : String(formData.duration ?? '')}
+                onChange={(e) => { const val = e.target.value.replace(/[^0-9]/g, ''); setFormData(prev => ({ ...prev, duration: val === '' ? 0 : parseInt(val, 10) })) }}
+                className="h-7 text-xs pr-7" />
+              <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">分</span>
+            </div>
+            <span className="text-xs text-muted-foreground">平日</span>
+            <div className="relative w-24">
+              <Input id="weekend_duration" type="number" min="30" max="480"
+                value={formData.weekend_duration ?? ''}
+                onChange={(e) => setFormData(prev => ({ ...prev, weekend_duration: e.target.value ? parseInt(e.target.value) : null }))}
+                placeholder="同じ" className="h-7 text-xs pr-7" />
+              <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">分</span>
+            </div>
+            <span className="text-xs text-muted-foreground">土日祝</span>
+          </div>
+        </div>
+
+        {/* プレイ人数 */}
+        <div className="flex items-center gap-3">
+          <span className="text-xs text-muted-foreground w-[72px] shrink-0 text-right">プレイ人数 *</span>
+          <div className="flex items-center gap-2">
+            <Input id="player_count_min" type="number" min="1" max="20" value={formData.player_count_min}
+              onChange={(e) => setFormData(prev => ({ ...prev, player_count_min: parseIntSafe(e.target.value, 4) }))}
+              className="h-7 text-xs w-14" />
+            <span className="text-xs text-muted-foreground">〜</span>
+            <Input id="player_count_max" type="number" min="1" max="20" value={formData.player_count_max}
+              onChange={(e) => setFormData(prev => ({ ...prev, player_count_max: parseIntSafe(e.target.value, 8) }))}
+              className="h-7 text-xs w-14" />
+            <span className="text-xs text-muted-foreground">人</span>
+          </div>
+        </div>
+
+        {/* 参加費（通常公演）。細かい料金は「料金」タブ */}
+        <div className="flex items-center gap-3">
+          <span className="text-xs text-muted-foreground w-[72px] shrink-0 text-right">参加費 *</span>
+          <div className="relative w-28">
+            <Input id="normal_participation_fee" type="text" inputMode="numeric"
+              value={normalFee === null ? '' : String(normalFee)}
+              onChange={(e) => { const val = e.target.value.replace(/[^0-9]/g, ''); setFormData(prev => withNormalParticipationFee(prev, val === '' ? null : parseInt(val, 10))) }}
+              placeholder="0で無料" className="h-7 text-xs pr-7" />
+            <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">円</span>
+          </div>
+          <span className="text-xs text-muted-foreground">1人あたり・通常公演（時間帯ごとの料金は「料金」タブ）</span>
+        </div>
+
+        <ScenarioCategoryField formData={formData} setFormData={setFormData} />
 
         {/* メール */}
         <div className="flex items-center gap-3">
@@ -407,7 +470,7 @@ export function BasicInfoSectionV2({ formData, setFormData, scenarioId, onDelete
         <div className="flex items-center gap-3">
           <span className="text-xs text-muted-foreground w-[88px] shrink-0 text-right">キット数</span>
           <div className="w-20">
-            <Select value={String(formData.kit_count || 1)} onValueChange={(value) => {
+            <Select value={String(formData.kit_count ?? 1)} onValueChange={(value) => {
               const kitCount = parseInt(value)
               setFormData(prev => {
                 let newCosts = [...prev.production_costs]

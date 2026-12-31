@@ -6,10 +6,9 @@ import { AppLayout } from '@/components/layout/AppLayout'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { HelpButton } from '@/components/ui/help-button'
 import type { Scenario } from '@/types'
-import { Plus, BookOpen, PartyPopper } from 'lucide-react'
+import { Plus, BookOpen } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { ScenarioEditDialogV2 } from '@/components/modals/ScenarioEditDialogV2'
-import { EventCreateDialog } from '@/components/modals/EventCreateDialog/EventCreateDialog'
 
 // 分離されたコンポーネント
 import { OrganizationScenarioList } from './components/OrganizationScenarioList'
@@ -39,7 +38,6 @@ export function ScenarioManagement() {
   // 編集モーダル状態
   const [editDialogOpen, setEditDialogOpen] = useState(false)
   // 作品ではないイベント（無料会・交流会など）の短い作成画面
-  const [eventDialogOpen, setEventDialogOpen] = useState(false)
   const [editingScenarioId, setEditingScenarioId] = useState<string | null>(null)
 
   // 旧ルート（/scenarios/edit/:id）などからの受け口: ?edit=<scenarioId|new>
@@ -196,11 +194,6 @@ export function ScenarioManagement() {
                       s.participation_fee?.toString() || '3000'
                     ]}
                   />
-                  <Button onClick={() => setEventDialogOpen(true)} size="sm" variant="outline" title="無料会・交流会など、作品ではない催しを作る">
-                    <PartyPopper className="mr-1 h-4 w-4" />
-                    <span className="hidden sm:inline">新規イベント</span>
-                    <span className="sm:hidden">イベント</span>
-                  </Button>
                   <Button onClick={handleNewScenario} size="sm">
                     <Plus className="mr-1 h-4 w-4" />
                     <span className="hidden sm:inline">新規シナリオ</span>
@@ -217,8 +210,6 @@ export function ScenarioManagement() {
             canEdit={canEditScenarios}
           />
         </div>
-
-        <EventCreateDialog open={eventDialogOpen} onClose={() => setEventDialogOpen(false)} />
 
         {/* シナリオ編集ダイアログ */}
         <ScenarioEditDialogV2

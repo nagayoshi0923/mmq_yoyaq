@@ -42,3 +42,18 @@ describe('作品編集の入力欄の値', () => {
     expect(f.characters).toEqual([])
   })
 })
+
+describe('作品の必須項目（基本情報に集めた分）', () => {
+  it('新規の初期値ではタイトルと作者だけが足りない', async () => {
+    const { newScenarioFormData, missingRequiredScenarioFields } = await import('./formData')
+    expect(missingRequiredScenarioFields(newScenarioFormData())).toEqual(['タイトル', '作者'])
+  })
+  it('人数の上下が逆・所要時間0・参加費の行なしは足りない扱い、参加費0円（無料）は入っている扱い', async () => {
+    const { newScenarioFormData, missingRequiredScenarioFields, withNormalParticipationFee } = await import('./formData')
+    const base = { ...newScenarioFormData(), title: '体験会', author: '店' }
+    expect(missingRequiredScenarioFields({ ...base, duration: 0, player_count_min: 6, player_count_max: 4, participation_costs: [] })).toEqual(['所要時間', 'プレイ人数', '参加費'])
+    const free = withNormalParticipationFee(base, 0)
+    expect(missingRequiredScenarioFields(free)).toEqual([])
+    expect(free.participation_fee).toBe(0)
+  })
+})

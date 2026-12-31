@@ -632,7 +632,10 @@ export function useEventSave({
             store_id: performanceData.venue, // 店舗移動用（store_id）
             venue: storeName, // 店舗名
             scenario: performanceData.scenario,
-            scenario_master_id: scenarioId ?? undefined,
+            // シナリオを外した（空）ときは紐付けも消す。undefined だと送られず、元の作品が残って再表示で戻っていた
+            ...(performanceData.scenario
+              ? { scenario_master_id: scenarioId ?? undefined }
+              : { scenario_master_id: null, organization_scenario_id: null }),
             category: performanceData.category,
             start_time: performanceData.start_time,
             end_time: performanceData.end_time,

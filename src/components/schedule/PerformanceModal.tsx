@@ -501,7 +501,8 @@ export function PerformanceModal({
   const applyScenarioChange = (scenarioTitle: string) => {
     const selectedScenario = scenarios.find(s => s.title === scenarioTitle)
     if (!selectedScenario) {
-      setFormData((prev: EventFormData) => ({ ...prev, scenario: scenarioTitle }))
+      // ×で外したとき（空）は作品の紐付けも外す。残すと保存後に元の作品へ戻る（2027-01-01 えいきち報告）
+      setFormData((prev: EventFormData) => ({ ...prev, scenario: scenarioTitle, ...(scenarioTitle ? {} : { scenario_master_id: undefined }) }))
       return
     }
     const preparation = resolvePreparation({ storeId: formData.venue, scenarioId: selectedScenario.id, eventId: mode === 'edit' ? event?.id : undefined })

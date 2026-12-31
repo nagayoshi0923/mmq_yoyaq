@@ -37,7 +37,8 @@ export function buildScenarioSaveData(formData: ScenarioFormData, resolvedTitle:
     male_count: formData.male_count ?? null,
     female_count: formData.female_count ?? null,
     other_count: formData.other_count ?? null,
-    participation_fee: normalParticipationCost?.amount || formData.participation_fee || 3000,
+    // 通常公演の行があればその額（0円＝無料も含む）。0 を || で 3000 に戻していた（2027-01-01）
+    participation_fee: normalParticipationCost ? normalParticipationCost.amount : (formData.participation_fee ?? 3000),
     // 参加費設定（時間帯別料金）を保存
     participation_costs: formData.participation_costs || [],
     license_amount: (normalLicenseReward?.amount ?? formData.license_amount ?? 0),

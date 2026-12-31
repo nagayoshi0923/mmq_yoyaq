@@ -107,6 +107,11 @@ describe('公演保存後の通知結果', () => {
     await act(async () => { await result.current.handleSavePerformance({ ...data, id: 'event', category: 'private', reservation_id: 'r' }) })
     expect(mocks.success).toHaveBeenCalledWith('保存しました'); expect(mocks.warning).not.toHaveBeenCalled()
   })
+  it('編集でシナリオを外して保存すると、作品の紐付けも消す（×で外しても戻る件、2027-01-01）', async () => {
+    mode = 'edit'; const { result } = await setup()
+    await act(async () => { await result.current.handleSavePerformance({ ...data, id: 'event', scenario: '', scenario_master_id: 'old-master' }) })
+    expect(mocks.update).toHaveBeenCalledWith('event', expect.objectContaining({ scenario: '', scenario_master_id: null, organization_scenario_id: null }))
+  })
   it('公演保存失敗時は通知せず保存失敗を返す', async () => {
     mode = 'edit'; mocks.update.mockRejectedValueOnce(Error('save failed'))
     const { result } = await setup()
