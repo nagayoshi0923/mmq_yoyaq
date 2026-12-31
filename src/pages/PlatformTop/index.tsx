@@ -39,7 +39,7 @@ import { useScenarioMarks } from '@/components/public-top/useScenarioMarks'
 import { indexUpcoming, type ScenarioCardData, type ScenarioCardMeta, type ScenarioCardSource } from '@/components/public-top/scenarioCards'
 import { TopHero } from '@/components/public-top/TopHero'
 import { FeaturedHero } from '@/components/public-top/FeaturedHero'
-import { FEATURED_AUTO_ORG_SLUGS, pickFeaturedHero } from '@/components/public-top/featuredHero'
+import { FEATURED_AUTO_ORG_SLUGS, featuredPerformancesForArea, pickFeaturedHero } from '@/components/public-top/featuredHero'
 import { TopSection } from '@/components/public-top/TopSection'
 import { shortPrefecture } from '@/lib/publicStoreName'
 import { usePerformanceSearchParams } from '@/components/public-top/usePerformanceSearchParams'
@@ -219,16 +219,18 @@ export function PlatformTop() {
   }, [navigate])
 
   // いちばん上の大きな作品画像: 承認なしで入れ替えてよい組織（本店）の作品から週1回（月曜）自動で選ぶ（えいきち 2026-12-26・12-29）
+  // エリアを選んだときは、そのエリアで空席のある公演がある作品だけにし、「次の公演」もそのエリアの公演にする
+  // （えいきち 2026-12-31「きりかえて」）。そのエリアに出せる作品が無ければ画像の欄ごと出さない。
   const featured = useMemo(() => {
     const allowed = new Set(organizations.filter((o) => FEATURED_AUTO_ORG_SLUGS.includes(o.slug)).map((o) => o.id))
     return pickFeaturedHero({
       scenarios: data?.scenarios ?? [],
-      performances: performances.filter((p) => isBookableNow(p, nowMs)),
+      performances: featuredPerformancesForArea(performances, search.area).filter((p) => isBookableNow(p, nowMs)),
       allowedOrganizationIds: allowed,
       today,
       pathOf: (s) => `/scenario/${encodeURIComponent(s.slug)}`,
     })
-  }, [organizations, data, performances, nowMs, today])
+  }, [organizations, data, performances, nowMs, today, search.area])
   const featuredLoading = isLoading && !data
 
   const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })

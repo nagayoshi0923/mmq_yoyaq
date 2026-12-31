@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { PublicPerformance } from '@/lib/publicPerformanceSearch'
 import type { PlatformScenario } from '@/pages/PlatformTop/hooks/platformTopData'
-import { pickFeaturedHero, weekStartJst, weeklyOrder, resizedImageUrl, resizedSrcSet } from './featuredHero'
+import { featuredPerformancesForArea, pickFeaturedHero, weekStartJst, weeklyOrder, resizedImageUrl, resizedSrcSet } from './featuredHero'
 
 const HONTEN = 'org-honten'
 const SAPPORO = 'org-sapporo'
@@ -80,5 +80,31 @@ describe('端末の幅に合わせて縮めた画像', () => {
     expect(resizedImageUrl('https://example.com/a.jpg', 480)).toBe('https://example.com/a.jpg')
     expect(resizedSrcSet('https://x.supabase.co/storage/v1/object/public/key-visuals/a.jpg')).toContain('width=1920&quality=75 1920w')
     expect(resizedSrcSet('https://example.com/a.jpg')).toBeUndefined()
+  })
+})
+
+describe('大きな作品画像のエリアでの切り替え', () => {
+  const performances = [
+    perf('tokyo', { prefecture: '東京都', store_name: '大塚店' }),
+    perf('saitama', { prefecture: '埼玉県', store_name: '大宮店' }),
+    perf('both', { prefecture: '東京都', date: '2026-12-28', store_name: '大塚店' }),
+    perf('both', { prefecture: '埼玉県', date: '2027-01-05', store_name: '大宮店' }),
+  ]
+  const scenarios = [scenario('tokyo'), scenario('saitama'), scenario('both')]
+
+  it('エリアを選んでいないときは全部の公演から選ぶ', () => {
+    const items = pickFeaturedHero({ ...base, scenarios, performances: featuredPerformancesForArea(performances, null) })
+    expect(items.map((i) => i.scenarioId).sort()).toEqual(['both', 'saitama', 'tokyo'])
+  })
+
+  it('埼玉を選ぶと埼玉に公演がある作品だけになり、次の公演も埼玉の公演になる', () => {
+    const items = pickFeaturedHero({ ...base, scenarios, performances: featuredPerformancesForArea(performances, '埼玉県') })
+    expect(items.map((i) => i.scenarioId).sort()).toEqual(['both', 'saitama'])
+    expect(items.find((i) => i.scenarioId === 'both')?.next).toMatchObject({ date: '2027-01-05', storeName: '大宮店' })
+  })
+
+  it('本店の公演が無いエリア（北海道）では何も出さない（画像の欄ごと出ない）', () => {
+    const items = pickFeaturedHero({ ...base, scenarios, performances: featuredPerformancesForArea(performances, '北海道') })
+    expect(items).toEqual([])
   })
 })
