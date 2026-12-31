@@ -146,9 +146,23 @@ export const SalesBalanceOverview: React.FC<SalesBalanceOverviewProps> = ({
   const purchaseNotes = useMemo(() => {
     const map = new Map<string, string[]>()
     expenseRows.forEach(row => {
-      if (!/ライセンス.*購入|買取/.test(row.category) || !row.note) return
+      // ライセンス購入と制作費は、何の分か（作品名）を行の下に出す（えいきち 12/31「ライセンス購入は必ずタイトルも入れて」「この部分にタイトル載せてほしい」）
+      if (!/ライセンス.*購入|買取|制作/.test(row.category) || !row.note) return
       const text = row.note.replace(/^[^。]*途中の数字。/, '').trim()
-      if (text) map.set(row.category, [...(map.get(row.category) ?? []), text])
+      // 括弧の外の「。」で区切って1件ずつの行にする
+      const lines: string[] = []
+      let depth = 0
+      let current = ''
+      for (const char of text) {
+        if (char === '（' || char === '(') depth += 1
+        if ((char === '）' || char === ')') && depth > 0) depth -= 1
+        if (char === '。' && depth === 0) {
+          if (current.trim()) lines.push(current.trim())
+          current = ''
+        } else current += char
+      }
+      if (current.trim()) lines.push(current.trim())
+      if (lines.length > 0) map.set(row.category, [...(map.get(row.category) ?? []), ...lines])
     })
     return map
   }, [expenseRows])
