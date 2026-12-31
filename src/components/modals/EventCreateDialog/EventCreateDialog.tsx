@@ -14,7 +14,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Upload, X } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
-import { useOrganization, checkIsLicenseAdmin } from '@/hooks/useOrganization'
+import { useOrganization } from '@/hooks/useOrganization'
 import { useScenarioMutation } from '@/pages/ScenarioManagement/hooks/useScenarioQuery'
 import { buildOrgScenarioPayload, buildScenarioSaveData } from '@/components/modals/ScenarioEditDialogV2/utils/savePayload'
 import { upsertOrganizationScenario } from '@/components/modals/ScenarioEditDialogV2/utils/saveOrganizationScenario'
@@ -50,8 +50,9 @@ function EventCreateDialogBody({ onClose, onCreated }: Omit<Props, 'open'>) {
   const queryClient = useQueryClient()
   const scenarioMutation = useScenarioMutation()
   const { user } = useAuth()
-  const { organization, organizationId } = useOrganization()
-  const canApproveSelf = checkIsLicenseAdmin(user?.role, organizationId)
+  const { organization } = useOrganization()
+  // 承認の API はライセンス管理者（license_admin）だけを通す。店舗の管理者（admin）は申請まで
+  const canApproveSelf = user?.role === 'license_admin'
 
   const [draft, setDraft] = useState<EventDraft>({ ...DEFAULT_EVENT_INPUT })
   const [uploading, setUploading] = useState(false)
@@ -116,15 +117,16 @@ function EventCreateDialogBody({ onClose, onCreated }: Omit<Props, 'open'>) {
 
       // 予約サイトに出すには MMQ の承認が要る。申請までここで済ませ、運営（クインズワルツ）なら承認もする
       let approved = false
+      let submitted = false
       try {
         await scenarioMasterApi.publish(masterId)
+        submitted = true
         if (canApproveSelf) {
           await scenarioMasterApi.approve(masterId)
           approved = true
         }
       } catch (reviewErr) {
         logger.warn('イベントの申請・承認エラー（イベント自体は保存済み）:', reviewErr)
-        showToast.warning('イベントは保存しました', 'MMQへの申請ができませんでした。シナリオ管理の一覧の「申請」から申請してください')
       }
 
       await Promise.all([
@@ -132,12 +134,16 @@ function EventCreateDialogBody({ onClose, onCreated }: Omit<Props, 'open'>) {
         queryClient.invalidateQueries({ queryKey: ['org-scenarios-options'], refetchType: 'all' }),
         queryClient.invalidateQueries({ queryKey: ['scenarios'], refetchType: 'all' }),
       ])
-      showToast.success(
-        `「${formData.title}」を作りました`,
-        approved
-          ? '次はスケジュール管理で公演を追加し、このイベントを選んでください'
-          : 'MMQの確認が済むと予約サイトに出ます。そのあいだにスケジュール管理で日にちを入れられます',
-      )
+      if (!submitted) {
+        showToast.warning(`「${formData.title}」を作りました`, 'MMQへの申請ができませんでした。シナリオ管理の一覧の「マスタ承認」欄から申請してください')
+      } else {
+        showToast.success(
+          `「${formData.title}」を作りました`,
+          approved
+            ? '次はスケジュール管理で公演を追加し、このイベントを選んでください'
+            : 'MMQへ申請しました。承認されると予約サイトに出ます。そのあいだにスケジュール管理で日にちを入れられます',
+        )
+      }
       onCreated?.()
       onClose()
     } catch (err) {
@@ -216,7 +222,7 @@ function EventCreateDialogBody({ onClose, onCreated }: Omit<Props, 'open'>) {
             <p className="font-medium text-foreground">作ったあとの流れ</p>
             <p>1. スケジュール管理で日付と店舗のマスを押し、種類「オープン」で公演を追加して、このイベントを選ぶ</p>
             <p>2. 追加した公演のカードの「非公開」を押して「公開」にする</p>
-            {!canApproveSelf && <p>※ はじめて作ったイベントは、MMQの確認が済むまで予約サイトに出ません（申請はここで自動で行います）</p>}
+            {!canApproveSelf && <p>※ 作ったイベントは、MMQ運営の承認が済むまで予約サイトに出ません（申請はここで自動で行います）</p>}
           </div>
 
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
