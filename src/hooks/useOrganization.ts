@@ -104,8 +104,10 @@ export function useOrganization(): UseOrganizationResult {
     staleTime: 10 * 60 * 1000, // 10分間はfreshとみなす（再取得しない）
     gcTime: 30 * 60 * 1000, // 30分間メモリに保持
     // 通常はキャッシュを使うが、staff が null の場合は auth 一時失敗等の可能性があるので
-    // ページ遷移ごとに再取得して回復チャンスを作る
-    refetchOnMount: (query) => !query.state.data?.staff,
+    // ページ遷移ごとに再取得して回復チャンスを作る。
+    // true だと「古くなったときだけ」再取得になり、ログイン前に入った空の結果が 10 分残って
+    // ログイン直後の画面で組織が読めなかった（ダッシュボードの最初の手順が出ない、2026-12-31）。'always' で必ず取り直す
+    refetchOnMount: (query) => (query.state.data?.staff ? false : 'always'),
     refetchOnWindowFocus: false, // タブ復帰時も再取得しない
     retry: 1,
   })
