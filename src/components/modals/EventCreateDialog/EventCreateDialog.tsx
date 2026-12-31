@@ -175,9 +175,9 @@ function EventCreateDialogBody({ onClose, onCreated }: Omit<Props, 'open'>) {
             <Label>画像</Label>
             <div className="flex items-center gap-3">
               {draft.keyVisualUrl ? (
-                <div className="relative h-24 w-[68px] overflow-hidden rounded border bg-muted">
+                <div className="relative h-24 w-[68px] overflow-hidden rounded-md border bg-muted">
                   <img src={draft.keyVisualUrl} alt="" className="h-full w-full object-cover" />
-                  <button type="button" aria-label="画像を外す" className="absolute right-0.5 top-0.5 rounded bg-background/80 p-0.5" onClick={() => set('keyVisualUrl', '')}>
+                  <button type="button" aria-label="画像を外す" className="absolute right-0.5 top-0.5 rounded-sm bg-background/80 p-0.5" onClick={() => set('keyVisualUrl', '')}>
                     <X className="h-3 w-3" />
                   </button>
                 </div>
