@@ -19,7 +19,7 @@ import { invalidateAssignmentQueries } from '@/lib/queryInvalidation'
 // V2セクションコンポーネント（カード形式でレイアウト改善）
 import { ScenarioTabContent } from './ScenarioEditDialogV2/sections/ScenarioTabContent'
 import type { ScenarioFormData } from '@/components/modals/ScenarioEditDialogV2/types'
-import { initialScenarioFormData, newScenarioFormData, scenarioToFormData } from './ScenarioEditDialogV2/utils/formData'
+import { initialScenarioFormData, missingRequiredScenarioFields, newScenarioFormData, scenarioToFormData } from './ScenarioEditDialogV2/utils/formData'
 import { buildOrgScenarioPayload, buildScenarioSaveData, importedMasterIdForNewSave } from './ScenarioEditDialogV2/utils/savePayload'
 import { buildHeaderScenarioOptions, computeMasterDiffs, emptyScenarioStats, scenarioSaveErrorMessage } from './ScenarioEditDialogV2/utils/headerAndDiffs'
 import { useScenarioOrganizationNames } from './ScenarioEditDialogV2/useScenarioOrganizationNames'
@@ -64,6 +64,7 @@ const TABS = [
 
 type TabId = typeof TABS[number]['id']
 const TAB_IDS: readonly TabId[] = TABS.map((tab) => tab.id)
+const AUTO_SAVE_DELAY_MS = 1500
 
 // localStorageからタブを取得する関数
 const getSavedTab = (): TabId => {
@@ -100,6 +101,12 @@ function ScenarioEditDialogSession({ isOpen, onClose, scenarioId, onSaved, onSce
   }
 
   const [formData, setFormData] = useState<ScenarioFormData>(initialScenarioFormData)
+  // 入力欄からの変更だけを数える（読み込み時の setFormData は数えない）。増えたら少し待って自動保存する
+  const [editVersion, setEditVersion] = useState(0)
+  const editFormData: React.Dispatch<React.SetStateAction<ScenarioFormData>> = (update) => {
+    setEditVersion(v => v + 1)
+    setFormData(update)
+  }
   const [isScenarioLoaded, setIsScenarioLoaded] = useState<boolean>(!scenarioId) // 新規はloaded扱い
 
   const { data: scenarios = [], isPending: scenariosQueryPending } = useScenariosQuery()
@@ -207,7 +214,7 @@ function ScenarioEditDialogSession({ isOpen, onClose, scenarioId, onSaved, onSce
   const handleSyncFromMaster = () => {
     if (!masterData) return
     
-    setFormData(prev => ({
+    editFormData(prev => ({
       ...prev,
       title: masterData.title || prev.title,
       author: masterData.author || prev.author,
@@ -318,7 +325,7 @@ function ScenarioEditDialogSession({ isOpen, onClose, scenarioId, onSaved, onSce
     setSourceState({ stored: {}, baseline })
     setSourceResets({})
     setMasterData(master)
-    setFormData(prev => ({
+    editFormData(prev => ({
       ...prev,
       scenario_master_id: master.id,  // マスタIDを記録
       ...baseline,
@@ -480,8 +487,8 @@ function ScenarioEditDialogSession({ isOpen, onClose, scenarioId, onSaved, onSce
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, scenarioId, scenariosFingerprint, scenariosQueryPending, scenarios.length])
 
-  const handleSave = async (statusOverride?: 'available' | 'unavailable' | 'draft') => {
-    if (saveInFlight.current) return
+  const handleSave = async (statusOverride?: 'available' | 'unavailable' | 'draft', options: { auto?: boolean } = {}) => {
+    if (saveInFlight.current) return false
     // 新規作成後のIDがあれば編集モードとして扱う
     const effectiveScenarioId = scenarioId || createdScenarioId
 
@@ -507,6 +514,13 @@ function ScenarioEditDialogSession({ isOpen, onClose, scenarioId, onSaved, onSce
       showToast.warning('タイトルを入力してください')
       setActiveTab('basic')
       return
+    }
+    // 新しく作るときは、基本情報の必須項目がそろうまで作らない（あとで足りない作品が予約サイトに出ないように）
+    const missingForCreate = effectiveScenarioId ? [] : missingRequiredScenarioFields({ ...formData, title: resolvedTitle })
+    if (missingForCreate.length > 0) {
+      if (!options.auto) showToast.warning('必須項目が未入力です', `基本情報の「${missingForCreate.join('」「')}」を入力してください`)
+      setActiveTab('basic')
+      return false
     }
     if (resolvedTitle !== formData.title) {
       setFormData(prev => ({ ...prev, title: resolvedTitle }))
@@ -596,7 +610,8 @@ function ScenarioEditDialogSession({ isOpen, onClose, scenarioId, onSaved, onSce
         setCreatedScenarioId(targetScenarioId)
         logger.log('🔄 新規作成完了: 内部IDを追跡', targetScenarioId)
         // 親コンポーネントにも通知（対応している場合）
-        if (onScenarioChange) {
+        // 自動保存では親へ知らせない（画面が作り直され、保存中に打った文字が消えるため）。閉じたあと一覧は再取得される
+        if (onScenarioChange && !options.auto) {
           onScenarioChange(targetScenarioId)
         }
       }
@@ -651,10 +666,11 @@ function ScenarioEditDialogSession({ isOpen, onClose, scenarioId, onSaved, onSce
       setFormData(prev => ({ ...prev, status: saveStatus }))
       
       // 保存成功メッセージを表示（3秒後に消える）
-      const msg = saveStatus === 'draft' ? '下書き保存しました' : '保存しました'
+      const msg = options.auto ? '自動保存しました' : saveStatus === 'draft' ? '下書き保存しました' : '保存しました'
       setSaveMessage(msg)
       setTimeout(() => setSaveMessage(null), 3000)
       // ダイアログは閉じない（保存後も編集を続けられるように）
+      return true
     } catch (err: unknown) {
       logger.error('詳細エラー:', err)
       logger.error('シナリオ保存エラー:', err)
@@ -667,6 +683,50 @@ function ScenarioEditDialogSession({ isOpen, onClose, scenarioId, onSaved, onSce
       saveInFlight.current = false
       setIsSaving(false)
     }
+  }
+
+  // ── 自動保存 ──
+  // 入力が止まって少し経ったら保存する。必須項目（基本情報タブ）がそろうまでは保存しない。
+  const missingRequired = missingRequiredScenarioFields(formData)
+  const handleSaveRef = useRef(handleSave)
+  handleSaveRef.current = handleSave
+  const autoSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const savedEditVersion = useRef(0)
+  const canAutoSaveRef = useRef(false)
+  canAutoSaveRef.current = isScenarioLoaded && assignmentsReady && missingRequired.length === 0
+    && !(!!(scenarioId || createdScenarioId) && !!currentMasterId && !sourceState)
+  const editVersionRef = useRef(editVersion)
+  editVersionRef.current = editVersion
+  const runAutoSave = async () => {
+    autoSaveTimer.current = null
+    if (editVersionRef.current === savedEditVersion.current || !canAutoSaveRef.current) return
+    if (saveInFlight.current) {
+      autoSaveTimer.current = setTimeout(() => { void runAutoSave() }, AUTO_SAVE_DELAY_MS)
+      return
+    }
+    const version = editVersionRef.current
+    const ok = await handleSaveRef.current(undefined, { auto: true })
+    if (ok) savedEditVersion.current = Math.max(savedEditVersion.current, version)
+  }
+  useEffect(() => {
+    if (editVersion === 0) return
+    if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current)
+    autoSaveTimer.current = setTimeout(() => { void runAutoSave() }, AUTO_SAVE_DELAY_MS)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editVersion])
+  useEffect(() => () => { if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current) }, [])
+  const hasUnsavedEdits = editVersion !== savedEditVersion.current
+  // 閉じるときに保存待ちの入力があれば先に保存する
+  const handleClose = async () => {
+    if (autoSaveTimer.current) {
+      clearTimeout(autoSaveTimer.current)
+      autoSaveTimer.current = null
+    }
+    if (hasUnsavedEdits && canAutoSaveRef.current) {
+      const ok = await handleSaveRef.current(undefined, { auto: true })
+      if (!ok) return
+    }
+    onClose()
   }
 
   // シナリオ削除ハンドラ
@@ -692,7 +752,7 @@ function ScenarioEditDialogSession({ isOpen, onClose, scenarioId, onSaved, onSce
     <ScenarioTabContent
       tabId={tabId}
       formData={formData}
-      setFormData={setFormData}
+      setFormData={editFormData}
       scenarioId={scenarioId}
       canDeleteScenario={canDeleteScenario}
       handleDelete={handleDelete}
@@ -711,7 +771,7 @@ function ScenarioEditDialogSession({ isOpen, onClose, scenarioId, onSaved, onSce
   )
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) void handleClose() }}>
       <DialogContent fixedSize="editor"
         size="xl"
         overlayClassName="scenario-edit-dialog-overlay"
@@ -755,7 +815,7 @@ function ScenarioEditDialogSession({ isOpen, onClose, scenarioId, onSaved, onSce
               <span id="scenario-publication-label">予約サイト</span>
               <Select
                 value={formData.status}
-                onValueChange={(status) => setFormData(prev => ({ ...prev, status: status as ScenarioFormData['status'] }))}
+                onValueChange={(status) => editFormData(prev => ({ ...prev, status: status as ScenarioFormData['status'] }))}
                 disabled={!isScenarioLoaded || isSaving || scenarioMutation.isPending}
               >
                 <SelectTrigger className="w-auto min-w-32" aria-labelledby="scenario-publication-label" title="選択した公開状態は保存すると反映されます">
@@ -769,7 +829,7 @@ function ScenarioEditDialogSession({ isOpen, onClose, scenarioId, onSaved, onSce
               </Select>
             </div>
           </div>
-          <button type="button" className="scenario-edit-dialog__close" onClick={onClose}>
+          <button type="button" className="scenario-edit-dialog__close" onClick={() => { void handleClose() }} disabled={isSaving}>
             閉じる
           </button>
         </header>
@@ -807,7 +867,7 @@ function ScenarioEditDialogSession({ isOpen, onClose, scenarioId, onSaved, onSce
             </h2>
             {currentMasterId && <ScenarioSettingSources state={sourceState} current={{ ...formData }} master={masterData ? { ...masterData } : null} resets={sourceResets} onReset={(field, value) => {
               setSourceResets(prev => ({ ...prev, [field]: value }))
-              setFormData(prev => ({ ...prev, [field]: value }))
+              editFormData(prev => ({ ...prev, [field]: value }))
             }} />}
             {publicBookingOrgSlug && <nav aria-label="関連する共通設定" className="flex flex-wrap gap-3 mb-4">
               <a className="underline" href={settingsPath(publicBookingOrgSlug, 'recruitment')} target="_blank" rel="noopener noreferrer">共通の募集基準 ↗</a>
@@ -835,7 +895,10 @@ function ScenarioEditDialogSession({ isOpen, onClose, scenarioId, onSaved, onSce
             </span>
           </div>
           <div className="scenario-edit-dialog__actions">
-            {saveMessage && <span className="scenario-edit-dialog__status is-public">{saveMessage}</span>}
+            {isSaving ? <span className="scenario-edit-dialog__status" role="status">保存中…</span>
+              : saveMessage ? <span className="scenario-edit-dialog__status is-public" role="status">{saveMessage}</span>
+              : hasUnsavedEdits && missingRequired.length > 0 ? <span className="scenario-edit-dialog__status" role="status">未保存（基本情報の「{missingRequired.join('」「')}」が未入力）</span>
+              : null}
             {scenarioId && publicBookingOrgSlug && (
               <button
                 type="button"
