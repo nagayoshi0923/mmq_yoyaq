@@ -62,7 +62,7 @@ describe('組織・店舗・ログイン・全体設定', () => {
     expect(shorten(rec.calls)).toMatchInlineSnapshot(`
       [
         "from("organizations") .select("slug") .eq("id", "o1") .single()",
-        "from("organizations") .select("slug") .eq("id", "o1") .maybeSingle()",
+        "from("organizations") .select("slug, booking_site_status") .eq("id", "o1") .maybeSingle()",
         "from("schedule_events_staff_view") .select("id", {"count":"exact","head":true}) .eq("store_id", "st1")",
         "from("reservations") .select("id", {"count":"exact","head":true}) .eq("store_id", "st1")",
         "from("performance_kits") .select("id", {"count":"exact","head":true}) .eq("store_id", "st1")",

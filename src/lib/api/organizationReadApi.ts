@@ -13,7 +13,7 @@ export const organizationReadApi = {
   },
   /** 組織の slug。見つからなければ null */
   async findSlugById(organizationId: string) {
-    return supabase.from('organizations').select('slug').eq('id', organizationId).maybeSingle()
+    return supabase.from('organizations').select('slug, booking_site_status').eq('id', organizationId).maybeSingle()
   },
 }
 
