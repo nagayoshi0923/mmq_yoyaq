@@ -34,6 +34,7 @@ import { loginProfileReadApi } from '@/lib/api/organizationReadApi'
 import { orgSignupRpcApi } from '@/lib/api/orgSignupRpcApi'
 import { toast } from 'sonner'
 import { resendSignupConfirmationEmail } from '@/lib/authResendSignup'
+import { buildSignupEmailRedirectTo } from '@/lib/authReturn'
 
 type Step = 'form' | 'confirm' | 'complete'
 
@@ -70,8 +71,8 @@ const BENEFITS = [
   },
   {
     icon: Zap,
-    title: 'オンライン予約受付（有料）',
-    desc: '24時間自動受付・自動メール送信。月額¥4,980で予約サイトを公開。',
+    title: 'オンライン予約受付（2029年末まで無料）',
+    desc: '24時間自動受付・自動メール送信。2029年末まで無料で予約サイトを公開（2030年からは公演1回¥30・月の上限¥4,980）。',
   },
 ]
 
@@ -317,6 +318,9 @@ export default function OrgSignup() {
           email: adminData.email.trim(),
           password: adminData.password,
           options: {
+            // 確認メールのリンクから、そのまま自組織の管理画面（最初の手順）へ戻す。
+            // 指定しないと MMQ のお客様向けトップに着いて迷う
+            emailRedirectTo: buildSignupEmailRedirectTo(window.location.origin, `/${newOrg.slug}/dashboard`),
             data: {
               organization_id:   newOrg.id,
               organization_claim_token: claimToken,
@@ -390,17 +394,32 @@ export default function OrgSignup() {
             </div>
             <div className="flex justify-between">
               <span className="text-gray-500">管理者</span>
-              <span className="font-medium">{adminData.name}</span>
+              <span className="font-medium">{adminData.name || user?.customerName || user?.name || user?.staffName || ''}</span>
             </div>
-            <div className="flex justify-between">
-              <span className="text-gray-500">ログインURL</span>
-              <code className="text-xs bg-gray-100 px-1.5 py-0.5 rounded">
+            <div className="flex justify-between gap-3">
+              <span className="text-muted-foreground shrink-0">管理画面</span>
+              <code className="text-xs bg-gray-100 px-1.5 py-0.5 rounded-sm break-all text-right">
+                {window.location.origin}/{orgData.slug}/dashboard
+              </code>
+            </div>
+            <div className="flex justify-between gap-3">
+              <span className="text-muted-foreground shrink-0">予約サイト（公開前）</span>
+              <code className="text-xs bg-gray-100 px-1.5 py-0.5 rounded-sm break-all text-right">
                 {window.location.origin}/{orgData.slug}
               </code>
             </div>
           </div>
-          <Link to="/login">
-            <Button className="w-full">ログインページへ</Button>
+          {!isLoggedIn && (
+            <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 text-left text-sm text-muted-foreground space-y-1">
+              <p className="font-medium text-foreground">このあとの流れ</p>
+              <p>1. 届いたメールのリンクを押すと、管理画面の「はじめの手順」が開きます。</p>
+              <p>2. 店舗・作品・公演を入れて、予約サイトの見え方を確かめます。</p>
+              <p>3. 組織情報から予約サイトの公開を申請すると、MMQ運営が確認して公開します。</p>
+              <p className="text-xs text-muted-foreground pt-1">メールが届かないときは、迷惑メールフォルダもご確認ください。</p>
+            </div>
+          )}
+          <Link to={isLoggedIn ? `/${orgData.slug}/dashboard` : `/login?next=${encodeURIComponent(`/${orgData.slug}/dashboard`)}`}>
+            <Button className="w-full">{isLoggedIn ? '管理画面へ' : 'メールを確認したらログイン'}</Button>
           </Link>
         </div>
       </div>
