@@ -60,6 +60,17 @@ export function weeklyOrder<T extends { id: string }>(items: readonly T[], today
     .map(({ item }) => item)
 }
 
+/**
+ * 大きな作品画像に使う公演を、選んだエリア（都道府県）で絞る（えいきち 2026-12-31「きりかえて」）。
+ * エリアを選んでいないときはそのまま。絞った結果、出せる作品が無ければ画像の欄は出ない。
+ */
+export function featuredPerformancesForArea<T extends Pick<PublicPerformance, 'prefecture'>>(
+  performances: readonly T[],
+  area: string | null | undefined,
+): T[] {
+  return area ? performances.filter((p) => p.prefecture === area) : [...performances]
+}
+
 export function pickFeaturedHero(input: {
   scenarios: readonly PlatformScenario[]
   /** 予約を受け付けている公開の公演（isBookableNow を通したもの） */
