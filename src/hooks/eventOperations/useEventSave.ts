@@ -731,7 +731,12 @@ export function useEventSave({
         }
       }
 
-      if (!staffSyncFailed && !customerNotificationFailed) showToast.success('保存しました')
+      if (!staffSyncFailed && !customerNotificationFailed) {
+        // 追加した公演は非公開から始まる。初めての店舗が公開のしかたで迷わないよう、その場で伝える
+        const addedUnpublished = modalMode === 'add' && !performanceData.is_reservation_enabled && !performanceData.is_private_request
+        if (addedUnpublished) showToast.success('保存しました', '予約サイトに出すには、公演の「非公開」を押して「公開中」にしてください。')
+        else showToast.success('保存しました')
+      }
       // ダイアログは閉じない（ユーザーが明示的に閉じる）
       return true
     } catch (error) {

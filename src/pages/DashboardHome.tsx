@@ -290,13 +290,14 @@ export function DashboardHome({ onPageChange }: DashboardHomeProps) {
                   </li>
                   <li className="flex flex-wrap items-center gap-2">
                     <span className="font-medium">2. 公演する作品を追加する</span>
-                    <span className="text-muted-foreground">共通マスタから選べます</span>
+                    <span className="text-muted-foreground">共通マスタから選び、参加費を入れます</span>
                     <Button variant="outline" size="sm" className="h-7 gap-1" onClick={() => onPageChange('scenarios')}>
                       <BookOpen className="h-3.5 w-3.5" />シナリオ
                     </Button>
                   </li>
                   <li className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium">3. 公演を入れる</span>
+                    <span className="font-medium">3. 公演を入れて公開する</span>
+                    <span className="text-muted-foreground">追加した公演は「非公開」です。公演の「非公開」を押すと「公開中」になり、予約を受け付けます</span>
                     <Button variant="outline" size="sm" className="h-7 gap-1" onClick={() => onPageChange('schedule')}>
                       <CalendarIcon className="h-3.5 w-3.5" />スケジュール
                     </Button>
