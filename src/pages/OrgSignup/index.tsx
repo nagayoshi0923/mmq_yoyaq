@@ -397,25 +397,25 @@ export default function OrgSignup() {
               <span className="font-medium">{adminData.name || user?.customerName || user?.name || user?.staffName || ''}</span>
             </div>
             <div className="flex justify-between gap-3">
-              <span className="text-gray-500 shrink-0">管理画面</span>
-              <code className="text-xs bg-gray-100 px-1.5 py-0.5 rounded break-all text-right">
+              <span className="text-muted-foreground shrink-0">管理画面</span>
+              <code className="text-xs bg-gray-100 px-1.5 py-0.5 rounded-sm break-all text-right">
                 {window.location.origin}/{orgData.slug}/dashboard
               </code>
             </div>
             <div className="flex justify-between gap-3">
-              <span className="text-gray-500 shrink-0">予約サイト（公開前）</span>
-              <code className="text-xs bg-gray-100 px-1.5 py-0.5 rounded break-all text-right">
+              <span className="text-muted-foreground shrink-0">予約サイト（公開前）</span>
+              <code className="text-xs bg-gray-100 px-1.5 py-0.5 rounded-sm break-all text-right">
                 {window.location.origin}/{orgData.slug}
               </code>
             </div>
           </div>
           {!isLoggedIn && (
-            <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 text-left text-sm text-gray-600 space-y-1">
-              <p className="font-medium text-gray-800">このあとの流れ</p>
+            <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 text-left text-sm text-muted-foreground space-y-1">
+              <p className="font-medium text-foreground">このあとの流れ</p>
               <p>1. 届いたメールのリンクを押すと、管理画面の「はじめの手順」が開きます。</p>
               <p>2. 店舗・作品・公演を入れて、予約サイトの見え方を確かめます。</p>
               <p>3. 組織情報から予約サイトの公開を申請すると、MMQ運営が確認して公開します。</p>
-              <p className="text-xs text-gray-500 pt-1">メールが届かないときは、迷惑メールフォルダもご確認ください。</p>
+              <p className="text-xs text-muted-foreground pt-1">メールが届かないときは、迷惑メールフォルダもご確認ください。</p>
             </div>
           )}
           <Link to={isLoggedIn ? `/${orgData.slug}/dashboard` : `/login?next=${encodeURIComponent(`/${orgData.slug}/dashboard`)}`}>

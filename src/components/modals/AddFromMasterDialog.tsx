@@ -310,7 +310,7 @@ export function AddFromMasterDialog({
                     <div className="ml-4 p-3 rounded-lg border bg-gray-50 space-y-3 text-sm">
                       <div className="grid gap-3 sm:grid-cols-2">
                         <label className="space-y-1 block">
-                          <span className="text-xs font-medium text-gray-700">1人あたりの参加費（円）<span className="text-red-500">*</span></span>
+                          <span className="text-xs font-medium text-foreground">1人あたりの参加費（円）<span className="text-red-500">*</span></span>
                           <Input
                             inputMode="numeric"
                             value={feeInput}
@@ -320,7 +320,7 @@ export function AddFromMasterDialog({
                           />
                         </label>
                         <label className="space-y-1 block">
-                          <span className="text-xs font-medium text-gray-700">キットを置く店舗</span>
+                          <span className="text-xs font-medium text-foreground">キットを置く店舗</span>
                           <select
                             value={kitStoreId}
                             onChange={(e) => setKitStoreId(e.target.value)}
@@ -332,7 +332,7 @@ export function AddFromMasterDialog({
                           </select>
                         </label>
                       </div>
-                      <p className="text-xs text-gray-500">
+                      <p className="text-xs text-muted-foreground">
                         予約サイトに出る値段です。曜日などで変える場合は、追加したあと作品の設定で直せます。
                         貸切は、担当GMを決めてから作品の設定で受付をONにします。
                       </p>
