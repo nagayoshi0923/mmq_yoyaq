@@ -645,22 +645,30 @@ function ScenarioEditDialogSession({ isOpen, onClose, scenarioId, onSaved, onSce
           return
         }
 
-        await invalidateAssignmentQueries(queryClient)
+        if (options.auto) void invalidateAssignmentQueries(queryClient); else await invalidateAssignmentQueries(queryClient)
       }
 
       // Direct organization overrides are saved after the general mutation.
       // Refresh after both writes, including lists that are currently unmounted.
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['org-scenarios', 'list'], refetchType: 'all' }),
-        queryClient.invalidateQueries({ queryKey: ['scenarios'], refetchType: 'all' }),
-      ])
-      // 保存完了通知
-      if (onSaved) {
-        try { 
-          await onSaved() 
-        } catch (err) {
-          logger.error('onSavedコールバックエラー:', err)
+      const refreshLists = async () => {
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: ['org-scenarios', 'list'], refetchType: 'all' }),
+          queryClient.invalidateQueries({ queryKey: ['scenarios'], refetchType: 'all' }),
+        ])
+        // 保存完了通知
+        if (onSaved) {
+          try { 
+            await onSaved() 
+          } catch (err) {
+            logger.error('onSavedコールバックエラー:', err)
+          }
         }
+      }
+      // 自動保存では一覧（全作品）の読み直しを待たない。待つと1回の保存に数秒かかり、閉じるのも遅れた
+      if (options.auto) {
+        void refreshLists().catch(err => logger.error('保存後の一覧更新エラー:', err))
+      } else {
+        await refreshLists()
       }
       // ステータスをformDataにも反映
       setFormData(prev => ({ ...prev, status: saveStatus }))
