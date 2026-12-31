@@ -138,8 +138,8 @@ export const scheduleApi = {
       date: string
       store_id: string
       venue: string
-      scenario_master_id: string
-      organization_scenario_id: string
+      scenario_master_id: string | null
+      organization_scenario_id: string | null
       scenario: string
       category: string
       start_time: string
