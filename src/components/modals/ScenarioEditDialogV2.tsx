@@ -722,9 +722,15 @@ function ScenarioEditDialogSession({ isOpen, onClose, scenarioId, onSaved, onSce
       clearTimeout(autoSaveTimer.current)
       autoSaveTimer.current = null
     }
-    if (hasUnsavedEdits && canAutoSaveRef.current) {
+    // 自動保存の途中なら終わるのを待つ（待たずに保存すると二重保存として弾かれ、閉じられなかった）
+    while (saveInFlight.current) {
+      await new Promise(resolve => setTimeout(resolve, 200))
+    }
+    if (editVersionRef.current !== savedEditVersion.current && canAutoSaveRef.current) {
+      const version = editVersionRef.current
       const ok = await handleSaveRef.current(undefined, { auto: true })
       if (!ok) return
+      savedEditVersion.current = Math.max(savedEditVersion.current, version)
     }
     onClose()
   }
@@ -829,7 +835,7 @@ function ScenarioEditDialogSession({ isOpen, onClose, scenarioId, onSaved, onSce
               </Select>
             </div>
           </div>
-          <button type="button" className="scenario-edit-dialog__close" onClick={() => { void handleClose() }} disabled={isSaving}>
+          <button type="button" className="scenario-edit-dialog__close" onClick={() => { void handleClose() }}>
             閉じる
           </button>
         </header>
