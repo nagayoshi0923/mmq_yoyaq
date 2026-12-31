@@ -124,6 +124,8 @@ export function PerformanceContentSection({
                    公演モーダルの見た目を変えないため、枠は既存の未配置警告をそのまま使う。kitStoreIds=null は取得中のためスキップ */}
                 {formData.scenario && formData.venue && kitStoreIds !== null
                   && requiresKitWarningForCategory(formData.category)
+                  // キットを使わない作品（キット数 0。新規イベントで作ったイベントなど）は警告しない
+                  && scenarios.find(s => s.title === formData.scenario)?.kit_count !== 0
                   && (!hasKitAtVenueOrGroup(kitStoreIds, formData.venue, stores) || kitShortage)
                   && (() => {
                   const unplaced = !hasKitAtVenueOrGroup(kitStoreIds, formData.venue, stores)

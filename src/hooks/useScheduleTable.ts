@@ -15,7 +15,7 @@ import { useScheduleEvents } from '@/pages/ScheduleManager/hooks/useScheduleEven
 import { CATEGORY_CONFIG, getReservationBadgeClass } from '@/utils/scheduleUtils'
 import { generateMonthDays } from '@/utils/scheduleUtils'
 import { computeIntervalWarningEventIds } from '@/utils/intervalWarning'
-import { computeKitWarningEventIds } from '@/utils/scheduleWarnings'
+import { computeKitWarningEventIds, kitlessScenarioIds } from '@/utils/scheduleWarnings'
 import { kitApi } from '@/lib/api/kitApi'
 import { logger } from '@/utils/logger'
 import type {
@@ -119,9 +119,9 @@ export function useScheduleTable(options: UseScheduleTableOptions): ScheduleTabl
 
   const kitWarningEventIds = useMemo(
     () => kitLocations
-      ? computeKitWarningEventIds(events, kitLocations, stores)
+      ? computeKitWarningEventIds(events, kitLocations, stores, kitlessScenarioIds(scenarios))
       : new Set<string>(),
-    [events, kitLocations, stores]
+    [events, kitLocations, stores, scenarios]
   )
 
   // DataProvider

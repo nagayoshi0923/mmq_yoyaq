@@ -5,6 +5,7 @@ import {
   countUsableKits,
   getUsableKitStoreIds,
   hasKitAtVenueOrGroup,
+  kitlessScenarioIds,
   requiresKitWarningForCategory,
 } from './scheduleWarnings'
 import type { KitLocation } from '@/types'
@@ -67,6 +68,13 @@ describe('computeKitWarningEventIds', () => {
   it('配置レコード0件でも警告対象にする', () => {
     const ids = computeKitWarningEventIds([baseEvent], [], stores)
     expect(ids.has('ev-1')).toBe(true)
+  })
+
+  it('キット数0の作品（新規イベントで作ったイベント）は警告しない', () => {
+    const kitless = kitlessScenarioIds([{ id: 'master-1', kit_count: 0 }, { id: 'master-2', kit_count: 1 }, { id: 'master-3' }])
+    expect([...kitless]).toEqual(['master-1'])
+    expect(computeKitWarningEventIds([baseEvent], [], stores, kitless).has('ev-1')).toBe(false)
+    expect(computeKitWarningEventIds([{ ...baseEvent, id: 'ev-2', scenario_master_id: 'master-2' }], [], stores, kitless).has('ev-2')).toBe(true)
   })
 
   it('同店舗に配置があれば警告しない', () => {
