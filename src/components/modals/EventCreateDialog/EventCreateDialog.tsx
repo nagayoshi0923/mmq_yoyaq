@@ -112,7 +112,11 @@ function EventCreateDialogBody({ onClose, onCreated }: Omit<Props, 'open'>) {
 
       const { data: existing, error: existingError } = await organizationScenarioReadApi.findIdByMaster(masterId, organizationId)
       if (existingError) throw existingError
-      const payload = buildOrgScenarioPayload({ organizationId, masterId, scenarioData, formData, saveStatus: 'available', sourcePayload: {} })
+      const payload = {
+        ...buildOrgScenarioPayload({ organizationId, masterId, scenarioData, formData, saveStatus: 'available', sourcePayload: {} }),
+        // イベントはキットを使わない（スケジュールの「キット未配置」警告の対象外になる）
+        kit_count: 0,
+      }
       await upsertOrganizationScenario({ organizationId, existingId: existing?.id ?? null, payload, formData })
 
       // 予約サイトに出すには MMQ の承認が要る。申請までここで済ませ、運営（クインズワルツ）なら承認もする

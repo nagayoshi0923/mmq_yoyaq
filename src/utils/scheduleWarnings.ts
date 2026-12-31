@@ -131,10 +131,22 @@ export function computeKitShortageForDay(
   return groups.size > usableKitCount ? { demand: groups.size, usable: usableKitCount } : null
 }
 
+/** キットを使わない作品（キット数 0。「新規イベント」で作ったイベントなど）の id。キット未配置の警告から外す */
+export function kitlessScenarioIds(scenarios: ReadonlyArray<{ id?: string | null; scenario_master_id?: string | null; kit_count?: number | null }>): Set<string> {
+  const ids = new Set<string>()
+  for (const s of scenarios) {
+    if (s.kit_count !== 0) continue
+    if (s.id) ids.add(s.id)
+    if (s.scenario_master_id) ids.add(s.scenario_master_id)
+  }
+  return ids
+}
+
 export function computeKitWarningEventIds(
   events: ScheduleEvent[],
   kitLocations: KitLocation[],
   stores: StoreLike[],
+  kitlessIds: ReadonlySet<string> = new Set<string>(),
 ): Set<string> {
   const locationsByScenario = new Map<string, KitLocation[]>()
 
@@ -152,6 +164,7 @@ export function computeKitWarningEventIds(
 
     const targetStoreId = event.store_id || event.venue
     const scenarioId = event.scenario_master_id || event.scenarios?.id
+    if (scenarioId && kitlessIds.has(scenarioId)) continue
     const scenarioLocations = scenarioId ? locationsByScenario.get(scenarioId) : undefined
     const kitStoreIds = getUsableKitStoreIds(scenarioLocations ?? [])
     // 配置0件でも未配置として警告する（表・モーダル共通）
