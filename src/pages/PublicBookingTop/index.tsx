@@ -10,7 +10,8 @@
  * 2026-10-23（QW-20261023-001）: 残りわずかの直後に「新作一覧」、上の帯に「カタログ」（その組織の /{org}/catalog）。
  * 2026-12-09 えいきち「MMQトップと組織トップの情報の出しわけは新UIのがいい」: 見た目は本番のまま、並びを新UIの形に
  * （残りわずか → 新作 → 公演スケジュール（公演に参加する／貸切で遊ぶ、日付順。カレンダー・リストは置かない） → 貸切 → はじめての方へ）。
- * 作品から探すの枠は置かない（作品は上の帯の「カタログ」から）。旧 ?view=calendar・list と /calendar・/list は公演スケジュールで開く。
+ * 作品から探すの枠は置かない（作品は上の帯の「カタログ」から）。
+ * 2027-01-01: 消えていたカレンダー・リストと「体験済みを非表示」を公演スケジュールの中に戻した（?view=calendar・list、旧 /calendar・/list もそれで開く）。
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -50,6 +51,7 @@ import { useNewArrivalNextEvents } from './hooks/useNewArrivalNextEvents'
 import { newArrivalPerformances } from '@/components/public-top/newArrivalNextEvents'
 import { nextEventsNote } from '@/components/public-top/newArrivalNextNote'
 import { OrgScheduleSection, type ScheduleTab } from './components/top/OrgScheduleSection'
+import { ClassicCalendar, ClassicList } from './components/top/ClassicViews'
 import { scheduleUntil } from './components/top/scheduleRange'
 
 const DEFAULT_HERO_COLOR = '#1f2a2e'
@@ -111,11 +113,32 @@ export function PublicBookingTop({ organizationSlug }: PublicBookingTopProps) {
   )
   // 公演スケジュールは今日から 2 週間（「もっと見る」で 30 日ずつ足す。新UIと同じ）
   const scheduleRange = useMemo(() => ({ from: today, to: scheduleUntil(today, cardWindows) }), [today, cardWindows])
-  const until = requiredUntil({ cardsUntil: scheduleRange.to, visibleMonth: null, lastMonth: limits.lastMonth })
+  // カレンダー・リストで表示中の月（YYYY-MM）。最初の 3 か月より先なら、その月の公演を月ごとに読む
+  const [visibleMonth, setVisibleMonth] = useState<string | null>(null)
+  const onVisibleMonthChange = useCallback((month: Date) => {
+    setVisibleMonth(`${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, '0')}`)
+  }, [])
+  const until = requiredUntil({
+    cardsUntil: search.view === 'cards' ? scheduleRange.to : null,
+    visibleMonth: search.view === 'cards' ? null : visibleMonth,
+    lastMonth: limits.lastMonth,
+  })
   const extraMonths = useMemo(() => extraMonthsToLoad(loadedUntil, until), [loadedUntil, until])
   const extra = useExtraBookingMonths({ organizationId, months: extraMonths, today, scenarioRows, stores })
   // 同じ公演が最初の取得と月ごとの取得の両方に入っても 1 件にする（id で一意）
   const mergedEvents = useMemo(() => uniqueById(allEvents, extra.events), [allEvents, extra.events])
+  const mergedBlocked = useMemo(() => uniqueById(blockedSlots, extra.blocked), [blockedSlots, extra.blocked])
+  const monthKey = (month: Date) => `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, '0')}`
+  const monthStatus = useCallback((month: Date) => {
+    return monthLoadStatus(monthKey(month), loadedUntil, limits.lastMonth, extra.statusOf, limitState)
+  }, [loadedUntil, extra, limits.lastMonth, limitState])
+  // 上限より先の月の「読み込めませんでした」は、今回の取得（上限を含む）からやり直す。それ以外は月ごとの取得をやり直す
+  const onRetryMonth = useCallback((month: Date) => {
+    if (monthKey(month) > limits.lastMonth && limitState === 'error') { void loadData(); return }
+    extra.retry(monthKey(month))
+  }, [extra, limits.lastMonth, limitState, loadData])
+  const [lmY, lmM] = limits.lastMonth.split('-').map(Number)
+  const lastMonthDate = useMemo(() => new Date(lmY, lmM - 1, 1), [lmY, lmM]) // jst-ignore（カレンダーの月）
   // カードの期間のうち、まだ読めていない月の状態（読み込み中・読めなかった）
   const cardsExtraState = extraMonths.some((m) => extra.status.get(m) === 'error') ? 'error' as const
     : extraMonths.some((m) => extra.status.get(m) !== 'ready') ? 'loading' as const : 'ready' as const
@@ -158,8 +181,8 @@ export function PublicBookingTop({ organizationSlug }: PublicBookingTopProps) {
       window.setTimeout(() => document.getElementById('private-booking')?.scrollIntoView({ behavior: 'smooth' }), 300)
       return
     }
-    // カレンダー・リストは公演スケジュール（日付順）に置き換えた
-    navigate(`/${slug}`, { replace: true })
+    // カレンダー・リストは公演スケジュールの中のカレンダー・リストで開く
+    navigate(`/${slug}?view=${legacySub}`, { replace: true })
     window.setTimeout(() => document.getElementById('search')?.scrollIntoView({ behavior: 'smooth' }), 300)
   }, [legacySub, slug, navigate])
 
@@ -183,6 +206,16 @@ export function PublicBookingTop({ organizationSlug }: PublicBookingTopProps) {
   }, [isLoading])
   // 公演スケジュールは満席の回も薄く残す（既定は全部。空席ありで絞れる）
   const [onlyAvailable, setOnlyAvailable] = useState(false)
+  // 体験済みを非表示（日付順・カレンダー・リストで共通。ログイン中だけ効く）
+  const [hidePlayed, setHidePlayed] = useState(false)
+  // 元のカレンダー・リストの店舗・満席を非表示（両方で共通にし、切り替えても保つ）
+  const [classicStoreIds, setClassicStoreIds] = useState<string[]>([])
+  const [hideSoldOut, setHideSoldOut] = useState(false)
+  // 元のカレンダー・リストで公演を押したとき（元のまま作品ページへ）
+  const openScenario = useCallback((slugOrId: string) => {
+    saveScrollPositionForCurrentUrl()
+    navigate(`/${slug}/scenario/${slugOrId}`)
+  }, [navigate, slug])
   const openPath = useCallback((path: string) => {
     saveScrollPositionForCurrentUrl()
     navigate(path)
@@ -330,6 +363,40 @@ export function PublicBookingTop({ organizationSlug }: PublicBookingTopProps) {
           privatePicker={scheduleTab === 'private' ? <OrgPrivatePicker organizationId={organizationId ?? null} slug={slug} /> : null}
           privateGuidePath={privateGuidePath(slug)}
           onOpen={openPath}
+          view={search.view}
+          onViewChange={(view) => updateSearch({ view })}
+          canHidePlayed={!!user && !!marks}
+          hidePlayed={hidePlayed}
+          onHidePlayedChange={setHidePlayed}
+          playedScenarioIds={marks?.playedScenarioIds}
+          classicView={scheduleTab === 'public' && search.view !== 'cards' ? (() => {
+            const classicProps = {
+              organizationId,
+              allEvents: mergedEvents,
+              blockedSlots: mergedBlocked,
+              stores,
+              storeOptions,
+              scenarios,
+              organizationSlug: slug,
+              organizationName,
+              privateBookingDeadlineDays,
+              selectedStoreIds: classicStoreIds,
+              onStoreIdsChange: setClassicStoreIds,
+              hideSoldOut,
+              onHideSoldOutChange: setHideSoldOut,
+              hidePlayed,
+              onHidePlayedChange: setHidePlayed,
+              playedScenarioIds: marks?.playedScenarioIds,
+              primaryColor,
+              onCardClick: openScenario,
+              lastMonth: lastMonthDate,
+              limitReady: limitState === 'ready',
+              onVisibleMonthChange,
+              monthStatus,
+              onRetryMonth,
+            }
+            return search.view === 'calendar' ? <ClassicCalendar {...classicProps} /> : <ClassicList {...classicProps} />
+          })() : null}
         />
         {/* 公演スケジュールで「貸切で遊ぶ」を選んでいるときは同じ案内がすぐ上にあるので出さない */}
         {scheduleTab === 'public' && (

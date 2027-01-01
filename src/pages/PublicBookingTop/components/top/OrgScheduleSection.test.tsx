@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import type { PublicPerformance } from '@/lib/publicPerformanceSearch'
-import { OrgScheduleSection, type ScheduleTab } from './OrgScheduleSection'
+import { OrgScheduleSection, type ScheduleTab, type ScheduleView } from './OrgScheduleSection'
 
 const NOW = new Date('2026-12-09T10:00:00+09:00').getTime()
 
@@ -17,7 +17,7 @@ function perf(over: Partial<PublicPerformance>): PublicPerformance {
   }
 }
 
-function render(performances: PublicPerformance[], opts: { tab?: ScheduleTab; onlyAvailable?: boolean; storeIds?: string[] } = {}): string {
+function render(performances: PublicPerformance[], opts: { tab?: ScheduleTab; onlyAvailable?: boolean; storeIds?: string[]; view?: ScheduleView; withViews?: boolean; canHidePlayed?: boolean; hidePlayed?: boolean; played?: string[] } = {}): string {
   return renderToStaticMarkup(
     <MemoryRouter>
       <OrgScheduleSection
@@ -38,6 +38,13 @@ function render(performances: PublicPerformance[], opts: { tab?: ScheduleTab; on
         privatePicker={<div data-testid="picker-stub">作品選び</div>}
         privateGuidePath="/queens-waltz/guide/private"
         onOpen={() => {}}
+        view={opts.view}
+        onViewChange={opts.withViews ? () => {} : undefined}
+        classicView={<div data-testid="classic-stub">元のカレンダー</div>}
+        canHidePlayed={opts.canHidePlayed}
+        hidePlayed={opts.hidePlayed}
+        onHidePlayedChange={() => {}}
+        playedScenarioIds={new Set(opts.played ?? [])}
       />
     </MemoryRouter>,
   )
@@ -75,5 +82,29 @@ describe('組織トップの公演スケジュール（本番の見た目・新U
     expect(html).not.toContain('private-booking-select')
     expect(html).toContain('href="/queens-waltz/guide/private"')
     expect(html).not.toContain('作品A')
+  })
+
+  it('見方の切り替え（日付順・カレンダー・リスト）を出し、カレンダーを選ぶと元の部品を出す（2027-01-01 消えていたのを戻す）', () => {
+    const cards = render([perf({})], { withViews: true })
+    expect(cards).toContain('日付順')
+    expect(cards).toContain('カレンダー')
+    expect(cards).toContain('リスト')
+    expect(cards).toContain('data-testid="schedule-list"')
+    expect(cards).not.toContain('classic-stub')
+    const cal = render([perf({})], { withViews: true, view: 'calendar' })
+    expect(cal).toContain('data-testid="schedule-classic-calendar"')
+    expect(cal).toContain('classic-stub')
+    expect(cal).not.toContain('data-testid="schedule-list"')
+  })
+
+  it('ログイン中だけ「体験済みを非表示」を出し、選ぶと体験済みの作品の公演を外す', () => {
+    const rows = [perf({}), perf({ id: 'p2', scenario_id: 'sc2', title: '作品B' })]
+    expect(render(rows)).not.toContain('体験済みを非表示')
+    const shown = render(rows, { canHidePlayed: true, played: ['sc1'] })
+    expect(shown).toContain('体験済みを非表示')
+    expect(shown).toContain('作品A')
+    const hidden = render(rows, { canHidePlayed: true, hidePlayed: true, played: ['sc1'] })
+    expect(hidden).not.toContain('作品A')
+    expect(hidden).toContain('作品B')
   })
 })

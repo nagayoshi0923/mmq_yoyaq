@@ -34,11 +34,11 @@ test.describe('予約サイト', () => {
   })
 
   test('旧カレンダー・リストの URL は店舗トップの公演スケジュールで開く', async ({ page }) => {
-    // カレンダー・リストは置かず、日付順の公演スケジュールに置き換えた（2026-12-09 えいきち、#1393）
+    // 公演スケジュールの中のカレンダー・リストで開く（2027-01-01 消えていたのを戻した）
     await page.goto('/queens-waltz/calendar')
-    await expect(page).toHaveURL(/\/queens-waltz$/)
+    await expect(page).toHaveURL(/\/queens-waltz\?view=calendar$/)
     await page.goto('/queens-waltz/list')
-    await expect(page).toHaveURL(/\/queens-waltz$/)
+    await expect(page).toHaveURL(/\/queens-waltz\?view=list$/)
   })
 
   test('ログインページが表示される', async ({ page }) => {
