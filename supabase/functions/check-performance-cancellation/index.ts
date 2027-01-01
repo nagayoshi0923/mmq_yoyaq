@@ -31,6 +31,8 @@ const PREVIEW_OPS_ORG_SLUG = 'queens-waltz'
 
 // Cron Secret / Service Role Key による呼び出しかチェック
 
+declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void } | undefined
+
 function isSystemCall(req: Request): boolean {
   return isCronOrServiceRoleCall(req) || isRecruitmentSchedulerCall(req)
 }
@@ -136,23 +138,32 @@ serve(async (req) => {
       cancelled: result.events_cancelled
     })
 
-    // 21:00 予告はお客様メール・公演更新をしない。Discord は #運営 だけ。
-    if (!isPreview) {
-      const notifications: Promise<void>[] = []
+    // 判定（RPC）はここで確定済み。メール・Discord・募集告知は返事のあとに続ける。
+    // cron-job.org は 30 秒で待つのをやめて「失敗」と数えるため、送信の完了までは待たせない。
+    const checkResult = result
+    const afterResponse = (async () => {
+      // 21:00 予告はお客様メール・公演更新をしない。Discord は #運営 だけ。
+      if (!isPreview) {
+        const notifications: Promise<void>[] = []
 
-      // 個別期限の最終メールはDB outboxが担う（開催決定済みメールの重複ガードと分離）。
-      for (const { kind, event } of planEventNotifications(result.details)) {
-        if (kind === 'cancelled') notifications.push(sendCancellationNotifications(serviceClient, event, check_type))
-        else if (kind === 'extended') notifications.push(sendExtensionNotification(serviceClient, event))
-        else notifications.push(sendConfirmationNotification(serviceClient, event))
+        // 個別期限の最終メールはDB outboxが担う（開催決定済みメールの重複ガードと分離）。
+        for (const { kind, event } of planEventNotifications(checkResult.details)) {
+          if (kind === 'cancelled') notifications.push(sendCancellationNotifications(serviceClient, event, check_type))
+          else if (kind === 'extended') notifications.push(sendExtensionNotification(serviceClient, event))
+          else notifications.push(sendConfirmationNotification(serviceClient, event))
+        }
+
+        await Promise.allSettled(notifications)
       }
 
-      await Promise.allSettled(notifications)
-    }
+      await sendBusinessSummaryNotification(serviceClient, check_type, checkResult, isPreview)
+      if (!isPreview && check_type === 'recruitment_deadline') await sendRecruitmentXPosts(serviceClient, body.organization_id, ['TWITTER_API_KEY', 'TWITTER_API_SECRET', 'TWITTER_ACCESS_TOKEN', 'TWITTER_ACCESS_TOKEN_SECRET'].map(name => Deno.env.get(name) || ''))
+      if (!isPreview) await sendRecruitmentNotices(serviceClient)
+      console.log('✅ 返事のあとの送信が完了:', check_type)
+    })().catch(err => console.error('❌ 返事のあとの送信に失敗:', sanitizeErrorMessage(err instanceof Error ? err.message : String(err))))
 
-    await sendBusinessSummaryNotification(serviceClient, check_type, result, isPreview)
-    if (!isPreview && check_type === 'recruitment_deadline') await sendRecruitmentXPosts(serviceClient, body.organization_id, ['TWITTER_API_KEY', 'TWITTER_API_SECRET', 'TWITTER_ACCESS_TOKEN', 'TWITTER_ACCESS_TOKEN_SECRET'].map(name => Deno.env.get(name) || ''))
-    if (!isPreview) await sendRecruitmentNotices(serviceClient)
+    if (typeof EdgeRuntime !== 'undefined' && EdgeRuntime?.waitUntil) EdgeRuntime.waitUntil(afterResponse)
+    else await afterResponse
 
     return new Response(
       JSON.stringify({
@@ -209,7 +220,7 @@ async function sendCancellationNotifications(
   // 2.6. スタッフテーブルを取得（メールアドレスがない予約者のフォールバック用）
   const { data: staffList } = await supabase
     .from('staff')
-    .select('name, display_name, email')
+    .select('name, email')
     .eq('organization_id', event.organization_id)
   
   // 3. 予約をキャンセル状態に更新（メール設定の有無に関わらず必ず実行）
@@ -513,7 +524,7 @@ async function sendExtensionNotification(
   // 2.6. スタッフテーブルを取得（メールアドレスがない予約者のフォールバック用）
   const { data: staffList } = await supabase
     .from('staff')
-    .select('name, display_name, email')
+    .select('name, email')
     .eq('organization_id', event.organization_id)
 
   // 3. 各予約者にメール送信
@@ -616,7 +627,7 @@ async function sendConfirmationNotification(
   // 2.6. スタッフテーブルを取得（メールアドレスがない予約者のフォールバック用）
   const { data: staffList } = await supabase
     .from('staff')
-    .select('name, display_name, email')
+    .select('name, email')
     .eq('organization_id', event.organization_id)
 
   // 3. 各予約者にメール送信（送信済みガード: sendCancellationNotifications と同じ二重フォールバック）
