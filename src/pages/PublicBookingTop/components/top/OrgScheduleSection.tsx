@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { Check, ChevronRight } from 'lucide-react'
+import { CalendarDays, Check, ChevronRight, EyeOff, List, Rows3 } from 'lucide-react'
 import { ChipButton } from '@/components/public-top/ChipButton'
 import { KeyVisualThumb } from '@/components/public-top/KeyVisualThumb'
 import { SeatChips } from '@/components/public-top/SeatChips'
@@ -12,6 +12,8 @@ import { isJapaneseHoliday } from '@/utils/japaneseHolidays'
 import { cn } from '@/lib/utils'
 
 export type ScheduleTab = 'public' | 'private'
+/** 公演に参加するの見方: 日付順（既定）／カレンダー／リスト（時間割。元の部品） */
+export type ScheduleView = 'cards' | 'calendar' | 'list'
 
 /** 日付の帯の文字（「12月10日（木）」。時刻「14:00」と形を変えて見分けやすくする） */
 function dateBandLabel(date: string): { day: string; weekday: string; tone: 'sat' | 'sun' | 'plain' } {
@@ -49,23 +51,38 @@ interface OrgScheduleSectionProps {
   privatePicker: ReactNode
   privateGuidePath: string
   onOpen: (path: string) => void
+  /** 見方（日付順・カレンダー・リスト）。渡さなければ日付順だけ */
+  view?: ScheduleView
+  onViewChange?: (view: ScheduleView) => void
+  /** カレンダー・リストの中身（元の部品 ClassicCalendar / ClassicList） */
+  classicView?: ReactNode
+  /** ログイン中だけ: 体験済みの作品の公演を隠す */
+  canHidePlayed?: boolean
+  hidePlayed?: boolean
+  onHidePlayedChange?: (v: boolean) => void
+  playedScenarioIds?: Set<string>
 }
 
 /**
  * 組織トップ「公演スケジュール」（2026-12-09 えいきち: 新UIの出し分けを本番の見た目で）。
  * 上で「公演に参加する／貸切で遊ぶ」を切り替え、公演は日付ごとに「時刻・作品画像・作品名と店舗・残席」の行（満席は薄く残す）。
- * カレンダー・リストの切り替えは置かない（日付順の一覧で足りる。新UIと同じ）。
+ * 2027-01-01: 12/25 の本番でカレンダー・リストと「体験済みを非表示」が消えていたと報告があり、戻した。
+ * 公演に参加するの中で「日付順／カレンダー／リスト」を選べ、カレンダー・リストは元の部品（年月・店舗・満席を非表示・体験済みを非表示）。
+ * 日付順にも、ログイン中は「体験済みを非表示」を置く。
  */
 export function OrgScheduleSection({
   organizationName, performances, isLoading, storeOptions, storeIds, onStoreIdsChange, onlyAvailable, onOnlyAvailableChange,
   range, nowMs, primaryColor, onMore, extraState = 'ready', onRetryExtra, tab, onTabChange,
   privateText, privatePicker, privateGuidePath, onOpen,
+  view = 'cards', onViewChange, classicView, canHidePlayed = false, hidePlayed = false, onHidePlayedChange, playedScenarioIds,
 }: OrgScheduleSectionProps) {
+  const hidingPlayed = canHidePlayed && hidePlayed && !!playedScenarioIds
   const rows = useMemo(() => performances
     .filter((p) => p.date >= range.from && p.date <= range.to && isBookableNow(p, nowMs))
     .filter((p) => storeIds.length === 0 || (p.store_id != null && storeIds.includes(p.store_id)))
     .filter((p) => !onlyAvailable || p.available_seats > 0)
-    .sort(comparePerformances), [performances, range, nowMs, storeIds, onlyAvailable])
+    .filter((p) => !hidingPlayed || !playedScenarioIds?.has(p.scenario_id))
+    .sort(comparePerformances), [performances, range, nowMs, storeIds, onlyAvailable, hidingPlayed, playedScenarioIds])
   const byDate = useMemo(() => {
     const map = new Map<string, PublicPerformance[]>()
     rows.forEach((p) => { const a = map.get(p.date); if (a) a.push(p); else map.set(p.date, [p]) })
@@ -108,6 +125,19 @@ export function OrgScheduleSection({
         </div>
       ) : (
         <>
+          {onViewChange && (
+            <div className="-mx-1 mt-2 flex gap-1.5 overflow-x-auto px-1 pb-1 scroll-row" role="group" aria-label="見方">
+              {([['cards', '日付順', Rows3], ['calendar', 'カレンダー', CalendarDays], ['list', 'リスト', List]] as const).map(([key, label, Icon]) => (
+                <ChipButton key={key} selected={view === key} primaryColor={primaryColor} onClick={() => onViewChange(key)} data-testid={`schedule-view-${key}`}>
+                  <Icon className="h-4 w-4" aria-hidden />{label}
+                </ChipButton>
+              ))}
+            </div>
+          )}
+          {view !== 'cards' && classicView ? (
+            <div className="mt-2" data-testid={`schedule-classic-${view}`}>{classicView}</div>
+          ) : (
+          <>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {storeOptions.length > 1 && (
               <StorePicker options={storeOptions} value={storeIds} onChange={onStoreIdsChange} primaryColor={primaryColor} />
@@ -115,6 +145,11 @@ export function OrgScheduleSection({
             <ChipButton selected={onlyAvailable} tone="green" onClick={() => onOnlyAvailableChange(!onlyAvailable)}>
               {onlyAvailable && <Check className="h-3.5 w-3.5" aria-hidden />}空席あり
             </ChipButton>
+            {canHidePlayed && onHidePlayedChange && (
+              <ChipButton selected={hidePlayed} tone="green" onClick={() => onHidePlayedChange(!hidePlayed)} data-testid="schedule-hide-played">
+                <EyeOff className="h-3.5 w-3.5" aria-hidden />体験済みを非表示
+              </ChipButton>
+            )}
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
             {describeDateRange(range)} {onlyAvailable ? 'に空きのある公演' : 'の公演'}{' '}
@@ -175,6 +210,8 @@ export function OrgScheduleSection({
             <div className="mt-3 flex justify-center">
               <ChipButton onClick={onMore} data-testid="schedule-more">もっと先の公演を見る</ChipButton>
             </div>
+          )}
+          </>
           )}
         </>
       )}
