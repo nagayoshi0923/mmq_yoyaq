@@ -34,6 +34,8 @@ export function isChunkLoadError(error: unknown): boolean {
       msg.includes('failed to fetch dynamically imported module') ||
       msg.includes('loading chunk') ||
       msg.includes('loading css chunk') ||
+      // Vite が分割した CSS を先読みできなかったとき（デプロイ後に古い版の CSS を探しに行った）
+      msg.includes('unable to preload css') ||
       msg.includes('dynamically imported module') ||
       // Mobile Safari (iOS) が動的 import 失敗時に投げるメッセージ
       msg.includes('importing a module script failed') ||
