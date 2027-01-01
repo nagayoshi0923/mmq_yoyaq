@@ -1,3 +1,9 @@
+## 2026-12-29 / 2種類の作品ページのタイトルと説明文を分ける（えいきち「公式サイトもMMQもアクセス伸ばしたい」）
+
+- 団体のページ（/{団体}/scenario/{作品}、190件）と共通のページ（/scenario/{作品}、191件）のタイトル・説明文が同じで、Google に重複とみなされやすかった。団体は「公演日程・予約」、共通は「あらすじ・人数・公演店舗」に分けた。
+- サーバー（api/seo.ts）と画面は、どちらも `scenarioPageTitle` / `scenarioPageDescription`（src/lib/seo.ts）で作る。文を変えるときはここだけ直す。正規URL（canonical）は変えていない。
+- 確認: 型・lint・全テスト・build。反映後は Search Console で作品ごとの表示・クリックと「重複」の件数を2〜4週間見る。
+
 ## 2026-12-09 / MMQ全体の作品紹介（/scenario/:slug）を新しい版に（えいきち「MMQ側の作品ページはよかった、今の本番はおかしい」）
 
 - PR #1380 の枝（claude/project-thread-00036s）の ScenarioDetailGlobal と、使う部品（renewal の PageBar・useScrolledPast・RenewalChip・fonts・labels）を移植。ヘッダーの PR（claude/customer-header）の上に積む。

@@ -85,16 +85,19 @@ export function ScenarioDetailPage({ scenarioId, onClose, organizationSlug }: Sc
   }, [])
   
   // データ取得フック（organization_idでフィルタリング）
-  const { scenario, events, stores, relatedScenarios, organizationId, isLoading, loadScenarioDetail } = useScenarioDetail(scenarioId, organizationSlug)
+  const { scenario, events, stores, relatedScenarios, organizationId, organizationName, isLoading, loadScenarioDetail } = useScenarioDetail(scenarioId, organizationSlug)
   const acceptsPrivateBooking = scenario ? isScenarioAcceptingPrivateBooking(scenario) : true
   // 「貸切受付中」の表示（表示中の組織で。貸切募集期間・公演期間も見る。読めない間は出さない）
   const privateStatus = useScenarioPrivateBookingStatus(organizationId, scenario, isLoading ? null : stores)
   const tabsRef = useRef<HTMLDivElement>(null)
 
   usePageMeta({
-    title: scenario ? scenarioPageTitle(scenario.scenario_title) : 'マーダーミステリー公演予約 | MMQ',
+    title: scenario ? scenarioPageTitle(scenario.scenario_title, organizationName) : 'マーダーミステリー公演予約 | MMQ',
     description: scenario
-      ? scenarioPageDescription(scenario.scenario_title, scenario.synopsis || scenario.description)
+      ? scenarioPageDescription({
+          title: scenario.scenario_title, organizationName, synopsis: scenario.description || scenario.synopsis,
+          playerCountMin: scenario.player_count_min, playerCountMax: scenario.player_count_max, duration: scenario.duration,
+        })
       : undefined,
     // 団体のページ（/{団体}/scenario/{作品}）は自分自身を正規URLにする。サーバーが返す最初の HTML（api/seo.ts）と
     // 同じにしないと、Google が画面を組み立てたあとに別URLの扱いになる（2026-12 Search Console）。

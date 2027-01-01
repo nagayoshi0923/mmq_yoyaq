@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { db } from './_lib/db.js'
-import { STATIC_PUBLIC_META, ADMIN_PAGE_IDS } from '../src/lib/seo.js'
+import { STATIC_PUBLIC_META, ADMIN_PAGE_IDS, scenarioPageDescription, scenarioPageTitle } from '../src/lib/seo.js'
 import { buildPrice } from './_lib/publicScenario.js'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -213,11 +213,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       let query = db.from('public_scenarios')
         .select('id, organization_id, title, description, author, slug, player_count_min, player_count_max, duration, participation_fee, participation_costs')
         .eq('slug', slug)
+      let orgName: string | null = null
       if (orgSlug) {
-        const {data: org, error} = await db.from('organizations').select('id')
+        const {data: org, error} = await db.from('organizations').select('id, name')
           .eq('slug', orgSlug).eq('is_active', true).maybeSingle()
         if (error) return unavailable()
         if (!org) return missing()
+        orgName = org.name
         query = query.eq('organization_id', org.id)
       }
       const {data, error} = await query.order('organization_id').limit(1).maybeSingle()
@@ -262,7 +264,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         breadcrumb([['MMQ', '/'], ['作品を探す', '/scenario'], [title, path]]),
         ...(events ?? []).map(e => eventJsonLd(e, title, canonical, e.storeId ? storeById.get(e.storeId) : null, price?.normal ?? null)),
       ]
-      return send(`${title} | マーダーミステリー公演予約 | MMQ`, description.replace(/\s+/g, ' ').slice(0, 160),
+      return send(scenarioPageTitle(title, orgName), scenarioPageDescription({
+        title, organizationName: orgName, synopsis: data.description,
+        playerCountMin: data.player_count_min, playerCountMax: data.player_count_max, duration: data.duration,
+      }),
         `<h1>${escapeHtml(title)}</h1><p style="white-space:pre-line">${escapeHtml(description)}</p>` +
         details.map(text => `<p>${escapeHtml(String(text))}</p>`).join('') + hostHtml +
         `<h2>直近の公演（${UPCOMING_DAYS}日以内）</h2>` + upcomingHtml(events) +

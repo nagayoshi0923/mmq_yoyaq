@@ -82,10 +82,11 @@ describe('公開SEO', () => {
     expect(res.code).toBe(503);expect(res.headers['Cache-Control']).toBe('no-store')
   })
   it('組織作品は組織IDで絞り込み、個別canonicalと本文を返す', async () => {
-    results.push({data:{id:'org-a'},error:null},{data:{title:'作品',description:'公開のあらすじ',author:'作者',player_count_min:5,player_count_max:5,duration:120},error:null})
+    results.push({data:{id:'org-a',name:'団体A'},error:null},{data:{title:'作品',description:'公開のあらすじ',author:'作者',player_count_min:5,player_count_max:5,duration:120},error:null})
     const res=response(); await handler({method:'GET',query:{kind:'scenario',org:'shop',slug:'work'}} as any,res)
     expect(res.code).toBe(200);expect(query.eq).toHaveBeenCalledWith('organization_id','org-a')
     expect(res.html).toContain('https://mmq.game/shop/scenario/work');expect(res.html).toContain('参加人数：5人')
+    expect(res.html).toContain('<title>作品の公演日程・予約｜団体A | マーダーミステリー MMQ</title>')
     expect(res.html).toContain('/assets/app.js')
   })
   it('認証・クーポン等の既存入口をDBに依存させない', async () => {
@@ -114,6 +115,7 @@ describe('公開SEO', () => {
     )
     const res=response(); await handler({method:'GET',query:{kind:'scenario',slug:'work'}} as any,res)
     expect(res.code).toBe(200)
+    expect(res.html).toContain('<title>作品のあらすじ・人数・公演店舗 | マーダーミステリー MMQ</title>')
     expect(res.html).toContain('この作品を公演している団体')
     expect(res.html).toContain('<a href="/qw">クインズワルツ</a>')
     expect(res.html).toContain('12/12(土) 20:00 クインズワルツ・高田馬場店（空席あり）')
