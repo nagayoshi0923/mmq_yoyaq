@@ -26,6 +26,18 @@ function ResizedImage({ url, width, srcSet, sizes, className, eager }: { url: st
   )
 }
 
+/**
+ * 絵の動かし方（えいきち 2026-12-29「静止画じゃなくて、少しKVが動いてる感じ」→ 見本の「ゆっくり寄る」で「もう少しましな動き」）。
+ * 作品ごとに寄る・引く・横に流れるを順に変え、表示中（入れ替えの重なりも含む 9 秒）は止まらず等速で動き続ける。
+ * Tailwind が拾えるようクラス名は省略せずに書く。動きを減らす設定の端末では動かさない（motion-safe）。
+ */
+const KEN_BURNS = [
+  'motion-safe:animate-hero-kb-1',
+  'motion-safe:animate-hero-kb-2',
+  'motion-safe:animate-hero-kb-3',
+  'motion-safe:animate-hero-kb-4',
+] as const
+
 function nextLine(item: FeaturedHeroItem): string {
   const { date, startTime, storeName, seats } = item.next
   return `次の公演 ${formatJstMonthDay(date, true)} ${startTime.slice(0, 5)}〜 ${storeName}・残り${seats}席`
@@ -35,18 +47,25 @@ function nextLine(item: FeaturedHeroItem): string {
  * MMQ 全体トップのいちばん上の大きな作品画像（任天堂のトップを参考に。えいきち 2026-12-26）。
  * 作品は featuredHero.ts の pickFeaturedHero が週1回（月曜）自動で選ぶ。
  * - 画像は縦長・横長どちらでも切れないよう枠に収め、余白は同じ画像をぼかして埋める。
- * - 6 秒ごとに次へ。指で左右に払う・下の小さな画像を押すで切り替え。触っている間・別タブの間は止める。
+ * - 6 秒ごとに次へ（重ねてふわっと入れ替え、絵はゆっくり動く）。指で左右に払う・下の小さな画像を押すで切り替え。触っている間・別タブの間は止める。
  *   動きを減らす設定の端末では自動で進めない。
  * - 画像は端末の幅に合わせて縮めたものを配る（srcset）。
  */
 export function FeaturedHero({ items, loading }: { items: FeaturedHeroItem[]; loading?: boolean }) {
-  const [index, setIndex] = useState(0)
+  // prev: ひとつ前の作品。流れて出ていく間も動きを止めず、拡大が急に戻って見えないようにする
+  const [{ index, prev }, setPos] = useState({ index: 0, prev: -1 })
   const [paused, setPaused] = useState(false)
   const touchX = useRef<number | null>(null)
   const count = items.length
   const current = count > 0 ? Math.min(index, count - 1) : 0
 
-  const go = useCallback((i: number) => setIndex(((i % count) + count) % count), [count])
+  const go = useCallback(
+    (i: number) => setPos((p) => {
+      const next = ((i % count) + count) % count
+      return next === p.index ? p : { index: next, prev: p.index }
+    }),
+    [count],
+  )
 
   useEffect(() => {
     if (count <= 1 || paused) return
@@ -85,12 +104,17 @@ export function FeaturedHero({ items, loading }: { items: FeaturedHeroItem[]; lo
           if (Math.abs(dx) > 40) go(current + (dx < 0 ? 1 : -1))
         }}
       >
-        <div className="flex h-full transition-transform duration-500 ease-out motion-reduce:transition-none" style={{ transform: `translateX(-${current * 100}%)` }}>
-          {items.map((item, i) => (
+        {/* 切り替えは横に流さず、重ねてふわっと入れ替える（えいきち 2026-12-29「スライド式じゃないほうがいい」） */}
+        <div className="relative h-full">
+          {items.map((item, i) => {
+            const active = i === current
+            const moving = active || i === prev
+            const frontMotion = moving ? KEN_BURNS[i % KEN_BURNS.length] : ''
+            return (
             <Link
               key={item.scenarioId}
               to={item.path}
-              className="relative block h-full w-full shrink-0 overflow-hidden"
+              className={`absolute inset-0 block overflow-hidden transition-opacity duration-1000 ease-in-out motion-reduce:transition-none ${active ? 'z-10 opacity-100' : 'z-0 opacity-0'}`}
               aria-roledescription="slide"
               aria-label={`${i + 1} / ${count}: ${item.title}`}
               aria-hidden={i !== current}
@@ -104,7 +128,7 @@ export function FeaturedHero({ items, loading }: { items: FeaturedHeroItem[]; lo
                 width={960}
                 srcSet={resizedSrcSet(item.imageUrl)}
                 sizes="100vw"
-                className="absolute inset-0 h-full w-full object-contain"
+                className={`absolute inset-0 h-full w-full object-contain will-change-transform ${frontMotion}`}
                 eager={i === 0}
               />
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/50 to-transparent pb-3 pt-10 sm:pb-5 sm:pt-16">
@@ -118,10 +142,11 @@ export function FeaturedHero({ items, loading }: { items: FeaturedHeroItem[]; lo
                 </div>
               </div>
             </Link>
-          ))}
+            )
+          })}
         </div>
         {count > 1 && (
-          <div className="pointer-events-none absolute inset-x-0 top-0 mx-auto flex max-w-[1200px] gap-1 px-3.5 pt-2 sm:px-4" aria-hidden>
+          <div className="pointer-events-none absolute inset-x-0 top-0 z-20 mx-auto flex max-w-[1200px] gap-1 px-3.5 pt-2 sm:px-4" aria-hidden>
             {items.map((item, i) => (
               <span key={item.scenarioId} className={`h-0.5 flex-1 ${i === current ? 'bg-white' : 'bg-white/35'}`} />
             ))}

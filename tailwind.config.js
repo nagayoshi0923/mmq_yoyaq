@@ -121,10 +121,31 @@ export default {
           from: { height: "var(--radix-accordion-content-height)" },
           to: { height: "0" },
         },
+        // MMQトップの大きな作品画像（FeaturedHero）をゆっくり動かす。作品ごとに 4 通りの寄り方・流れ方を順に使う
+        "hero-kb-1": {
+          from: { transform: "scale(1.01) translate(0, 0)" },
+          to: { transform: "scale(1.06) translate(-0.8%, 0.5%)" },
+        },
+        "hero-kb-2": {
+          from: { transform: "scale(1.06) translate(0.8%, -0.4%)" },
+          to: { transform: "scale(1.01) translate(0, 0)" },
+        },
+        "hero-kb-3": {
+          from: { transform: "scale(1.04) translate(-1.2%, 0)" },
+          to: { transform: "scale(1.05) translate(1.2%, -0.3%)" },
+        },
+        "hero-kb-4": {
+          from: { transform: "scale(1.01) translate(0, 0)" },
+          to: { transform: "scale(1.055) translate(0.7%, -0.7%)" },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
+        "hero-kb-1": "hero-kb-1 9s linear forwards",
+        "hero-kb-2": "hero-kb-2 9s linear forwards",
+        "hero-kb-3": "hero-kb-3 9s linear forwards",
+        "hero-kb-4": "hero-kb-4 9s linear forwards",
       },
     },
   },
