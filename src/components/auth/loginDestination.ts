@@ -33,8 +33,11 @@ export async function resolveLoginDestination(
 ): Promise<LoginDestination> {
   const profileData = must(await loginProfileReadApi.findUserProfile(userId), 'users profile')
   let profileOrgSlug: string | undefined
+  let profileOrgBookingStatus: string | null | undefined
   if (profileData?.organization_id) {
-    profileOrgSlug = must(await organizationReadApi.findSlugById(profileData.organization_id), 'organization slug')?.slug
+    const org = must(await organizationReadApi.findSlugById(profileData.organization_id), 'organization slug')
+    profileOrgSlug = org?.slug
+    profileOrgBookingStatus = (org as { booking_site_status?: string | null } | null)?.booking_site_status
   }
 
   let staffData: { organization_id: string | null; role: string | null } | null = null
@@ -62,6 +65,10 @@ export async function resolveLoginDestination(
   if (organizationId) {
     if (profileData?.is_store_representative === true && role !== 'customer') {
       return { path: slug ? `/${slug}/store-dashboard` : '/store-dashboard', clearReturnUrl: true }
+    }
+    // 予約サイトの公開前（登録したばかり）の店の管理者は、最初の手順があるダッシュボードへ
+    if (role === 'admin' && slug && profileOrgSlug === slug && profileOrgBookingStatus && profileOrgBookingStatus !== 'approved') {
+      return { path: `/${slug}/dashboard`, clearReturnUrl: true }
     }
     if (role === 'admin' || role === 'staff' || role === 'license_admin') {
       return { path: slug ? `/${slug}/schedule` : '/dashboard', clearReturnUrl: true }

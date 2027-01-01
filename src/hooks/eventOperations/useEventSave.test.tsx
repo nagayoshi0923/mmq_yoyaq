@@ -132,7 +132,7 @@ describe('公演の追加で GM 名を消さない（2026-10-22 hotfix、PR #121
     await act(async () => { created.resolve({ ...data, gms: ['A'], gm_roles: { A: 'main' }, id: 'saved', store_id: 'store', current_participants: 0 }); expect(await pending).toBe(true) })
     expect(shown).toMatchObject([{ id: 'saved', gms: ['A'], gm_roles: { A: 'main' } }])
     expect(mocks.sync).not.toHaveBeenCalled()
-    expect(mocks.success).toHaveBeenCalledWith('保存しました')
+    expect(mocks.success).toHaveBeenCalledWith('保存しました', '予約サイトに出すには、公演の「非公開」を押して「公開中」にしてください。')
   })
   it('スタッフ参加の追加席も作成と同じ要求で送る', async () => {
     const entries = [{ staff_id: 's2', mode: 'additional' as const, reservation_id: null }]
