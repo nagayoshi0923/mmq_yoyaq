@@ -117,9 +117,10 @@ export const PrivateBookingPanel = memo(function PrivateBookingPanel({
       <Button
         className="w-full h-10 text-base bg-purple-600 hover:bg-purple-700"
         onClick={onRequestBooking}
-        disabled={isLoggedIn && (selectedTimeSlotsCount === 0 || !availabilityReady)}
+        // 候補 0 件のときはログイン前でも押せない（公演日程タブの「日程を選択してください」と同じ。えいきち 2027-01-03）
+        disabled={selectedTimeSlotsCount === 0 || (isLoggedIn && !availabilityReady)}
       >
-        {!isLoggedIn ? 'ログインして貸切リクエスト' : selectedTimeSlotsCount === 0 ? '候補日時を選択してください' : `貸切リクエスト確認へ (${selectedTimeSlotsCount}件)`}
+        {selectedTimeSlotsCount === 0 ? '候補日時を選択してください' : !isLoggedIn ? 'ログインして貸切リクエスト' : `貸切リクエスト確認へ (${selectedTimeSlotsCount}件)`}
       </Button>
     </div>
   )

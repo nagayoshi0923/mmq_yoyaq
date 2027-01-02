@@ -107,11 +107,25 @@ export const PrivateBookingForm = memo(function PrivateBookingForm({
 }: PrivateBookingFormProps) {
   const [weekendOnly, setWeekendOnly] = useState(false)
   const [times, setTimes] = useState<Array<'午前' | '午後' | '夜'>>(['午前', '午後', '夜'])
+  // 絞り込みで表から消えた候補は選択からも外す（見えないまま候補に残り、違う日時で申し込む事故を防ぐ。えいきち 2027-01-03）
+  const dropHiddenSelections = (nextWeekendOnly: boolean, nextTimes: Array<'午前' | '午後' | '夜'>) => {
+    for (const s of selectedSlots) {
+      const hiddenByDay = nextWeekendOnly && !isWeekendOrHoliday(s.date, isCustomHoliday)
+      const hiddenByTime = !nextTimes.includes(s.slot.label as '午前' | '午後' | '夜')
+      if (hiddenByDay || hiddenByTime) onTimeSlotToggle(s.date, s.slot)
+    }
+  }
+  const toggleWeekendOnly = () => {
+    const next = !weekendOnly
+    setWeekendOnly(next)
+    dropHiddenSelections(next, times)
+  }
   const toggleTime = (label: '午前' | '午後' | '夜') => {
-    setTimes((prev) => {
-      if (prev.includes(label)) return prev.length === 1 ? prev : prev.filter((t) => t !== label) // 全部は外さない
-      return TIME_FILTERS.map((t) => t.label).filter((t) => t === label || prev.includes(t))
-    })
+    let next: Array<'午前' | '午後' | '夜'>
+    if (times.includes(label)) next = times.length === 1 ? times : times.filter((t) => t !== label) // 全部は外さない
+    else next = TIME_FILTERS.map((t) => t.label).filter((t) => t === label || times.includes(t))
+    setTimes(next)
+    dropHiddenSelections(weekendOnly, next)
   }
   const shownDates = useMemo(
     () => (weekendOnly ? availableDates.filter((d) => isWeekendOrHoliday(d, isCustomHoliday)) : availableDates),
@@ -224,7 +238,7 @@ export const PrivateBookingForm = memo(function PrivateBookingForm({
       )}
 
       <div className="mb-2 mt-1 flex flex-wrap items-center gap-1.5" role="group" aria-label="日にちと時間帯で絞る" data-testid="private-booking-filters">
-        <ChipButton selected={weekendOnly} primaryColor={PRIVATE_CHIP_COLOR} selectedStyle="fill" onClick={() => setWeekendOnly((v) => !v)}>
+        <ChipButton selected={weekendOnly} primaryColor={PRIVATE_CHIP_COLOR} selectedStyle="fill" onClick={toggleWeekendOnly}>
           土日祝だけ
         </ChipButton>
         <span className="mx-0.5 h-5 w-px bg-border" aria-hidden="true" />
