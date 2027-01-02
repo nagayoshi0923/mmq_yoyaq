@@ -113,7 +113,7 @@ export default function OrganizationSettings() {
     try {
       const { error } = await bookingSiteRpcApi.apply()
       if (error) throw error
-      toast.success('予約サイト公開を申請しました。審査をお待ちください。')
+      toast.success('MMQ全体への掲載を申請しました。MMQ運営の確認をお待ちください。')
       refetch()
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : '申請に失敗しました'
@@ -313,7 +313,7 @@ export default function OrganizationSettings() {
                 {organization.booking_site_status === 'pending' ? (
                   <div className="flex items-center gap-2 text-amber-600 bg-amber-50 rounded px-3 py-2 text-sm">
                     <Clock className="w-4 h-4 flex-shrink-0" />
-                    <span>申請中です。MMQ運営による審査をお待ちください。</span>
+                    <span>MMQ全体への掲載を申請中です。MMQ運営の確認をお待ちください（予約サイトはお客様に公開されています）。</span>
                   </div>
                 ) : organization.booking_site_status === 'approved' ? (
                   <div className="flex items-center gap-2 text-green-600 bg-green-50 rounded px-3 py-2 text-sm">
@@ -331,7 +331,7 @@ export default function OrganizationSettings() {
                       ? <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                       : <Send className="w-4 h-4 mr-2" />
                     }
-                    予約サイト公開を申請する
+                    MMQ全体への掲載を申請する
                   </Button>
                 )}
               </div>

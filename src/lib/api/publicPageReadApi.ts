@@ -36,12 +36,13 @@ export const publicPageReadApi = {
       .single()
   },
 
-  /** 稼働中の組織の一覧（名前順） */
+  /** 稼働中で、MMQ全体の案内に載せてよい（承認済みの）組織の一覧（名前順）。承認前の店は自分のページにだけ出る（2027-01-03） */
   async listActiveOrganizations() {
     return supabase
       .from('organizations')
       .select('id, slug, name, logo_url')
       .eq('is_active', true)
+      .eq('booking_site_status', 'approved')
       .order('name')
   },
 }

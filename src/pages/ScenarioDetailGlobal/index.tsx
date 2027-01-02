@@ -1,6 +1,7 @@
 import { PageBar } from '@/components/renewal/PageBar'
 import { useScrolledPast } from '@/components/renewal/useScrolledPast'
 import { todayJst } from '@/lib/publicPerformanceSearch'
+import { fetchPlatformListedOrganizationIds } from '@/lib/platformListedOrganizations'
 import { usePlayedScenarios } from '@/hooks/usePlayedScenarios'
 import { shortPrefecture, storeDisplayName } from '@/lib/publicStoreName'
 import { registerPlayedScenario } from '@/lib/registerPlayedScenario'
@@ -191,6 +192,12 @@ async function fetchScenarioDetail(scenarioSlug: string): Promise<ScenarioDetail
     availableOrgScenarios?.forEach((os: any) => {
       if (os.organizations && !orgMap[os.organization_id]) orgMap[os.organization_id] = { slug: os.organizations.slug, name: os.organizations.name }
     })
+  }
+
+  // 作品の全体ページ（MMQ全体の案内）には承認済みの店だけ出す（承認前の店は自分のページにだけ出る。2027-01-03）
+  const listedOrgIds = await fetchPlatformListedOrganizationIds()
+  if (listedOrgIds) {
+    for (const id of Object.keys(orgMap)) if (!listedOrgIds.has(id)) delete orgMap[id]
   }
 
   // 貸切可能組織リスト・リダイレクトslug（useLegacyTable に関わらず全組織を表示）

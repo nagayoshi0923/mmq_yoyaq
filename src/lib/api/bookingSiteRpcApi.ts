@@ -17,6 +17,11 @@ export const bookingSiteRpcApi = {
     return supabase.rpc('approve_booking_site', { p_org_id: organizationId })
   },
 
+  /** 運営が予約サイトの公開を止める・戻す（RPC。戻すと承認前に戻る） */
+  async setSuspended(organizationId: string, suspended: boolean) {
+    return supabase.rpc('set_booking_site_suspended', { p_org_id: organizationId, p_suspended: suspended })
+  },
+
   /** 予約サイトの利用を申請する（RPC） */
   async apply() {
     return supabase.rpc('apply_for_booking_site')

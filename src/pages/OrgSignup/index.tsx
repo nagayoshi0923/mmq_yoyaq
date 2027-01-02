@@ -403,7 +403,7 @@ export default function OrgSignup() {
               </code>
             </div>
             <div className="flex justify-between gap-3">
-              <span className="text-muted-foreground shrink-0">予約サイト（公開前）</span>
+              <span className="text-muted-foreground shrink-0">予約サイト</span>
               <code className="text-xs bg-gray-100 px-1.5 py-0.5 rounded-sm break-all text-right">
                 {window.location.origin}/{orgData.slug}
               </code>
@@ -414,7 +414,7 @@ export default function OrgSignup() {
               <p className="font-medium text-foreground">このあとの流れ</p>
               <p>1. 届いたメールのリンクを押すと、管理画面の「はじめの手順」が開きます。</p>
               <p>2. 店舗・作品・公演を入れて、予約サイトの見え方を確かめます。</p>
-              <p>3. 組織情報から予約サイトの公開を申請すると、MMQ運営が確認して公開します。</p>
+              <p>3. 予約サイトは最初からお客様に公開されます。MMQトップや作品一覧に載せたいときは、組織情報から掲載を申請すると、MMQ運営が確認して載せます。</p>
               <p className="text-xs text-muted-foreground pt-1">メールが届かないときは、迷惑メールフォルダもご確認ください。</p>
             </div>
           )}

@@ -33,6 +33,7 @@ import { OrganizationEditDialog } from './components/OrganizationEditDialog'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { bookingSiteRpcApi } from '@/lib/api/bookingSiteRpcApi'
+import { ConfirmDialog } from '@/components/patterns/modal'
 import { toast } from 'sonner'
 import { formatJstYmd } from '@/utils/jstDate'
 import type { Organization } from '@/types'
@@ -56,6 +57,9 @@ export default function OrganizationManagement() {
   const [pendingApps, setPendingApps] = useState<PendingApplication[]>([])
   const [isLoadingPending, setIsLoadingPending] = useState(false)
   const [approvingId, setApprovingId] = useState<string | null>(null)
+  // 公開を止める・戻す（規約: 公序良俗に反すると運営が判断したとき。2027-01-03）
+  const [suspendTarget, setSuspendTarget] = useState<{ org: Organization; suspend: boolean } | null>(null)
+  const [isSuspending, setIsSuspending] = useState(false)
 
   const fetchPendingApplications = useCallback(async () => {
     setIsLoadingPending(true)
@@ -79,6 +83,22 @@ export default function OrganizationManagement() {
       toast.error(err instanceof Error ? err.message : '承認に失敗しました')
     } finally {
       setApprovingId(null)
+    }
+  }
+
+  const handleSuspend = async () => {
+    if (!suspendTarget) return
+    setIsSuspending(true)
+    try {
+      const { error: suspendError } = await bookingSiteRpcApi.setSuspended(suspendTarget.org.id, suspendTarget.suspend)
+      if (suspendError) throw suspendError
+      toast.success(suspendTarget.suspend ? '予約サイトの公開を止めました' : '公開の停止を解除しました（承認前に戻りました）')
+      setSuspendTarget(null)
+      await Promise.all([fetchPendingApplications(), refetch()])
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : '変更に失敗しました')
+    } finally {
+      setIsSuspending(false)
     }
   }
 
@@ -304,6 +324,14 @@ export default function OrganizationManagement() {
                       {!org.is_active && (
                         <Badge variant="destructive">無効</Badge>
                       )}
+                      {!org.is_license_manager && (
+                        <Badge variant={org.booking_site_status === 'suspended' ? 'destructive' : 'outline'}>
+                          {org.booking_site_status === 'approved' ? 'MMQに掲載中'
+                            : org.booking_site_status === 'suspended' ? '公開停止'
+                            : org.booking_site_status === 'pending' ? '掲載の申請中'
+                            : '承認前（自分のページだけ公開）'}
+                        </Badge>
+                      )}
                     </div>
                     <div className="text-sm text-muted-foreground mt-1">
                       識別子: {org.slug}
@@ -332,6 +360,15 @@ export default function OrganizationManagement() {
                       <Users className="w-4 h-4 mr-1" />
                       招待
                     </Button>
+                    {isLicenseManager && !org.is_license_manager && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setSuspendTarget({ org, suspend: org.booking_site_status !== 'suspended' })}
+                      >
+                        {org.booking_site_status === 'suspended' ? '公開の停止を解除' : '公開を止める'}
+                      </Button>
+                    )}
                   </div>
                 </div>
               </CardContent>
@@ -362,6 +399,19 @@ export default function OrganizationManagement() {
           }}
         />
       )}
+
+      <ConfirmDialog
+        open={!!suspendTarget}
+        onOpenChange={(open) => { if (!open && !isSuspending) setSuspendTarget(null) }}
+        onConfirm={handleSuspend}
+        isLoading={isSuspending}
+        variant={suspendTarget?.suspend ? 'destructive' : 'default'}
+        title={suspendTarget?.suspend ? `${suspendTarget.org.name}の予約サイトの公開を止めますか？` : `${suspendTarget?.org.name ?? ''}の公開の停止を解除しますか？`}
+        description={suspendTarget?.suspend
+          ? 'お客様からは、この店のページ・作品・予約の受付がすべて見えなくなります。すでに入っている予約は消えません。店のスタッフは管理画面を使い続けられ、自分で申請し直して戻すことはできません。'
+          : '承認前の状態に戻ります。この店のページはお客様に見えるようになりますが、MMQトップや作品一覧に載せるには改めて承認が必要です。'}
+        confirmLabel={suspendTarget?.suspend ? '公開を止める' : '停止を解除する'}
+      />
 
       {/* 編集ダイアログ */}
       <OrganizationEditDialog

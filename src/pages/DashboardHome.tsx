@@ -278,7 +278,7 @@ export function DashboardHome({ onPageChange }: DashboardHomeProps) {
                 <div>
                   <h3 className="text-lg font-bold mb-1">ようこそ、{organization?.name}さん</h3>
                   <p className="text-sm text-muted-foreground">
-                    管理機能はこのまま無料でお試しいただけます。予約サイトは、公開の申請を MMQ 運営が確認するまでお客様には表示されません。
+                    管理機能はこのまま無料でお試しいただけます。予約サイトは最初からお客様に公開されています。MMQトップや作品一覧に載るのは、掲載の申請を MMQ 運営が確認してからです。
                   </p>
                 </div>
                 <ol className="space-y-2 text-sm">
@@ -304,7 +304,7 @@ export function DashboardHome({ onPageChange }: DashboardHomeProps) {
                   </li>
                   <li className="flex flex-wrap items-center gap-2">
                     <span className="font-medium">4. 予約サイトを見てみる</span>
-                    <span className="text-muted-foreground">公開前は組織のスタッフにだけ見えます</span>
+                    <span className="text-muted-foreground">公開中の公演はお客様も見て予約できます（「MMQ運営の確認前」と表示されます）</span>
                     {bookingBasePath && (
                       <Button variant="outline" size="sm" className="h-7 gap-1" asChild>
                         <a href={bookingBasePath} target="_blank" rel="noopener noreferrer">
@@ -314,7 +314,7 @@ export function DashboardHome({ onPageChange }: DashboardHomeProps) {
                     )}
                   </li>
                   <li className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium">5. 予約サイトの公開を申請する</span>
+                    <span className="font-medium">5. MMQトップ・作品一覧への掲載を申請する</span>
                     {organization?.booking_site_status === 'pending' ? (
                       <Badge variant="secondary">申請中・運営の確認待ち</Badge>
                     ) : (

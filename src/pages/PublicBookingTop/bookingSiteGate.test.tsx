@@ -58,42 +58,58 @@ async function show(status: string | null) {
   ))
 }
 
+// 2027-01-03 えいきち決定: 承認前（none / pending）の店のページはお客様にも見せ、MMQ運営の確認前だと分かる帯を出す。
+// 運営が公開を止めた店（suspended）だけ、お客様には「公開を停止しています」を出す
 describe('予約サイトの公開承認', () => {
-  it('承認前はお客様に「準備中」だけを出す', async () => {
+  it('承認前もお客様に予約サイトを見せ、MMQ運営の確認前だと分かる帯を出す', async () => {
     await show('none')
-    expect(host.textContent).toContain('新しいお店の予約サイトは準備中です')
+    expect(host.textContent).not.toContain('公開を停止しています')
+    expect(host.textContent).toContain('MMQ運営の確認前のため、MMQトップや作品一覧にはまだ載っていません')
   })
 
-  it('申請中もお客様には「準備中」', async () => {
+  it('申請中もお客様に見せ、同じ帯を出す', async () => {
     await show('pending')
-    expect(host.textContent).toContain('準備中です')
+    expect(host.textContent).toContain('MMQ運営の確認前のため')
   })
 
-  it('別の組織のスタッフにも「準備中」', async () => {
+  it('別の組織のスタッフにはお客様と同じ帯', async () => {
     m.auth = { isStaff: true, user: { role: 'admin' } }
     m.viewerOrg = { id: 'org-other', is_license_manager: false }
     await show('none')
-    expect(host.textContent).toContain('準備中です')
+    expect(host.textContent).toContain('MMQ運営の確認前のため')
   })
 
-  it('その組織のスタッフには注意書き付きで予約サイトを見せる', async () => {
+  it('その組織のスタッフには、公開されていることと掲載の申請のしかたを出す', async () => {
     m.auth = { isStaff: true, user: { role: 'admin' } }
     m.viewerOrg = { id: 'org-new', is_license_manager: false }
     await show('none')
-    expect(host.textContent).not.toContain('準備中です')
-    expect(host.textContent).toContain('組織のスタッフにだけ見えています')
+    expect(host.textContent).toContain('この予約サイトはお客様に公開されています')
+    expect(host.textContent).toContain('設定 → 組織情報 から申請してください')
   })
 
-  it('MMQ 運営（ライセンス管理組織の管理者）にも見せる', async () => {
+  it('MMQ 運営（ライセンス管理組織の管理者）には申請中を出す', async () => {
     m.auth = { isStaff: true, user: { role: 'admin' } }
     m.viewerOrg = { id: 'org-qw', is_license_manager: true }
     await show('pending')
-    expect(host.textContent).toContain('公開の申請中です')
+    expect(host.textContent).toContain('MMQ運営の確認待ちです')
   })
 
-  it('承認済みは誰にでも普通に見せる（注意書きなし）', async () => {
+  it('公開停止はお客様に「公開を停止しています」だけを出す', async () => {
+    await show('suspended')
+    expect(host.textContent).toContain('新しいお店の予約サイトは公開を停止しています')
+  })
+
+  it('公開停止でも、その組織のスタッフには注意書き付きで見せる', async () => {
+    m.auth = { isStaff: true, user: { role: 'admin' } }
+    m.viewerOrg = { id: 'org-new', is_license_manager: false }
+    await show('suspended')
+    expect(host.textContent).not.toContain('新しいお店の予約サイトは公開を停止しています')
+    expect(host.textContent).toContain('MMQ運営が公開を停止しています')
+  })
+
+  it('承認済みは誰にでも普通に見せる（帯なし）', async () => {
     await show('approved')
-    expect(host.textContent).not.toContain('準備中です')
-    expect(host.textContent).not.toContain('組織のスタッフにだけ見えています')
+    expect(host.textContent).not.toContain('公開を停止しています')
+    expect(host.textContent).not.toContain('MMQ運営の確認前')
   })
 })

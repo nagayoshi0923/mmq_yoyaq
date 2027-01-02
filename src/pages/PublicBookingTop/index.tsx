@@ -14,6 +14,7 @@
  * 2027-01-01: 消えていたカレンダー・リストと「体験済みを非表示」を公演スケジュールの中に戻した（?view=calendar・list、旧 /calendar・/list もそれで開く）。
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { UnreviewedSiteNotice } from '@/components/public-top/UnreviewedSiteNotice'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { logger } from '@/utils/logger'
@@ -275,18 +276,20 @@ export function PublicBookingTop({ organizationSlug }: PublicBookingTopProps) {
     return { card, date, ...nextEventsNote(card, newArrivalNextQuery.stateOf(item.id), () => newArrivalNextQuery.retry(item.id)) }
   }), [newArrivalPicks, newArrivalCards, newArrivalNextQuery, privateData, privateDays, organizationId, slug, stores, isLoading, today])
 
-  // 予約サイトの公開承認前（none / pending）は、その組織のスタッフと MMQ 運営だけが確認できる
-  const bookingSiteNotPublic = organizationBookingSiteStatus === 'none' || organizationBookingSiteStatus === 'pending'
+  // 承認前（none / pending）の店のページはお客様にも見せ、MMQ運営の確認前だと分かる帯を出す（MMQトップ・作品一覧などには載らない。2027-01-03 えいきち決定）。
+  // 運営が公開を止めた店（suspended）は、その組織のスタッフと MMQ 運営だけが確認できる
+  const bookingSiteUnreviewed = organizationBookingSiteStatus === 'none' || organizationBookingSiteStatus === 'pending'
+  const bookingSiteSuspended = organizationBookingSiteStatus === 'suspended'
   const viewerIsOperator = user?.role === 'license_admin' || (user?.role === 'admin' && !!viewerOrganization?.is_license_manager)
   const canPreviewBookingSite = isStaff && (viewerIsOperator || (!!organizationId && viewerOrganization?.id === organizationId))
 
-  if (bookingSiteNotPublic && !canPreviewBookingSite) {
+  if (bookingSiteSuspended && !canPreviewBookingSite) {
     return (
       <div className="booking-shell min-h-screen bg-background">
         <Header />
         <div className="container mx-auto max-w-7xl px-4 py-16 text-center md:px-6">
-          <h1 className="mb-4 text-2xl font-bold">{organizationName ? `${organizationName}の予約サイトは準備中です` : '予約サイトは準備中です'}</h1>
-          <p className="mb-8 text-muted-foreground">公開までもうしばらくお待ちください。</p>
+          <h1 className="mb-4 text-2xl font-bold">{organizationName ? `${organizationName}の予約サイトは公開を停止しています` : 'この予約サイトは公開を停止しています'}</h1>
+          <p className="mb-8 text-muted-foreground">ご予約済みの方は、店舗へ直接お問い合わせください。</p>
           <a href="/" className={`inline-flex items-center justify-center px-6 py-3 transition-colors ${BOOKING_THEME.classes.button}`}>
             MMQトップページへ
           </a>
@@ -314,12 +317,8 @@ export function PublicBookingTop({ organizationSlug }: PublicBookingTopProps) {
     <div className="booking-shell min-h-screen bg-muted/40">
       <Header />
       {isStaff && <NavigationBar currentPage={organizationSlug ? `booking/${organizationSlug}` : 'customer-booking'} />}
-      {bookingSiteNotPublic && (
-        <div className="bg-amber-50 px-4 py-2 text-center text-sm text-amber-800">
-          {organizationBookingSiteStatus === 'pending'
-            ? 'この予約サイトは公開の申請中です。MMQ運営が確認するまで、お客様には表示されません（組織のスタッフにだけ見えています）。'
-            : 'この予約サイトはまだ公開されていません。お客様には表示されず、組織のスタッフにだけ見えています。公開は 設定 → 組織情報 から申請できます。'}
-        </div>
+      {(bookingSiteUnreviewed || bookingSiteSuspended) && (
+        <UnreviewedSiteNotice status={organizationBookingSiteStatus} forStaff={canPreviewBookingSite} />
       )}
 
       <TopHero

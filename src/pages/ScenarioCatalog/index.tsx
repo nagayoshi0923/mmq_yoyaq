@@ -24,6 +24,7 @@ import { saveScrollPositionForCurrentUrl } from '@/hooks/useScrollRestoration'
 import { useReportRouteScrollRestoration } from '@/contexts/RouteScrollRestorationContext'
 import { NEW_ARRIVAL_CHIP, isNewArrivalTarget, matchesCategoryChips, newArrivalDateIfTarget, newArrivalPublicKeys, sortCatalogForNewArrivals } from '@/components/public-top/newArrivals'
 import { todayJst } from '@/lib/publicPerformanceSearch'
+import { fetchPlatformListedOrganizationIds } from '@/lib/platformListedOrganizations'
 
 interface ScenarioData {
   id: string
@@ -97,11 +98,13 @@ async function fetchScenarioCatalogBundle(organizationSlug?: string): Promise<{
   // トップの「○タイトル」と件数が合わなくなる
   const pathOrg = organizationSlug ? await resolveOrganizationFromPathSegment(organizationSlug, { requireActive: true }) : null
   const orgId = pathOrg?.id ?? (organizationSlug ? null : await getCurrentOrganizationId())
-  const [scenariosResult, availableKeysResult, storesResult, categoriesResult] = await Promise.all([
+  const [scenariosResult, availableKeysResult, storesResult, categoriesResult, listedOrgIds] = await Promise.all([
     scenarioCatalogReadApi.listAvailableScenarios(orgId),
     platformPageReadApi.getPublicAvailableScenarioKeys(),
     scenarioPageReadApi.listStoresForCatalog(),
     platformPageReadApi.getAllPublicCategories(),
+    // 店を決めない一覧（MMQ全体）は承認済みの店の作品だけ（2027-01-03）
+    orgId ? Promise.resolve(null) : fetchPlatformListedOrganizationIds(),
   ])
 
   const stores = (storesResult.data || []) as StoreData[]
@@ -125,6 +128,7 @@ async function fetchScenarioCatalogBundle(organizationSlug?: string): Promise<{
     organizationId: orgId,
   }
   const availableScenarios = (scenariosResult.data || [])
+    .filter((s) => !listedOrgIds || (!!s.organization_id && listedOrgIds.has(s.organization_id)))
     .filter((s) => {
       if (!shouldFilter) return true
       if (!s.scenario_master_id) return true

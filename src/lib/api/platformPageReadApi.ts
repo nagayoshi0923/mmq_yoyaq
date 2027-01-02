@@ -21,9 +21,11 @@ export const platformPageReadApi = {
         duration, player_count_min, player_count_max,
         genre, participation_fee, participation_costs, difficulty, release_date,
         organization_id, status, scenario_master_id, available_stores, created_at, scenario_type, master_status,
-        organizations:organization_id (slug, name)
+        organizations:organization_id!inner (slug, name)
       `)
       .eq('status', 'available')
+      // MMQ全体の作品一覧には承認済みの店の作品だけ（2027-01-03）
+      .eq('organizations.booking_site_status', 'approved')
       .order('title')
   },
 
@@ -37,9 +39,9 @@ export const platformPageReadApi = {
     return supabase.rpc('get_all_public_categories')
   },
 
-  /** 稼働中の組織（名前順） */
+  /** 稼働中で、MMQ全体の案内に載せてよい（承認済みの）組織（名前順）。承認前の店は自分のページにだけ出る（2027-01-03） */
   async listActiveOrganizations() {
-    return supabase.from('organizations').select('id, slug, name, logo_url').eq('is_active', true).order('name')
+    return supabase.from('organizations').select('id, slug, name, logo_url').eq('is_active', true).eq('booking_site_status', 'approved').order('name')
   },
 
   /** 稼働中の店舗（臨時・オフィスを除く。地域・名前順） */
