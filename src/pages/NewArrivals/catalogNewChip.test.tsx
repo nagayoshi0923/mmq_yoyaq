@@ -26,6 +26,7 @@ vi.mock('@/lib/api/scenarioPageReadApi', () => ({
 }))
 vi.mock('@/lib/organization', () => ({ resolveOrganizationFromPathSegment: m.resolveOrg, getCurrentOrganizationId: async () => null }))
 vi.mock('@/lib/api', () => ({ scenarioApi: { getPublic: vi.fn().mockResolvedValue([]) } }))
+vi.mock('@/lib/supabase', () => ({ supabase: {} }))
 vi.mock('@/lib/api/publicBookingReadApi', () => ({ publicBookingReadApi: { listPrivatePauses: vi.fn().mockResolvedValue({ data: [], error: null }) } }))
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: null, isStaff: false }) }))
 vi.mock('@/hooks/useOrganization', () => ({ useOrganization: () => ({ organization: null }) }))

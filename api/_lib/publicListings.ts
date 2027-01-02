@@ -54,9 +54,9 @@ export interface UpcomingEvent {
 
 const STORE_COLUMNS = 'id, organization_id, name, short_name, public_name, address, access_info, region, status, ownership_type, is_temporary, temporary_venue_names, display_order'
 
-/** 公開中の団体（slug のあるもの） */
+/** 公開中の団体（slug のあるもの）。MMQ 全体の案内に載せてよい承認済みの団体だけ（承認前の店は自分のページにだけ出る。2027-01-03） */
 export async function listPublicOrganizations(db: SupabaseClient): Promise<PublicOrgRow[]> {
-  const { data, error } = await db.from('organizations').select('id, slug, name').eq('is_active', true).not('slug', 'is', null)
+  const { data, error } = await db.from('organizations').select('id, slug, name').eq('is_active', true).eq('booking_site_status', 'approved').not('slug', 'is', null)
   if (error) throw error
   return (data ?? []) as PublicOrgRow[]
 }

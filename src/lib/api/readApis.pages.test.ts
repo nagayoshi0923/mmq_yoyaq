@@ -259,7 +259,7 @@ describe('設定・スタッフ・公開ページ', () => {
         "from("organizations") .select("name, faq_items") .eq("slug", undefined) .single()",
       ],
       "publicPageReadApi.listActiveOrganizations": [
-        "from("organizations") .select("id, slug, name, logo_url") .eq("is_active", true) .order("name")",
+        "from("organizations") .select("id, slug, name, logo_url") .eq("is_active", true) .eq("booking_site_status", "approved") .order("name")",
       ],
     }
   `) })
@@ -276,6 +276,12 @@ describe('設定・スタッフ・公開ページ', () => {
       ],
       "bookingSiteRpcApi.getPendingApplications": [
         "rpc("get_pending_booking_site_applications")",
+      ],
+      "bookingSiteRpcApi.setSuspended": [
+        "rpc("set_booking_site_suspended", {"p_org_id":"a1","p_suspended":"a2"})",
+      ],
+      "bookingSiteRpcApi.setSuspended (最後の引数なし)": [
+        "rpc("set_booking_site_suspended", {"p_org_id":"a1"})",
       ],
     }
   `) })
@@ -699,7 +705,7 @@ describe('GM 空き確認・プロフィール登録・ライセンス・プラ�
         "rpc("get_public_available_scenario_keys")",
       ],
       "platformPageReadApi.listActiveOrganizations": [
-        "from("organizations") .select("id, slug, name, logo_url") .eq("is_active", true) .order("name")",
+        "from("organizations") .select("id, slug, name, logo_url") .eq("is_active", true) .eq("booking_site_status", "approved") .order("name")",
       ],
       "platformPageReadApi.listActiveStores": [
         "from("stores") .select("id, name, short_name, region, address, organization_id") .eq("status", "active") .or("is_temporary.is.null,is_temporary.eq.false") .neq("ownership_type", "office") .order("region", {"ascending":true}) .order("name", {"ascending":true})",
@@ -708,7 +714,7 @@ describe('GM 空き確認・プロフィール登録・ライセンス・プラ�
         "from("scenario_masters") .select("id") .eq("master_status", "approved")",
       ],
       "platformPageReadApi.listAvailableScenarioViews": [
-        "from("organization_scenarios_with_master") .select("\\n        id, org_scenario_id, slug, title, author, key_visual_url,\\n…) .eq("status", "available") .order("title")",
+        "from("organization_scenarios_with_master") .select("\\n        id, org_scenario_id, slug, title, author, key_visual_url,\\n…) .eq("status", "available") .eq("organizations.booking_site_status", "approved") .order("title")",
       ],
       "platformPageReadApi.listLatestPublishedBlogPosts": [
         "from("blog_posts") .select("id, title, slug, excerpt, cover_image_url, published_at, organization…) .eq("is_published", true) .order("published_at", {"ascending":false}) .limit(3)",

@@ -64,7 +64,7 @@ export function OrganizationInfoSettings() {
     try {
       const { error } = await bookingSiteRpcApi.apply()
       if (error) throw error
-      toast.success('予約サイトの公開を申請しました。MMQ運営の確認をお待ちください。')
+      toast.success('MMQ全体への掲載を申請しました。MMQ運営の確認をお待ちください。')
       refetch()
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : (err as { message?: string })?.message ?? '申請に失敗しました'
@@ -235,27 +235,32 @@ export function OrganizationInfoSettings() {
         </div>
       </PageHeader>
 
-      {/* 予約サイトの公開（承認制） */}
+      {/* 予約サイトの公開と、MMQ全体への掲載（掲載は承認制。2027-01-03 から、承認前でも自分の予約サイトはお客様に見える） */}
       <section className="bg-white rounded-xl border p-6">
-        <SectionTitle icon={Globe} label="予約サイトの公開" description={`予約サイト（/${organization.slug}）は、MMQ運営が確認してからお客様に表示されます。確認が済むまでは、この組織のスタッフにだけ見えます。`} />
+        <SectionTitle icon={Globe} label="予約サイトの公開" description={`予約サイト（/${organization.slug}）は、お客様に公開されています。MMQトップや作品一覧など、MMQ全体の案内に載るのは、MMQ運営が確認してからです。`} />
         {organization.booking_site_status === 'approved' ? (
           <div className="flex items-center gap-2 text-green-700 bg-green-50 rounded-md px-3 py-2 text-sm">
             <CheckCircle className="w-4 h-4 flex-shrink-0" />
-            <span>公開中です。お客様が予約できます。</span>
+            <span>MMQ全体の案内にも載っています。お客様が予約できます。</span>
+          </div>
+        ) : organization.booking_site_status === 'suspended' ? (
+          <div className="flex items-center gap-2 text-destructive bg-destructive/10 rounded-md px-3 py-2 text-sm">
+            <Clock className="w-4 h-4 flex-shrink-0" />
+            <span>MMQ運営が予約サイトの公開を停止しています。お客様には表示されていません。運営にお問い合わせください。</span>
           </div>
         ) : organization.booking_site_status === 'pending' ? (
           <div className="flex items-center gap-2 text-amber-700 bg-amber-50 rounded-md px-3 py-2 text-sm">
             <Clock className="w-4 h-4 flex-shrink-0" />
-            <span>申請中です。MMQ運営の確認をお待ちください。</span>
+            <span>MMQ全体への掲載を申請中です。MMQ運営の確認をお待ちください（予約サイトはお客様に公開されています）。</span>
           </div>
         ) : (
           <div className="space-y-3">
             <p className="text-sm text-muted-foreground leading-relaxed">
-              店舗・作品・公演を登録し、予約サイトの見え方を確かめてから申請してください。予約サイトは2029年末まで無料です（2030年から公演1回 ¥30・月の上限 ¥4,980）。
+              予約サイトはすでにお客様に公開されています（「MMQ運営の確認前」と表示されます）。MMQトップや作品一覧に載せたいときは、店舗・作品・公演を登録してから申請してください。予約サイトは2029年末まで無料です（2030年から公演1回 ¥30・月の上限 ¥4,980）。
             </p>
             <Button size="sm" variant="outline" onClick={handleApplyBookingSite} disabled={isApplying}>
               {isApplying ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Send className="w-4 h-4 mr-2" />}
-              予約サイトの公開を申請する
+              MMQ全体への掲載を申請する
             </Button>
           </div>
         )}

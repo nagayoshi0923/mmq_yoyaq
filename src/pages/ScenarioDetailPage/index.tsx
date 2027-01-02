@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Header } from '@/components/layout/Header'
+import { OrgUnreviewedSiteNotice } from '@/components/public-top/OrgUnreviewedSiteNotice'
 import { NavigationBar } from '@/components/layout/NavigationBar'
 import { ArrowLeft, Users } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
@@ -529,6 +530,7 @@ export function ScenarioDetailPage({ scenarioId, onClose, organizationSlug }: Sc
       {shouldShowNavigation && (
         <NavigationBar currentPage={organizationSlug ? `booking/${organizationSlug}` : 'customer-booking'} />
       )}
+      {organizationSlug && <OrgUnreviewedSiteNotice organizationSlug={organizationSlug} forStaff={isStaff} />}
 
       {/* ヒーローセクション（トップページと統一） */}
       <div className="text-white relative overflow-hidden" style={{ backgroundColor: heroBgColor }}>

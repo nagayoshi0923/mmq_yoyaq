@@ -235,7 +235,10 @@ describe('api/sales.ts 主要ハンドラの出力（分割前の現状を固定
     `)
   })
   it('annual-analysis: 年間の月別集計', async () => {
-    const { status, body } = await call('annual-analysis', { start_year: '2026' })
+    // 終わりの年は「今年」で決まるので、固定した出力が年をまたいで変わらないよう今日を 2026 年に固定する
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-31T12:00:00+09:00'))
+    const { status, body } = await call('annual-analysis', { start_year: '2026' }).finally(() => vi.useRealTimers())
     expect(status).toBe(200)
     expect(body).toMatchInlineSnapshot(`
       [

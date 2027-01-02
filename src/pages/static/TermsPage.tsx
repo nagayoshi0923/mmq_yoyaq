@@ -39,7 +39,7 @@ export function TermsPage() {
       <section className="max-w-4xl mx-auto px-4 py-12">
         <div className="prose prose-gray max-w-none">
           <p className="text-gray-600 mb-8">
-            最終更新日: 2024年1月1日
+            最終更新日: 2027年1月3日
           </p>
 
           <div className="space-y-8">
@@ -110,8 +110,28 @@ export function TermsPage() {
             </article>
 
             <article>
+              <h2 className="text-xl font-bold text-foreground mb-4 pb-2 border-b">
+                第5条（店舗の予約サイトの公開）
+              </h2>
+              <div className="text-foreground space-y-3">
+                <p>
+                  当サービスに店舗として登録した事業者（以下「掲載店舗」）の予約サイトは、登録の後、当サービスの確認を待たずにお客様に公開されます。当サービスの確認前の掲載店舗の予約サイトには、その旨を表示します。
+                </p>
+                <p>
+                  当サービスのトップページ・作品一覧・参加店舗一覧など、当サービス全体の案内に掲載するのは、当サービスが確認した掲載店舗に限ります。
+                </p>
+                <p>
+                  当サービスは、掲載店舗の予約サイト・登録内容・公演の内容が、法令もしくは公序良俗に反する、またはそのおそれがあると判断した場合、事前に通知することなく、その予約サイトの公開を停止し、または当サービス全体の案内から外すことができます。これによって掲載店舗またはお客様に生じた損害について、当サービスは一切の責任を負いません。
+                </p>
+                <p>
+                  予約は、お客様と各掲載店舗との間で成立します。
+                </p>
+              </div>
+            </article>
+
+            <article>
               <h2 className="text-xl font-bold text-gray-900 mb-4 pb-2 border-b">
-                第5条（サービス内容の変更等）
+                第6条（サービス内容の変更等）
               </h2>
               <div className="text-gray-700 space-y-3">
                 <p>
@@ -122,7 +142,7 @@ export function TermsPage() {
 
             <article>
               <h2 className="text-xl font-bold text-gray-900 mb-4 pb-2 border-b">
-                第6条（利用規約の変更）
+                第7条（利用規約の変更）
               </h2>
               <div className="text-gray-700 space-y-3">
                 <p>
@@ -133,7 +153,7 @@ export function TermsPage() {
 
             <article>
               <h2 className="text-xl font-bold text-gray-900 mb-4 pb-2 border-b">
-                第7条（準拠法・裁判管轄）
+                第8条（準拠法・裁判管轄）
               </h2>
               <div className="text-gray-700 space-y-3">
                 <p>
