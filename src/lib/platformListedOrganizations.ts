@@ -9,10 +9,15 @@ import { logger } from '@/utils/logger'
 
 /** 承認済みで稼働中の店の id。読めなかったときは null（呼び出し側は絞らずに出す） */
 export async function fetchPlatformListedOrganizationIds(): Promise<Set<string> | null> {
-  const { data, error } = await platformPageReadApi.listActiveOrganizations()
-  if (error) {
-    logger.error('MMQ全体に載せる店の取得に失敗', error)
+  try {
+    const { data, error } = await platformPageReadApi.listActiveOrganizations()
+    if (error) {
+      logger.error('MMQ全体に載せる店の取得に失敗', error)
+      return null
+    }
+    return new Set((data ?? []).map((o: { id: string }) => o.id))
+  } catch (e) {
+    logger.error('MMQ全体に載せる店の取得に失敗', e)
     return null
   }
-  return new Set((data ?? []).map((o: { id: string }) => o.id))
 }
