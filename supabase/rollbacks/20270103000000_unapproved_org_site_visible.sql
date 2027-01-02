@@ -65,8 +65,10 @@ BEGIN
     EXECUTE replace(v_def, 'booking_site_status IS DISTINCT FROM ''suspended''', 'booking_site_status = ''approved''');
   END LOOP;
 
-  v_def := pg_get_functiondef('public.get_public_feature_scenarios(uuid, uuid[], text[], text[])'::regprocedure);
-  EXECUTE replace(v_def, ' AND (CASE WHEN p_organization_id IS NULL THEN o.booking_site_status = ''approved'' ELSE o.booking_site_status IS DISTINCT FROM ''suspended'' END)', '');
+  IF to_regprocedure('public.get_public_feature_scenarios(uuid, uuid[], text[], text[])') IS NOT NULL THEN
+    v_def := pg_get_functiondef('public.get_public_feature_scenarios(uuid, uuid[], text[], text[])'::regprocedure);
+    EXECUTE replace(v_def, ' AND (CASE WHEN p_organization_id IS NULL THEN o.booking_site_status = ''approved'' ELSE o.booking_site_status IS DISTINCT FROM ''suspended'' END)', '');
+  END IF;
 
   v_def := pg_get_functiondef('public.apply_for_booking_site()'::regprocedure);
   v_def := replace(replace(replace(v_def,

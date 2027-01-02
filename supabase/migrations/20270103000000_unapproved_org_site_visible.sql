@@ -173,6 +173,11 @@ GRANT EXECUTE ON FUNCTION public.apply_for_booking_site() TO authenticated, serv
 DO $do$
 DECLARE v_def text; v_new text;
 BEGIN
+  -- 特集（ブログ）の関数は main 側の変更で作られる。まだ無い DB（staging の再現など）では何もしない
+  IF to_regprocedure('public.get_public_feature_scenarios(uuid, uuid[], text[], text[])') IS NULL THEN
+    RAISE NOTICE 'get_public_feature_scenarios が無いので特集の絞り込みは飛ばします';
+    RETURN;
+  END IF;
   v_def := pg_get_functiondef('public.get_public_feature_scenarios(uuid, uuid[], text[], text[])'::regprocedure);
   IF (length(v_def) - length(replace(v_def, 'coalesce(o.is_active, true) = true', ''))) / length('coalesce(o.is_active, true) = true') <> 1 THEN
     RAISE EXCEPTION 'get_public_feature_scenarios の定義が想定と違うため止めました';
