@@ -97,6 +97,36 @@ it('「土日祝だけ」で土日祝の日だけ、「朝・昼・夜」で選�
   expect(seen.grid.columns).toEqual(['午前', '夜'])
 })
 
+it('絞り込みで表から消えた候補は選択からも外す（土日祝だけ・時間帯。えいきち 2027-01-03）', async () => {
+  // 2030-01-19 は土曜、2030-01-21 は月曜
+  const onTimeSlotToggle = vi.fn()
+  const sat = { date: '2030-01-19', slot: { label: '午後', startTime: '14:00', endTime: '18:00' } }
+  const mon = { date: '2030-01-21', slot: { label: '夜', startTime: '19:00', endTime: '23:00' } }
+  await act(async () => root.render(<PrivateBookingForm {...formProps} availableDates={['2030-01-19', '2030-01-21']} selectedSlots={[sat, mon]} onTimeSlotToggle={onTimeSlotToggle} />))
+  const buttons = () => [...host.querySelectorAll<HTMLButtonElement>('[data-testid="private-booking-filters"] button')]
+  const press = async (text: string) => act(async () => buttons().find((b) => b.textContent === text)!.click())
+  await press('土日祝だけ')
+  expect(onTimeSlotToggle).toHaveBeenCalledTimes(1)
+  expect(onTimeSlotToggle).toHaveBeenCalledWith(mon.date, mon.slot)
+  onTimeSlotToggle.mockClear()
+  await press('昼')
+  expect(onTimeSlotToggle).toHaveBeenCalledWith(sat.date, sat.slot)
+})
+
+it('貸切の候補が 0 件なら、ログイン前でもボタンを押せない（えいきち 2027-01-03）', async () => {
+  const onRequestBooking = vi.fn()
+  const render = (count: number) => root.render(
+    <MemoryRouter><PrivateBookingPanel participationFee={4000} maxParticipants={6} selectedTimeSlotsCount={count} isLoggedIn={false} onRequestBooking={onRequestBooking} scenarioId="m1" /></MemoryRouter>,
+  )
+  const main = () => [...host.querySelectorAll('button')].at(-1)!
+  await act(async () => render(0))
+  expect(main().textContent).toBe('候補日時を選択してください')
+  expect(main().disabled).toBe(true)
+  await act(async () => render(2))
+  expect(main().textContent).toBe('ログインして貸切リクエスト')
+  expect(main().disabled).toBe(false)
+})
+
 it('windowDays を渡すと申し込める最初の日から 2 週間ずつ出し、「次の2週間を見る」で広げる（組織トップの貸切タブ。えいきち 2026-12-09）', async () => {
   const days = Array.from({ length: 31 }, (_, i) => `2030-01-${String(i + 1).padStart(2, '0')}`)
   await act(async () => root.render(<PrivateBookingForm {...formProps} availableDates={days} deadlineDays={0} windowDays={14} />))
